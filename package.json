@@ -1,0 +1,31 @@
+{
+  "name": "@sitespec/core",
+  "version": "1.0.0",
+  "description": "SiteSpec v1 — Canonical, framework-agnostic, CMS-agnostic website specification model and validator",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "sitespec": "./dist/cli/sitespec.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "validate:example": "node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
+    "export:schema": "node ./dist/cli/sitespec.js export-schema --out schemas/v1/sitespec.schema.json"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8",
+    "zod-to-json-schema": "^3.23.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+

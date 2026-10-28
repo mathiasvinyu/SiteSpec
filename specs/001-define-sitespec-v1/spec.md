@@ -287,12 +287,12 @@ Every field on a Content Type declares `id`, `label`, `description`, `type`, `re
 
 | Category | Canonical Field Types | Description |
 |----------|-----------------------|-------------|
-| **Textual** | `shortText`, `longText`, `richText`, `slug`, `email`, `url`, `phone` | Plain strings, multiline text, restricted CommonMark Markdown strings for `richText` (headings, paragraphs, lists, links, emphasis—with raw HTML tags and shortcodes forbidden), URL slugs, and formatted contact strings. |
+| **Textual** | `shortText`, `longText`, `richText`, `slug`, `email`, `url`, `phone` | Plain strings, multiline text, restricted CommonMark Markdown strings for `richText` (headings, paragraphs, lists, links, emphasis—with raw HTML tags and shortcodes forbidden), URL slugs (auto-derived from `contentType.identifierField` unless overridden by `sourceFieldId`), and formatted contact strings. |
 | **Numeric & Temporal** | `integer`, `decimal`, `boolean`, `date`, `dateTime`, `time` | Exact integers, decimals (with precision/currency metadata), booleans, and ISO-8601 dates/times. |
-| **Selection** | `enum` | Single or multi-select from an explicit list of `{ value, label }` options. |
-| **Media & Assets** | `media` | Reference to an image, video, vector icon, or document with constraints on `allowedMediaKinds` (`image`, `video`, `document`, `vector`) and mandatory alt-text enforcement. |
-| **Structural / Composite** | `object`, `repeater`, `flexibleBlocks` | Nested field groups (`object`), ordered repeatable lists of a sub-schema (`repeater`, e.g., metric cards or business hours), and polymorphic content blocks (`flexibleBlocks`). |
-| **Geospatial** | `locationPoint` | Structured postal address and/or latitude/longitude coordinates. |
+| **Selection** | `enum` | Single or multi-select (`multiple: boolean`, default `false`) from an explicit list of `{ value, label }` options. |
+| **Media & Assets** | `media` | Single or multi-asset/gallery (`multiple: boolean`, default `false`) reference to an image, video, vector icon, or document (`assets[].id`) with constraints on `allowedMediaKinds` (`image`, `video`, `document`, `vector`) and mandatory alt-text enforcement. |
+| **Structural / Composite** | `object`, `repeater`, `flexibleBlocks` | Nested field groups (`object` with `subFields`), ordered repeatable lists of a sub-schema (`repeater` with `subFields`, e.g., metric cards or business hours), and polymorphic content blocks (`flexibleBlocks` with named `blocks: [{ id, label, fields }]`). To guarantee portability across CMSs with nesting limits (such as Strapi components and Contentful linked entry trees), composite fields MAY only contain scalar, `enum`, `media`, or `locationPoint` sub-fields (maximum composite nesting depth of 1). |
+| **Geospatial** | `locationPoint` | Structured postal address (`street`, `city`, `region`, `postalCode`, `country`) and/or latitude/longitude coordinates (`lat`, `lng`). |
 
 *(Note: Cross-entity references and taxonomy classifications are declared via explicit `relationships` and `taxonomies` rather than untyped ID strings.)*
 
@@ -300,7 +300,7 @@ Every field on a Content Type declares `id`, `label`, `description`, `type`, `re
 
 Fields support declarative `validation` constraints:
 - `minLength`, `maxLength`, `pattern` (ECMA-262 regular expression with human-readable `patternMessage`)
-- `min`, `max`, `step` (for numeric fields and `repeater` item counts)
+- `min`, `max`, `step` (for numeric fields and `repeater` / multi-value `enum` / `media` item counts)
 - `unique: true` (enforces uniqueness across all entries of the Content Type)
 - `allowedMediaKinds`, `maxFileSizeBytes`, `aspectRatioHint` (for `media` fields)
 - `allowedFormatting` (for `richText`, restricting allowed semantic marks/blocks)
@@ -309,8 +309,8 @@ Fields support declarative `validation` constraints:
 
 Relationships connect two Content Types (or a Content Type to itself) with first-class relational semantics:
 - **`id`**: Unique relationship identifier (e.g., `service-to-case-studies`).
-- **`sourceContentTypeId` & `sourceFieldId`**: The Content Type and field name exposing the forward relation.
-- **`targetContentTypeId` & `inverseFieldId`**: The target Content Type and optional inverse field name for bidirectional traversal.
+- **`sourceContentTypeId` & `sourceFieldId`**: The owning Content Type and field name exposing the forward relation (and the sole side populated in `seedEntries`).
+- **`targetContentTypeId` & `inverseFieldId`**: The target Content Type and optional inverse field name for bidirectional traversal in `dataBindings` (compiled to bidirectional foreign keys/junctions in relational CMSs such as Directus/Strapi, or reverse-reference queries such as `linkedFrom` / `references(^._id)` in document CMSs such as Contentful/Sanity).
 - **`cardinality`**: `oneToOne`, `oneToMany`, `manyToOne`, or `manyToMany` (where `oneToOne` and `manyToOne` bind a single target record ID on `sourceFieldId`, and `oneToMany` and `manyToMany` bind an ordered array of target record IDs on `sourceFieldId`).
 - **`required`**: Whether at least one linked target record is mandatory.
 - **`minItems` / `maxItems`**: Bounds on linked collection size.
@@ -318,7 +318,7 @@ Relationships connect two Content Types (or a Content Type to itself) with first
 
 ### 6.5 Taxonomies (`taxonomies`)
 
-Taxonomies classify content across one or more Content Types:
+Taxonomies classify content across one or more Content Types (compiling to native taxonomy schemes in WordPress/Contentful or dedicated classification collections/documents in Sanity, Directus, and Strapi):
 - **`id`**: Unique taxonomy identifier (e.g., `service-category`, `industry`, `department`).
 - **`name` & `pluralName`**: Human labels.
 - **`hierarchical`**: `true` for parent-child trees (e.g., Categories), `false` for flat tag sets.
@@ -326,7 +326,7 @@ Taxonomies classify content across one or more Content Types:
 - **`selectionCardinality`**: `single` or `multiple`.
 - **`terms`**: Optional seed/canonical taxonomy terms (`id`, `slug`, `label`, `description`, `parentId`).
 
-### 6.6 Seed & Static Content Entries (`contentEntries`)
+### 6.6 Seed & Static Content Entries (`seedEntries`)
 
 To support 100% deterministic initial site generation and previewing without requiring an already-populated external database, `contentModel` optionally includes `seedEntries`—canonical, schema-validated initial records keyed by `contentTypeId` and stable record `id`.
 
@@ -464,17 +464,41 @@ Independent of `specVersion`, each website's own specification tracks:
 
 ## 10. Generator Boundaries
 
-To prevent architectural erosion, SiteSpec v1 enforces an absolute boundary between **canonical specification concerns** and **generator/adapter implementation concerns**.
+To prevent architectural erosion, SiteSpec v1 enforces an absolute boundary between **canonical specification concerns ("What Exists")** and **generator/adapter implementation concerns ("How It Gets Implemented")**.
 
-| Domain Area | Belongs Inside SiteSpec v1 (Canonical Truth) | Belongs Inside Generators & Adapters (Derived Output) |
-|-------------|----------------------------------------------|-------------------------------------------------------|
-| **Routing & Pages** | Logical URL paths, route patterns (`/services/{slug}`), page hierarchy, template region assignments, and SEO metadata contracts. | File-based router directory trees (`src/pages/...`), framework dynamic route syntax (`[slug].astro`, `[...slug].tsx`), and server rewrite files. |
-| **Components & UI** | Semantic `componentType` (`hero-banner`), `variant`, `intent`, structured `props`, `dataBindings`, and `emptyState` behavior. | Astro/React/Vue component source code, JSX/HTML markup, hydration directives (`client:load`, `use client`), and CSS class strings. |
-| **Content Schema** | Abstract `contentTypes`, canonical `fields`, `validation` rules, `taxonomies`, and explicit `relationships`. | WordPress `register_post_type` PHP calls, ACF field group JSON/PHP keys (`field_65a...`), database migrations, or Sanity/Strapi config files. |
-| **Data Fetching** | Declarative `dataBindings` specifying target `contentTypeId`, filter predicates, sort order, limit, and field mappings. | WPGraphQL queries, Relay connection pagination fragments, REST endpoint URLs, fetch clients, and caching resolvers. |
-| **Styling & Design** | W3C-aligned semantic colour tokens, typography scales, spacing units, breakpoints, and WCAG contrast targets. | CSS custom property stylesheets, `tailwind.config.*`, PostCSS pipelines, or webfont `@font-face` bundle loaders. |
-| **Forms & Actions** | Form field definitions, validation rules, consent checkboxes, and high-level submission intent (`leadCapture`, `contactInquiry`). | Server action handlers, CSRF tokens, honeypot/turnstile middleware, SMTP/webhook transport code, and client form state libraries. |
-| **Deployment** | Abstract `deploymentProfiles` (`renderingMode: static`, redirect rules, security posture). | `wrangler.toml`, Cloudflare Workers scripts, Dockerfiles, Nginx configs, CI/CD GitHub Actions workflows, and cloud IAM policies. |
+### 10.1 The "What Exists" vs. "How It Is Implemented" Matrix
+
+| Domain Area | SiteSpec v1 Describes: *What Exists* (Canonical Truth) | Generators Decide: *How It Gets Implemented* (Derived Output) |
+|-------------|--------------------------------------------------------|---------------------------------------------------------------|
+| **Routing & Pages** | Logical URL paths, route patterns (`/services/{slug}`), page hierarchy, template region assignments, and SEO metadata contracts. | File-based router directory trees (`src/pages/...`, `app/...`), framework dynamic route syntax (`[slug].astro`, `[slug]/page.tsx`), and server rewrite files. |
+| **Components & UI** | Semantic `componentType` (`hero-banner`), `variant`, `intent`, structured `props`, `dataBindings`, and `emptyState` behavior. | Astro/React/Svelte/11ty component source code, HTML/JSX markup, hydration strategy (`client:load`, `"use client"`), and responsive DOM structure. |
+| **Content Schema** | Abstract `contentTypes`, canonical `fields`, `validation` rules, `taxonomies`, `relationships`, and `seedEntries`. | WordPress `register_post_type` PHP calls, deterministic ACF field group JSON (`group_*`, `field_*`), Sanity/Strapi/Directus/Contentful schema migrations, and seed importers. |
+| **Data Fetching** | Declarative `dataBindings` specifying target `contentTypeId`, filter predicates, sort order, limit, and `fieldMapping`. | WPGraphQL queries, Relay connection pagination fragments, Sanity GROQ queries, REST endpoint clients, type-safe response mappers, and build/runtime caching resolvers. |
+| **Styling & Design** | W3C-aligned semantic colour tokens, typography scales, spacing units, breakpoints, structured elevation/motion tokens, and WCAG contrast targets. | CSS custom property stylesheets (`:root`), `tailwind.config.*`, PostCSS pipelines, CSS-in-JS themes, and webfont `@font-face` bundle loaders. |
+| **Forms & Actions** | Form field definitions, validation rules, consent checkboxes, and high-level submission intent (`leadCapture`, `contactInquiry`). | Server action/endpoint handlers, CSRF tokens, spam/turnstile middleware, webhook/email transport code, and client-side validation state. |
+| **Deployment** | Abstract `deploymentProfiles` (`renderingMode`, `requiredCapabilities`, `redirects`, `securityPosture`). | `wrangler.toml`, Cloudflare Workers/Pages config, `vercel.json`, Dockerfiles, Nginx configs, and CI/CD pipelines. |
+
+### 10.2 Decoupled Generator Responsibilities Across the 4 Adapter Domains
+
+After a SiteSpec v1 document passes validation and is normalized into the **Intermediate Representation (IR)**, four independent generator roles consume the IR without cross-adapter coupling (`Constitution Sections 4.1, 7, 8`):
+
+1. **CMS Schema & Seed Generator (`CMSAdapter`)**:
+   - **Reads**: `site.locales`, `business`, `contentModel` (`contentTypes`, `fields`, `taxonomies`, `relationships`, `seedEntries`), `assets`.
+   - **Decides**: How to provision content types/collections, native or collection-based taxonomies, forward/inverse relation storage, deterministic field IDs, and idempotent seed content import.
+2. **Data-Layer & Query Generator (`DataLayerAdapter`)**:
+   - **Reads**: `contentModel` schemas + `pages[].sections[].dataBindings` + `forms`.
+   - **Decides**: How to expose the CMS schema over the wire (e.g., WPGraphQL type registration, GROQ, or REST) and emits typed data-fetcher modules (`fetchPageData(pageId, params)`) that return normalized domain objects matching each component's `fieldMapping`.
+3. **Frontend Application Generator (`FrontendAdapter`)**:
+   - **Reads**: `site`, `business`, `designSystem`, `pageTemplates`, `pages`, `navigation`, `forms`, `assets`, and the typed data-fetcher contract from `DataLayerAdapter`.
+   - **Decides**: Framework project scaffolding, file-system routing, layout/template composition, concrete component rendering for the 16 canonical `componentType`s, CSS token compilation, and SEO/JSON-LD `<head>` emission.
+4. **Deployment & Provisioning Generator (`DeploymentAdapter`)**:
+   - **Reads**: `site`, `deploymentProfiles`, and the build output manifest from `FrontendAdapter` / `CMSAdapter`.
+   - **Decides**: Edge/server runtime configuration, HTTP redirect rules, CSP/security header policies, webhook rebuild triggers, and hosting provider manifests.
+
+### 10.3 Generator Execution Invariants
+
+- **Pure Deterministic Compilation**: Every generator operates as a pure function `generate(validatedSpecSnapshot, adapterConfig) -> ArtifactBundle` with zero unpinned network calls, zero ambient state dependencies, and zero LLM code-generation calls at build time (`Constitution Section 7.1`).
+- **Provenance & Do-Not-Edit Headers**: Every generated file and CMS schema artifact embeds machine-readable provenance metadata (`specId`, `specVersion`, `contentHash`, `generatorId`, `generatorVersion`) so regeneration remains idempotent and auditable (`Constitution Section 7.3`).
 
 ---
 
@@ -487,8 +511,8 @@ Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pi
 - **`VAL-SYN-001` (Required Root Sections)**: Document MUST contain `specVersion`, `metadata`, `site`, `business`, `designSystem`, `contentModel`, `pageTemplates`, `pages`, and `navigation`.
 - **`VAL-SYN-002` (Schema Version Compatibility)**: `specVersion` MUST be a valid semantic version matching `^1.0.0`.
 - **`VAL-SYN-003` (Identifier Format)**: All entity `id` fields (`contentType.id`, `page.id`, `pageTemplate.id`, `taxonomy.id`, `relationship.id`, `form.id`, `component.id`) MUST match `^[a-z][a-z0-9-]{1,62}[a-z0-9]$` and field `id`s MUST match `^[a-z][a-zA-Z0-9]{1,63}$`.
-- **`VAL-SYN-004` (Strict Enumerations, Types & Per-Component Contracts)**: All `kind`, `type`, `cardinality`, `intent`, and token values MUST match the canonical SiteSpec v1 enumerations; every component instance's `props` and `dataBindings` MUST conform strictly to the closed schema for its declared `componentType`; unknown keys outside `extensions` MUST be rejected.
-- **`VAL-SYN-005` (Prohibited Implementation Leakage & Raw HTML)**: Any specification containing raw HTML tags in `richText`/text fields, `<script>` tags, PHP snippets, GraphQL query documents, framework directives (`client:load`, `v-if`, `className`), or ACF internal keys (`field_`) MUST fail validation immediately.
+- **`VAL-SYN-004` (Strict Enumerations, Types & Per-Component Contracts)**: All `kind`, `type`, `cardinality`, `intent`, and token values MUST match the canonical SiteSpec v1 enumerations; `object` and `repeater` fields MUST declare non-empty `subFields`, `flexibleBlocks` fields MUST declare non-empty `blocks: [{ id, label, fields }]`, and composite sub-fields MUST NOT nest further composite types (`object`, `repeater`, `flexibleBlocks`); every component instance's `props` and `dataBindings` MUST conform strictly to the closed schema for its declared `componentType`; unknown keys outside `extensions` MUST be rejected.
+- **`VAL-SYN-005` (Prohibited Implementation Leakage & Raw HTML)**: Any specification containing implementation-coupled keys or values—including `astro_*`, `acf_*`, `wordpress_*`, `wp_*`, `graphql_*`, `cloudflare_*`, `tailwind_*`, raw HTML tags in `richText`/text fields, `<script>` tags, PHP snippets, GraphQL query documents, framework directives (`client:load`, `use client`, `v-if`, `className`), or ACF internal keys (`field_`, `group_`)—MUST fail validation immediately.
 
 ### Stage 2: Referential Integrity Validation (`VAL-REF`)
 
@@ -547,7 +571,7 @@ Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pi
 - **ComponentInstance (`ComponentInstance`)**: Semantic section unit (`id`, `componentType`, `intent`, `variant`, `props`, `dataBindings`, `emptyState`).
 - **Navigation (`Navigation`)**: Named menu hierarchy (`id`, `placement`, `items`).
 - **Form (`Form`)**: Declarative user input contract (`id`, `intent`, `fields`, `consent`, `submissionPolicy`).
-- **DeploymentProfile (`DeploymentProfile`)**: Vendor-neutral delivery profile (`id`, `renderingMode`, `Redirects`, `requiredCapabilities`).
+- **DeploymentProfile (`DeploymentProfile`)**: Vendor-neutral delivery profile (`id`, `renderingMode`, `redirects`, `requiredCapabilities`).
 
 ---
 
@@ -565,7 +589,7 @@ metadata:
   status: "approved"
   createdAt: "2026-10-28T09:00:00Z"
   updatedAt: "2026-10-28T10:30:00Z"
-  contentHash: "sha256:8f4e2b91c0d3a7e6f5123498ab76c5d4e3f2a1b0987654321fedcba098765432"
+  contentHash: "sha256:245578062e9d2757628ccc6f3a8c6838318afa33b32899f6d700ffbedbc4c9da"
   authors:
     - name: "Platform Architecture Team"
       role: "Specification Architect"
@@ -791,15 +815,16 @@ designSystem:
       lg: "12px"
       full: "9999px"
     elevation:
-      none: "none"
-      sm: "0 1px 3px rgba(11, 17, 20, 0.08)"
-      md: "0 6px 16px rgba(11, 17, 20, 0.10)"
-      lg: "0 16px 32px rgba(11, 17, 20, 0.12)"
+      none: { offsetY: "0px", blur: "0px", spread: "0px", color: "#0B1114", opacity: 0 }
+      sm:   { offsetY: "1px", blur: "3px", spread: "0px", color: "#0B1114", opacity: 0.08 }
+      md:   { offsetY: "6px", blur: "16px", spread: "0px", color: "#0B1114", opacity: 0.10 }
+      lg:   { offsetY: "16px", blur: "32px", spread: "0px", color: "#0B1114", opacity: 0.12 }
     motion:
-      fast: "150ms"
-      normal: "250ms"
-      slow: "400ms"
-      easingStandard: "cubic-bezier(0.2, 0, 0, 1)"
+      durations:
+        fast: "150ms"
+        normal: "250ms"
+        slow: "400ms"
+      easingProfile: "standard"
       respectReducedMotion: true
 
 contentModel:

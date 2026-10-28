@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { computeContentHash } from "../canonical/hash.js";
+import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
+import { AdapterCapabilityManifest, checkAdapterCompatibility } from "../governance/capabilities.js";
+import { exportJsonSchema } from "../schema/index.js";
+import { SiteSpecV1 } from "../types/sitespec.js";
+import { validateSiteSpec } from "../validator/index.js";
+
+function printUsage(): void {
+  console.log(`Usage:
+  sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
+  sitespec hash <file.sitespec.yaml|json> [--write]
+  sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
+  sitespec export-schema [--out schemas/v1/sitespec.schema.json]
+`);
+}
+
+function main(): void {
+  const args = process.argv.slice(2);
+  const command = args[0];
+
+  if (!command || command === "--help" || command === "-h") {
+    printUsage();
+    process.exit(0);
+  }
+
+  if (command === "validate") {
+    const fileArg = args[1];
+    if (!fileArg) {
+      console.error("Error: Missing specification file path.");
+      process.exit(1);
+    }
+    const verifyHash = args.includes("--verify-hash");
+    const strictWarnings = args.includes("--strict-warnings");
+    const asJson = args.includes("--json");
+
+    const filePath = path.resolve(process.cwd(), fileArg);
+    const content = fs.readFileSync(filePath, "utf8");
+    const result = validateSiteSpec(content, { verifyContentHash: verifyHash });
+
+    if (asJson) {
+      console.log(
+        JSON.stringify(
+          {
+            valid: result.valid,
+            readyForGeneration: result.readyForGeneration,
+            computedContentHash: result.computedContentHash,
+            errors: result.errors,
+            warnings: result.warnings
+          },
+          null,
+          2
+        )
+      );
+    } else {
+      console.log(`SiteSpec v1 Validation: ${result.valid ? "PASS" : "FAIL"}`);
+      console.log(`Ready for Generation:   ${result.readyForGeneration ? "YES" : "NO"}`);
+      if (result.computedContentHash) {
+        console.log(`Computed Content Hash:  ${result.computedContentHash}`);
+      }
+      console.log(`Errors: ${result.errors.length} | Warnings: ${result.warnings.length}`);
+      for (const err of result.errors) {
+        console.error(`  [ERROR] [${err.code}] ${err.path}: ${err.message}`);
+      }
+      for (const warn of result.warnings) {
+        console.warn(`  [WARN]  [${warn.code}] ${warn.path}: ${warn.message}`);
+      }
+    }
+
+    if (!result.valid || (strictWarnings && result.warnings.length > 0)) {
+      process.exit(1);
+    }
+    process.exit(0);
+  }
+
+  if (command === "hash") {
+    const fileArg = args[1];
+    if (!fileArg) {
+      console.error("Error: Missing specification file path.");
+      process.exit(1);
+    }
+    const writeInPlace = args.includes("--write");
+    const filePath = path.resolve(process.cwd(), fileArg);
+    const content = fs.readFileSync(filePath, "utf8");
+    const parsed = parseSiteSpec(content);
+    const digest = computeContentHash(parsed);
+
+    if (writeInPlace) {
+      if (parsed.metadata && typeof parsed.metadata === "object") {
+        (parsed.metadata as Record<string, unknown>).contentHash = digest;
+      }
+      const ext = filePath.endsWith(".json") ? "json" : "yaml";
+      const formatted = formatSiteSpec(parsed as unknown as SiteSpecV1, ext);
+      fs.writeFileSync(filePath, formatted, "utf8");
+      console.log(`Updated contentHash in ${fileArg}: ${digest}`);
+    } else {
+      console.log(digest);
+    }
+    process.exit(0);
+  }
+
+  if (command === "check-compat") {
+    const fileArg = args[1];
+    const manifestIdx = args.indexOf("--manifest");
+    const manifestArg = manifestIdx !== -1 ? args[manifestIdx + 1] : undefined;
+
+    if (!fileArg || !manifestArg) {
+      console.error("Error: Usage: sitespec check-compat <spec-file> --manifest <manifest.json>");
+      process.exit(1);
+    }
+
+    const specPath = path.resolve(process.cwd(), fileArg);
+    const manifestPath = path.resolve(process.cwd(), manifestArg);
+
+    const specContent = fs.readFileSync(specPath, "utf8");
+    const validation = validateSiteSpec(specContent);
+    if (!validation.valid || !validation.document) {
+      console.error(`Error: Specification '${fileArg}' is invalid and cannot run capability pre-flight.`);
+      process.exit(1);
+    }
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as AdapterCapabilityManifest;
+    const report = checkAdapterCompatibility(validation.document, manifest);
+
+    console.log(
+      `Capability Pre-Flight [${report.adapterId} (${report.role})]: ${
+        report.compatible ? "COMPATIBLE" : "INCOMPATIBLE"
+      }`
+    );
+    for (const unmet of report.unmetCapabilities) {
+      console.error(`  [UNMET] ${unmet.path} (${unmet.requestedCapability}): ${unmet.reason}`);
+    }
+
+    process.exit(report.compatible ? 0 : 1);
+  }
+
+  if (command === "export-schema") {
+    const outIdx = args.indexOf("--out");
+    const outArg = outIdx !== -1 ? args[outIdx + 1] : "schemas/v1/sitespec.schema.json";
+    const outPath = path.resolve(process.cwd(), outArg);
+    const schemaObj = exportJsonSchema();
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(schemaObj, null, 2) + "\n", "utf8");
+    console.log(`Exported JSON Schema Draft 2020-12 to ${outArg}`);
+    process.exit(0);
+  }
+
+  console.error(`Unknown command '${command}'.`);
+  printUsage();
+  process.exit(1);
+}
+
+main();
+

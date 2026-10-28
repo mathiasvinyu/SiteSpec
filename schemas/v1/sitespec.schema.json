@@ -1,0 +1,1662 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.sitespec.org/v1/sitespec.schema.json",
+  "title": "SiteSpec v1 Canonical Website Specification",
+  "description": "Canonical, framework-agnostic, CMS-agnostic website specification model (v1.0.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specVersion",
+    "metadata",
+    "site",
+    "business",
+    "designSystem",
+    "contentModel",
+    "pageTemplates",
+    "pages",
+    "navigation"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri"
+    },
+    "specVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "Semantic version of the SiteSpec meta-schema (e.g., 1.0.0)."
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "site": {
+      "$ref": "#/$defs/Site"
+    },
+    "business": {
+      "$ref": "#/$defs/Business"
+    },
+    "designSystem": {
+      "$ref": "#/$defs/DesignSystem"
+    },
+    "contentModel": {
+      "$ref": "#/$defs/ContentModel"
+    },
+    "pageTemplates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/PageTemplate"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Page"
+      }
+    },
+    "navigation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Navigation"
+      }
+    },
+    "forms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Form"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AssetDescriptor"
+      }
+    },
+    "deploymentProfiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DeploymentProfile"
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/ExtensionsEnvelope"
+    }
+  },
+  "$defs": {
+    "KebabId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,62}[a-z0-9]$"
+    },
+    "CamelId": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]{1,63}$"
+    },
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "ExtensionsEnvelope": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^x-[a-z0-9-]+$"
+      },
+      "additionalProperties": true
+    },
+    "Metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "contentHash",
+        "authors"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "version": {
+          "$ref": "#/$defs/SemVer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "in_review",
+            "approved",
+            "archived"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approvedBy",
+            "approvedAt"
+          ],
+          "properties": {
+            "approvedBy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "approvedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "Site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "primaryDomain",
+        "locales",
+        "audiences",
+        "goals",
+        "seo",
+        "compliance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "primaryDomain": {
+          "type": "string",
+          "format": "uri"
+        },
+        "locales": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "default",
+            "supported"
+          ],
+          "properties": {
+            "default": {
+              "type": "string",
+              "minLength": 2
+            },
+            "supported": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 2
+              }
+            }
+          }
+        },
+        "audiences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "needs"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "needs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "goals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "priority",
+              "targetPageId"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "secondary"
+                ]
+              },
+              "targetPageId": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "targetFormId": {
+                "$ref": "#/$defs/KebabId"
+              }
+            }
+          }
+        },
+        "seo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "titleTemplate",
+            "defaultDescription",
+            "robotsDefault",
+            "structuredDataTypes"
+          ],
+          "properties": {
+            "titleTemplate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "defaultDescription": {
+              "type": "string",
+              "minLength": 1
+            },
+            "defaultOpenGraphImageAssetId": {
+              "$ref": "#/$defs/KebabId"
+            },
+            "robotsDefault": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "follow"
+              ],
+              "properties": {
+                "index": {
+                  "type": "boolean"
+                },
+                "follow": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "structuredDataTypes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "compliance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cookieConsentRequired",
+            "accessibilityTarget"
+          ],
+          "properties": {
+            "privacyPolicyPageId": {
+              "$ref": "#/$defs/KebabId"
+            },
+            "cookieConsentRequired": {
+              "type": "boolean"
+            },
+            "accessibilityTarget": {
+              "type": "string",
+              "enum": [
+                "WCAG-2.1-AA",
+                "WCAG-2.1-AAA"
+              ]
+            }
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "Business": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legalName",
+        "brandName",
+        "industry",
+        "summary",
+        "valueProposition",
+        "brandVoice",
+        "contacts"
+      ],
+      "properties": {
+        "legalName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "industry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "foundedYear": {
+          "type": "integer",
+          "minimum": 1800,
+          "maximum": 2100
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valueProposition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "brandVoice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tone",
+            "styleGuidelines"
+          ],
+          "properties": {
+            "tone": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "styleGuidelines": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "contacts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primaryEmail"
+          ],
+          "properties": {
+            "primaryEmail": {
+              "type": "string",
+              "format": "email"
+            },
+            "primaryPhone": {
+              "type": "string"
+            },
+            "pressEmail": {
+              "type": "string",
+              "format": "email"
+            },
+            "supportEmail": {
+              "type": "string",
+              "format": "email"
+            }
+          }
+        },
+        "socialProfiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "platform",
+              "url"
+            ],
+            "properties": {
+              "platform": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        },
+        "trustSignals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "category"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "label": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "certification",
+                  "accreditation",
+                  "metric",
+                  "award",
+                  "guarantee"
+                ]
+              }
+            }
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "DesignSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brand",
+        "colors",
+        "typography",
+        "spacing",
+        "layout",
+        "effects"
+      ],
+      "properties": {
+        "brand": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "personality",
+            "visualDensity",
+            "surfaceStyle",
+            "cornerStyle"
+          ],
+          "properties": {
+            "personality": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "visualDensity": {
+              "type": "string",
+              "enum": [
+                "spacious",
+                "balanced",
+                "compact"
+              ]
+            },
+            "surfaceStyle": {
+              "type": "string",
+              "enum": [
+                "flat",
+                "subtle-elevation",
+                "bordered",
+                "glass"
+              ]
+            },
+            "cornerStyle": {
+              "type": "string",
+              "enum": [
+                "sharp",
+                "rounded",
+                "pill"
+              ]
+            },
+            "logos": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "primaryAssetId"
+              ],
+              "properties": {
+                "primaryAssetId": {
+                  "$ref": "#/$defs/KebabId"
+                },
+                "inverseAssetId": {
+                  "$ref": "#/$defs/KebabId"
+                },
+                "monochromeAssetId": {
+                  "$ref": "#/$defs/KebabId"
+                }
+              }
+            }
+          }
+        },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contrastTarget",
+            "palette",
+            "semantic"
+          ],
+          "properties": {
+            "contrastTarget": {
+              "type": "string",
+              "enum": [
+                "WCAG-AA",
+                "WCAG-AAA"
+              ]
+            },
+            "palette": {
+              "type": "object"
+            },
+            "semantic": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "light"
+              ],
+              "properties": {
+                "light": {
+                  "$ref": "#/$defs/SemanticColorTokens"
+                },
+                "dark": {
+                  "$ref": "#/$defs/SemanticColorTokens"
+                }
+              }
+            }
+          }
+        },
+        "typography": {
+          "type": "object"
+        },
+        "spacing": {
+          "type": "object"
+        },
+        "layout": {
+          "type": "object"
+        },
+        "effects": {
+          "type": "object"
+        }
+      }
+    },
+    "SemanticColorTokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backgroundPrimary",
+        "backgroundSecondary",
+        "backgroundMuted",
+        "backgroundInverse",
+        "surfaceCard",
+        "surfaceOverlay",
+        "textPrimary",
+        "textSecondary",
+        "textMuted",
+        "textInverse",
+        "textOnBrand",
+        "actionPrimary",
+        "actionPrimaryHover",
+        "actionSecondary",
+        "linkDefault",
+        "focusRing",
+        "borderSubtle",
+        "borderStrong",
+        "statusSuccess",
+        "statusWarning",
+        "statusError",
+        "statusInfo"
+      ],
+      "properties": {
+        "backgroundPrimary": {
+          "type": "string"
+        },
+        "backgroundSecondary": {
+          "type": "string"
+        },
+        "backgroundMuted": {
+          "type": "string"
+        },
+        "backgroundInverse": {
+          "type": "string"
+        },
+        "surfaceCard": {
+          "type": "string"
+        },
+        "surfaceOverlay": {
+          "type": "string"
+        },
+        "textPrimary": {
+          "type": "string"
+        },
+        "textSecondary": {
+          "type": "string"
+        },
+        "textMuted": {
+          "type": "string"
+        },
+        "textInverse": {
+          "type": "string"
+        },
+        "textOnBrand": {
+          "type": "string"
+        },
+        "actionPrimary": {
+          "type": "string"
+        },
+        "actionPrimaryHover": {
+          "type": "string"
+        },
+        "actionSecondary": {
+          "type": "string"
+        },
+        "linkDefault": {
+          "type": "string"
+        },
+        "focusRing": {
+          "type": "string"
+        },
+        "borderSubtle": {
+          "type": "string"
+        },
+        "borderStrong": {
+          "type": "string"
+        },
+        "statusSuccess": {
+          "type": "string"
+        },
+        "statusWarning": {
+          "type": "string"
+        },
+        "statusError": {
+          "type": "string"
+        },
+        "statusInfo": {
+          "type": "string"
+        }
+      }
+    },
+    "ContentModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contentTypes"
+      ],
+      "properties": {
+        "taxonomies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Taxonomy"
+          }
+        },
+        "contentTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ContentType"
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          }
+        },
+        "seedEntries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "Taxonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "pluralName",
+        "hierarchical",
+        "applicableContentTypes",
+        "selectionCardinality"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pluralName": {
+          "type": "string"
+        },
+        "hierarchical": {
+          "type": "boolean"
+        },
+        "applicableContentTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/KebabId"
+          }
+        },
+        "selectionCardinality": {
+          "type": "string",
+          "enum": [
+            "single",
+            "multiple"
+          ]
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "slug",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "parentId": {
+                "$ref": "#/$defs/KebabId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ContentType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "pluralName",
+        "kind",
+        "routeable",
+        "identifierField",
+        "publishingPolicy",
+        "fields"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pluralName": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "collection",
+            "singleton"
+          ]
+        },
+        "routeable": {
+          "type": "boolean"
+        },
+        "identifierField": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "slugField": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "taxonomies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KebabId"
+          }
+        },
+        "publishingPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "supportsDrafts"
+          ],
+          "properties": {
+            "supportsDrafts": {
+              "type": "boolean"
+            },
+            "defaultSort": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "direction"
+              ],
+              "properties": {
+                "field": {
+                  "$ref": "#/$defs/CamelId"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/FieldDefinition"
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "FieldDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "type",
+        "required"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "shortText",
+            "longText",
+            "richText",
+            "slug",
+            "email",
+            "url",
+            "phone",
+            "integer",
+            "decimal",
+            "boolean",
+            "date",
+            "dateTime",
+            "time",
+            "enum",
+            "media",
+            "object",
+            "repeater",
+            "flexibleBlocks",
+            "locationPoint"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "localized": {
+          "type": "boolean"
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "sourceFieldId": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "defaultValue": {},
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "subFields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/FieldDefinition"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "fields"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/KebabId"
+              },
+              "label": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/FieldDefinition"
+                }
+              }
+            }
+          }
+        },
+        "validation": {
+          "type": "object"
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "Relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sourceContentTypeId",
+        "sourceFieldId",
+        "targetContentTypeId",
+        "cardinality",
+        "required",
+        "onDelete"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "sourceContentTypeId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "sourceFieldId": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "targetContentTypeId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "inverseFieldId": {
+          "$ref": "#/$defs/CamelId"
+        },
+        "cardinality": {
+          "type": "string",
+          "enum": [
+            "oneToOne",
+            "oneToMany",
+            "manyToOne",
+            "manyToMany"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "onDelete": {
+          "type": "string",
+          "enum": [
+            "restrict",
+            "setNull",
+            "cascade"
+          ]
+        }
+      }
+    },
+    "PageTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "regions",
+        "chrome"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "disposition"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "header",
+                  "hero",
+                  "main",
+                  "sidebar",
+                  "beforeFooter",
+                  "footer"
+                ]
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "fullBleed",
+                  "contained",
+                  "twoColumnAsymmetric",
+                  "splitScreen"
+                ]
+              }
+            }
+          }
+        },
+        "chrome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "showPrimaryHeader",
+            "showUtilityHeader",
+            "showBreadcrumbs",
+            "showFooter"
+          ],
+          "properties": {
+            "showPrimaryHeader": {
+              "type": "boolean"
+            },
+            "showUtilityHeader": {
+              "type": "boolean"
+            },
+            "showBreadcrumbs": {
+              "type": "boolean"
+            },
+            "showFooter": {
+              "type": "boolean"
+            }
+          }
+        },
+        "pinnedComponents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ComponentInstance"
+          }
+        }
+      }
+    },
+    "Page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "slug",
+        "path",
+        "isHome",
+        "templateId",
+        "seo",
+        "sections"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "static",
+            "collectionIndex",
+            "collectionDetail",
+            "taxonomyArchive",
+            "system"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "routePattern": {
+          "type": "string"
+        },
+        "parentId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "breadcrumbParentId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "isHome": {
+          "type": "boolean"
+        },
+        "contentTypeId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "taxonomyId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "templateId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "seo": {
+          "type": "object"
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ComponentInstance"
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "ComponentInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "componentType",
+        "intent",
+        "variant",
+        "region",
+        "emptyState"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "componentType": {
+          "type": "string",
+          "enum": [
+            "hero-banner",
+            "page-header",
+            "feature-grid",
+            "split-content",
+            "stats-band",
+            "process-steps",
+            "collection-grid",
+            "collection-featured",
+            "collection-detail-view",
+            "testimonial-showcase",
+            "logo-cloud",
+            "trust-badges",
+            "cta-banner",
+            "form-section",
+            "faq-accordion",
+            "location-directory",
+            "rich-text-block",
+            "media-gallery",
+            "pricing-table",
+            "comparison-matrix"
+          ]
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "brandIntroduction",
+            "valueProposition",
+            "trustBuilding",
+            "socialProof",
+            "leadCapture",
+            "navigationDiscovery",
+            "educationalContent",
+            "conversionAction"
+          ]
+        },
+        "variant": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "header",
+            "hero",
+            "main",
+            "sidebar",
+            "beforeFooter",
+            "footer"
+          ]
+        },
+        "themeOverride": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "inverse",
+            "brandAccent"
+          ]
+        },
+        "props": {
+          "type": "object"
+        },
+        "dataBindings": {
+          "type": "object"
+        },
+        "slots": {
+          "type": "object"
+        },
+        "emptyState": {
+          "type": "string",
+          "enum": [
+            "hideSection",
+            "showFallbackMessage",
+            "renderStaticPropsOnly"
+          ]
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    },
+    "Navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "placement",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "primaryHeader",
+            "utilityHeader",
+            "footerColumns",
+            "mobileDrawer",
+            "legalFooter"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/NavigationItem"
+          }
+        }
+      }
+    },
+    "NavigationItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "targetType"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": [
+            "page",
+            "externalUrl",
+            "group"
+          ]
+        },
+        "pageId": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "externalUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "emphasis": {
+          "type": "string",
+          "enum": [
+            "default",
+            "primaryButton",
+            "secondaryButton"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NavigationItem"
+          }
+        }
+      }
+    },
+    "Form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "intent",
+        "fields",
+        "consent",
+        "submissionPolicy"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "leadCapture",
+            "contactInquiry",
+            "bookingRequest",
+            "newsletterSignup"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/FieldDefinition"
+          }
+        },
+        "consent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required",
+            "label"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "label": {
+              "type": "string"
+            },
+            "privacyPageId": {
+              "$ref": "#/$defs/KebabId"
+            }
+          }
+        },
+        "submissionPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "submitButtonLabel",
+            "successMessage",
+            "spamProtectionLevel"
+          ],
+          "properties": {
+            "submitButtonLabel": {
+              "type": "string"
+            },
+            "successMessage": {
+              "type": "string"
+            },
+            "spamProtectionLevel": {
+              "type": "string",
+              "enum": [
+                "standard",
+                "strict"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "AssetDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "logicalPath",
+        "altText"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "vector",
+            "video",
+            "document"
+          ]
+        },
+        "logicalPath": {
+          "type": "string"
+        },
+        "altText": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "DeploymentProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "renderingMode",
+        "requiredCapabilities",
+        "securityPosture"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/KebabId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "renderingMode": {
+          "type": "string",
+          "enum": [
+            "static",
+            "staticWithIncrementalRebuild",
+            "hybrid",
+            "server"
+          ]
+        },
+        "requiredCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "staticPreRendering",
+              "webhookTriggeredRebuild",
+              "formSubmissionHandler",
+              "httpSecurityHeaders",
+              "edgeRedirects",
+              "serverRendering"
+            ]
+          }
+        },
+        "redirects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourcePath",
+              "destinationPath",
+              "permanent"
+            ],
+            "properties": {
+              "sourcePath": {
+                "type": "string"
+              },
+              "destinationPath": {
+                "type": "string"
+              },
+              "permanent": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "securityPosture": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enforceHttps",
+            "contentSecurityPolicyMode"
+          ],
+          "properties": {
+            "enforceHttps": {
+              "type": "boolean"
+            },
+            "contentSecurityPolicyMode": {
+              "type": "string",
+              "enum": [
+                "baseline",
+                "strict"
+              ]
+            }
+          }
+        },
+        "extensions": {
+          "$ref": "#/$defs/ExtensionsEnvelope"
+        }
+      }
+    }
+  }
+}
