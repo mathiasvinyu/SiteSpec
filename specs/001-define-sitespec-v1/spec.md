@@ -37,6 +37,18 @@
 
 ---
 
+## Clarifications
+
+### Session 2026-10-28
+
+- Q: Should each of the 16 canonical component types enforce a strict, specification-defined schema for its `props` and `dataBindings`, or allow open key-value `props` validated only by downstream generators? → A: Strict per-component contracts: each of the 16 canonical `componentType`s defines an explicit schema of required/optional `props` and `dataBindings` validated by `VAL-SYN` before generation.
+- Q: How should `richText` field values be serialized inside SiteSpec v1 documents (`seedEntries` and component `props`)? → A: Restricted CommonMark Markdown string supporting headings, paragraphs, lists, links, and emphasis, with raw HTML/scripts rejected by validation.
+- Q: How should SiteSpec v1 handle multi-locale content values across `seedEntries`, `pages`, and `navigation` when `site.locales` is configured? → A: Default-locale scalars + CMS `localized` flags: all text values in v1.0 are plain strings in `locales.default`, while `field.localized` instructs CMS generators which fields support translation.
+- Q: Which relationship `cardinality` values should SiteSpec v1 allow in `contentModel.relationships`? → A: Four directionalities (`oneToOne`, `oneToMany`, `manyToOne`, `manyToMany`), where `oneToOne`/`manyToOne` bind a single target ID on `sourceFieldId` and `oneToMany`/`manyToMany` bind an array of target IDs.
+- Q: Should the SiteSpec v1 validator treat all diagnostics as blocking errors, or support both blocking `error`s and non-blocking `warning`s for advisory checks? → A: Two-tier severity (`error` + `warning`): zero `error`s required for `approved` status and generation; `warning`s report non-fatal quality advisories (unused assets, empty seed collections, SEO length hints).
+
+---
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Author and Validate a Complete Business Website Blueprint (Priority: P1)
@@ -103,15 +115,15 @@ A platform maintainer upgrades a v1.0.0 SiteSpec document to a newer minor schem
 
 - **Circular Navigation or Taxonomy Hierarchies**: What happens when a parent page or taxonomy term references a descendant as its own parent? Validation MUST reject any cycle in `Page.parentId`, `NavigationItem.children`, or hierarchical `Taxonomy` trees (`VAL-REF-004`).
 - **Slug Collisions Between Static Pages and Dynamic Collection Routes**: What happens when a static page defines slug `/services/consulting` while a collection page template defines route pattern `/services/:slug`? Validation MUST detect overlapping route patterns and require explicit disambiguation or reject ambiguous collisions (`VAL-CON-002`).
-- **Bidirectional Content Relationships & Deletion Semantics**: How does the specification handle cyclic content references (e.g., `Service` ↔ `CaseStudy` ↔ `TeamMember`)? Relationships MUST declare explicit cardinality (`oneToOne`, `oneToMany`, `manyToMany`), directionality, and `onDelete` integrity rules (`restrict`, `setNull`, `cascade`) (`VAL-REF-003`).
-- **Missing Optional Content or Empty Collections**: What happens when a page section binds to a collection (e.g., `testimonials`) that currently has zero published entries? Component composition contracts MUST support explicit `emptyState` behavior (`hideSection`, `showFallbackMessage`, or `renderPlaceholder`).
-- **Locale Fallback & Multi-Region Overrides**: What happens when a site declares multiple locales (`locales.supported`) vs. a single locale? `locales.default` is mandatory; localized field values or multi-locale routing rules activate only when `locales.supported` contains more than one locale (`VAL-CON-004`).
+- **Bidirectional Content Relationships & Deletion Semantics**: How does the specification handle cyclic content references (e.g., `Service` ↔ `CaseStudy` ↔ `TeamMember`)? Relationships MUST declare explicit cardinality (`oneToOne`, `oneToMany`, `manyToOne`, `manyToMany`), directionality, and `onDelete` integrity rules (`restrict`, `setNull`, `cascade`) (`VAL-REF-003`).
+- **Missing Optional Content or Empty Collections**: What happens when a page section binds to a collection (e.g., `testimonials`) that currently has zero published entries? Component composition contracts MUST support explicit `emptyState` behavior (`hideSection`, `showFallbackMessage`, or `renderStaticPropsOnly`).
+- **Locale Configuration & Translatable Field Contracts**: How does SiteSpec v1 represent locale settings and translatable content? All text values in SiteSpec v1.0 (`seedEntries`, `pages`, `navigation`, `props`) are plain scalar strings authored in `site.locales.default`, while `field.localized: boolean` on `contentType.fields` instructs CMS generators which fields to provision as translatable (`VAL-CON-004`).
 
 ---
 
 ## 3. Domain Model
 
-SiteSpec v1 models a website as a cohesive graph of 13 core domain entities. Every entity uses stable, human-readable `kebab-case` or `camelCase` identifiers (`id`) for deterministic cross-referencing.
+SiteSpec v1 models a website as a cohesive graph of 14 core domain entities. Every entity uses stable, human-readable `kebab-case` or `camelCase` identifiers (`id`) for deterministic cross-referencing.
 
 ```mermaid
 erDiagram
@@ -149,7 +161,7 @@ erDiagram
 | **5. Content Type (`contentModel.contentTypes`)** | Defines structured domain entities (collections such as `service`, `team-member`, `case-study` or singletons such as `global-announcement`). | **Retained**: Replaces CMS-specific "Custom Post Types" with a clean domain entity model supporting both `collection` and `singleton` kinds. |
 | **6. Field (`contentType.fields`)** | Defines typed attributes on a Content Type or Component slot, including scalar/composite types, validation constraints, localization flags, and default values. | **Retained**: Uses a canonical 18-type platform-neutral scalar/composite vocabulary instead of CMS plugin field types. |
 | **7. Taxonomy (`contentModel.taxonomies`)** | Defines hierarchical (tree) or flat (tag) classification schemes that can be attached to one or more Content Types. | **Retained**: Modelled as a first-class entity separate from Content Types so categories/tags remain semantically distinct from relational entities. |
-| **8. Relationship (`contentModel.relationships`)** | Defines explicit, named associations between Content Types with cardinality (`oneToOne`, `oneToMany`, `manyToMany`), directionality, inverse field names, and referential integrity rules. | **Promoted to First-Class Entity**: Rather than hiding links inside opaque field settings, explicit Relationship definitions enable generators to synthesize proper foreign keys, junction tables, or GraphQL connections deterministically. |
+| **8. Relationship (`contentModel.relationships`)** | Defines explicit, named associations between Content Types with cardinality (`oneToOne`, `oneToMany`, `manyToOne`, `manyToMany`), directionality, inverse field names, and referential integrity rules. | **Promoted to First-Class Entity**: Rather than hiding links inside opaque field settings, explicit Relationship definitions enable generators to synthesize proper foreign keys, junction tables, or GraphQL connections deterministically. |
 | **9. Page Template (`pageTemplates`)** | Defines reusable structural archetypes (e.g., `default-marketing`, `collection-index`, `collection-detail`, `landing-page`) specifying regions, structural chrome (header/footer visibility), and shared component slots. | **Promoted to First-Class Entity**: Eliminates duplication across pages and cleanly separates structural layout regions from individual page instances. |
 | **10. Page (`pages`)** | Represents either a static routable view (`static`) or a dynamic collection-backed route pattern (`collectionDetail`, `collectionIndex`, `taxonomyArchive`), complete with slug/route rules, metadata, and an ordered tree of Component Instances. | **Refined**: Unifies static pages and dynamic collection routing under one coherent routing and composition model. |
 | **11. Component Instance (`Section / Component`)** | Represents a semantic UI building block placed within a Page or Page Template region, defined by its semantic `componentType`, `variant`, `props`, `dataBindings`, `slots`, and `emptyState` rules. | **Refined**: Models *semantic intent and data binding* rather than DOM nodes or framework component files. |
@@ -275,7 +287,7 @@ Every field on a Content Type declares `id`, `label`, `description`, `type`, `re
 
 | Category | Canonical Field Types | Description |
 |----------|-----------------------|-------------|
-| **Textual** | `shortText`, `longText`, `richText`, `slug`, `email`, `url`, `phone` | Plain strings, multiline text, semantic structured rich text (headings, lists, links, emphasis—no raw HTML/shortcodes), URL slugs, and formatted contact strings. |
+| **Textual** | `shortText`, `longText`, `richText`, `slug`, `email`, `url`, `phone` | Plain strings, multiline text, restricted CommonMark Markdown strings for `richText` (headings, paragraphs, lists, links, emphasis—with raw HTML tags and shortcodes forbidden), URL slugs, and formatted contact strings. |
 | **Numeric & Temporal** | `integer`, `decimal`, `boolean`, `date`, `dateTime`, `time` | Exact integers, decimals (with precision/currency metadata), booleans, and ISO-8601 dates/times. |
 | **Selection** | `enum` | Single or multi-select from an explicit list of `{ value, label }` options. |
 | **Media & Assets** | `media` | Reference to an image, video, vector icon, or document with constraints on `allowedMediaKinds` (`image`, `video`, `document`, `vector`) and mandatory alt-text enforcement. |
@@ -299,7 +311,7 @@ Relationships connect two Content Types (or a Content Type to itself) with first
 - **`id`**: Unique relationship identifier (e.g., `service-to-case-studies`).
 - **`sourceContentTypeId` & `sourceFieldId`**: The Content Type and field name exposing the forward relation.
 - **`targetContentTypeId` & `inverseFieldId`**: The target Content Type and optional inverse field name for bidirectional traversal.
-- **`cardinality`**: `oneToOne`, `oneToMany`, or `manyToMany`.
+- **`cardinality`**: `oneToOne`, `oneToMany`, `manyToOne`, or `manyToMany` (where `oneToOne` and `manyToOne` bind a single target record ID on `sourceFieldId`, and `oneToMany` and `manyToMany` bind an ordered array of target record IDs on `sourceFieldId`).
 - **`required`**: Whether at least one linked target record is mandatory.
 - **`minItems` / `maxItems`**: Bounds on linked collection size.
 - **`onDelete`**: Referential integrity policy (`restrict`, `setNull`, `cascade`).
@@ -333,8 +345,8 @@ Every Component Instance placed on a Page or Template declares:
 - **`variant`**: Abstract layout disposition (e.g., `split-media-right`, `centered-minimal`, `bento-grid-3col`, `carousel`, `accordion`).
 - **`region`**: Target region in the Page Template (defaults to `main`).
 - **`themeOverride`**: Optional semantic surface token override (`default`, `muted`, `inverse`, `brandAccent`).
-- **`props`**: Static configuration parameters (headings, subheadings, layout density, item limits, CTA descriptors) conforming to the component type's schema.
-- **`dataBindings`**: Declarative query/binding rules connecting the component to `contentModel` entities, `business` properties, or `forms`.
+- **`props`**: Static configuration parameters (headings, subheadings, layout density, item limits, CTA descriptors) conforming strictly to the closed per-component schema defined for that `componentType` (unrecognized keys in `props` are rejected; custom properties MUST be placed in `extensions`).
+- **`dataBindings`**: Declarative query/binding rules connecting the component to `contentModel` entities, `business` properties, or `forms`, validated against the allowed binding slots for that `componentType`.
 - **`slots`**: Named child component containers for composite components.
 - **`emptyState`**: Deterministic fallback policy (`hideSection`, `showFallbackMessage`, `renderStaticPropsOnly`) when a dynamic data binding returns zero records.
 
@@ -468,15 +480,15 @@ To prevent architectural erosion, SiteSpec v1 enforces an absolute boundary betw
 
 ## 11. Validation Rules
 
-Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pipeline** before it can be marked `approved` or passed to any generator.
+Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pipeline** before it can be marked `approved` or passed to any generator. Diagnostics carry a two-tier severity (`error` or `warning`): zero `error` diagnostics are required for `approved` status and website generation, whereas `warning` diagnostics surface non-fatal quality advisories during authoring and review.
 
 ### Stage 1: Structural & Syntactic Validation (`VAL-SYN`)
 
 - **`VAL-SYN-001` (Required Root Sections)**: Document MUST contain `specVersion`, `metadata`, `site`, `business`, `designSystem`, `contentModel`, `pageTemplates`, `pages`, and `navigation`.
 - **`VAL-SYN-002` (Schema Version Compatibility)**: `specVersion` MUST be a valid semantic version matching `^1.0.0`.
 - **`VAL-SYN-003` (Identifier Format)**: All entity `id` fields (`contentType.id`, `page.id`, `pageTemplate.id`, `taxonomy.id`, `relationship.id`, `form.id`, `component.id`) MUST match `^[a-z][a-z0-9-]{1,62}[a-z0-9]$` and field `id`s MUST match `^[a-z][a-zA-Z0-9]{1,63}$`.
-- **`VAL-SYN-004` (Strict Enumerations & Types)**: All `kind`, `type`, `cardinality`, `intent`, and token values MUST match the canonical SiteSpec v1 enumerations; unknown top-level keys outside `extensions` MUST be rejected.
-- **`VAL-SYN-005` (Prohibited Implementation Leakage)**: Any specification containing raw `<script>` tags, PHP snippets, GraphQL query documents, framework directives (`client:load`, `v-if`, `className`), or ACF internal keys (`field_`) MUST fail validation immediately.
+- **`VAL-SYN-004` (Strict Enumerations, Types & Per-Component Contracts)**: All `kind`, `type`, `cardinality`, `intent`, and token values MUST match the canonical SiteSpec v1 enumerations; every component instance's `props` and `dataBindings` MUST conform strictly to the closed schema for its declared `componentType`; unknown keys outside `extensions` MUST be rejected.
+- **`VAL-SYN-005` (Prohibited Implementation Leakage & Raw HTML)**: Any specification containing raw HTML tags in `richText`/text fields, `<script>` tags, PHP snippets, GraphQL query documents, framework directives (`client:load`, `v-if`, `className`), or ACF internal keys (`field_`) MUST fail validation immediately.
 
 ### Stage 2: Referential Integrity Validation (`VAL-REF`)
 
@@ -498,9 +510,10 @@ Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pi
 - **`VAL-CON-001` (Single Homepage Invariant)**: Exactly one page in `pages` MUST declare `isHome: true` and `path: "/"`, and its `kind` MUST be `static`.
 - **`VAL-CON-002` (Route Uniqueness & Disambiguation)**: No two `static` or `collectionIndex` pages MAY share the same normalized `path`. Dynamic `routePattern`s (e.g., `"/services/{slug}"`) MUST NOT collide ambiguously with other dynamic route patterns at the same path prefix.
 - **`VAL-CON-003` (Routeable Content Type Completeness)**: If a Content Type has `routeable: true`, there MUST be at least one `collectionDetail` page bound to that `contentTypeId`, and the Content Type MUST define a valid `slugField`.
-- **`VAL-CON-004` (Locale Consistency)**: `site.locales.default` MUST be a valid BCP-47 language tag (e.g., `"en-GB"`, `"en-US"`) and MUST be included in `site.locales.supported`.
+- **`VAL-CON-004` (Locale Consistency)**: `site.locales.default` MUST be a valid BCP-47 language tag (e.g., `"en-GB"`, `"en-US"`) and MUST be included in `site.locales.supported`; all text values inside the v1.0 specification MUST be plain scalar strings in `site.locales.default`.
 - **`VAL-CON-005` (Design Token Completeness & Accessibility)**: `designSystem.colors.semantic.light` MUST define all mandatory surface, text, action, and border tokens, and every primary text-on-surface pair (`textPrimary` on `backgroundPrimary`, `textPrimary` on `surfaceCard`, `textOnBrand` on `actionPrimary`) MUST meet or exceed the declared `contrastTarget` (`WCAG-AA` minimum 4.5:1).
 - **`VAL-CON-006` (Seed Entry Conformance)**: Every entry in `contentModel.seedEntries` MUST satisfy the `required`, `type`, `validation`, and `relationship` constraints of its parent `contentType`.
+- **`VAL-CON-007` (Advisory Quality Warnings — Non-Blocking `warning` Severity)**: Unreferenced entries in `assets[]`, `collection` Content Types with zero `seedEntries`, and page `seo.description` values outside the recommended 50–160 character range MUST emit `warning` diagnostics without blocking `approved` status or generation.
 
 ---
 
@@ -510,12 +523,12 @@ Every SiteSpec v1 document MUST pass a deterministic **Three-Stage Validation Pi
 
 - **FR-001**: SiteSpec v1 MUST define a self-contained, declarative schema (`specVersion: "1.0.0"`) capable of representing a complete multi-page business website without embedding framework, CMS, query language, or cloud provider implementation details.
 - **FR-002**: SiteSpec v1 MUST enforce the 9 mandatory root sections (`specVersion`, `metadata`, `site`, `business`, `designSystem`, `contentModel`, `pageTemplates`, `pages`, `navigation`) and support the 4 optional root sections (`forms`, `assets`, `deploymentProfiles`, `extensions`).
-- **FR-003**: The `site` and `business` sections MUST capture organizational identity, value proposition, target audiences, conversion goals, locales, global SEO defaults, physical/service locations, contact channels, and trust signals.
+- **FR-003**: The `site` and `business` sections MUST capture organizational identity, value proposition, target audiences, conversion goals, locales (with all v1.0 specification text authored as plain scalar strings in `site.locales.default`), global SEO defaults, physical/service locations, contact channels, and trust signals.
 - **FR-004**: The `contentModel` section MUST support `collection` and `singleton` Content Types, the 18 canonical platform-neutral field types, declarative field validation rules, hierarchical and flat `taxonomies`, explicit `relationships` with cardinality and referential integrity policies, and optional validated `seedEntries`.
 - **FR-005**: The `pageTemplates` and `pages` sections MUST support `static`, `collectionIndex`, `collectionDetail`, `taxonomyArchive`, and `system` page kinds, explicit URL path/slug and dynamic route pattern rules, SEO metadata templates, and ordered component composition across template regions.
-- **FR-006**: The Component Model MUST represent page sections through the 16 canonical semantic `componentType` definitions, capturing component `intent`, `variant`, typed `props`, declarative `dataBindings` (with filters, sorting, limits, and field mappings), nested `slots`, and `emptyState` behavior.
+- **FR-006**: The Component Model MUST represent page sections through the 16 canonical semantic `componentType` definitions, enforcing a strict, closed per-component schema for `props` and `dataBindings` (with filters, sorting, limits, and field mappings) validated at Stage 1 (`VAL-SYN`), alongside component `intent`, `variant`, nested `slots`, and `emptyState` behavior.
 - **FR-007**: The `designSystem` section MUST express brand identity, colour palettes, semantic light/dark colour tokens, WCAG contrast targets, typography roles and fluid/stepped scales, spacing rhythms, responsive grid breakpoints, elevation/radius tokens, and reduced-motion preferences without CSS framework coupling.
-- **FR-008**: SiteSpec v1 MUST support deterministic three-stage validation (`VAL-SYN`, `VAL-REF`, `VAL-CON`) that produces path-addressed diagnostics for any syntactic, referential, or domain consistency violation.
+- **FR-008**: SiteSpec v1 MUST support deterministic three-stage validation (`VAL-SYN`, `VAL-REF`, `VAL-CON`) with two-tier diagnostic severity (`error` and `warning`) that produces path-addressed diagnostics, requiring zero `error`s before a specification can be marked `approved` or passed to a generator.
 - **FR-009**: SiteSpec v1 MUST support non-breaking evolution via Semantic Versioning (`specVersion`), content-addressed snapshot hashes (`metadata.contentHash`), namespaced `extensions` envelopes, and generator capability pre-flight checks.
 
 ### Key Entities
@@ -1578,7 +1591,7 @@ In strict compliance with the SiteSpec Constitution (`Section 11`), SiteSpec v1 
 ## Assumptions
 
 - **Serialization Format**: SiteSpec v1 documents may be authored and stored in either UTF-8 YAML (`.sitespec.yaml`, preferred for human readability and git diffs) or canonical JSON (`.sitespec.json`, preferred for wire transport and cryptographic hashing), as both map 1:1 to the same underlying data model.
-- **Rich Text Representation**: Fields of type `richText` represent structured semantic prose (headings, paragraphs, lists, links, emphasis) rather than raw HTML or CMS-specific shortcodes; generators normalize `richText` into the target CMS's native structured block/rich-text format.
+- **Rich Text Representation**: Fields of type `richText` (in `seedEntries` and component `props`) are serialized as restricted CommonMark Markdown strings (supporting semantic headings, paragraphs, lists, links, and emphasis, with raw HTML tags and CMS shortcodes strictly prohibited by `VAL-SYN-005`); generators parse and normalize this Markdown into the target CMS's native structured block/rich-text format.
 - **Asset Storage Separation**: Binary media files (PNG, JPG, SVG, PDF) are stored in external object storage or repository asset folders and referenced in SiteSpec v1 via logical descriptors (`assets[]`) containing stable IDs, logical paths, dimensions, and mandatory accessibility `altText`.
 - **Single-Site Scope per Document**: Each SiteSpec v1 document represents one cohesive website property (`site`). Multi-brand conglomerates with separate websites maintain one SiteSpec document per website, optionally sharing design token presets at the authoring layer.
 
