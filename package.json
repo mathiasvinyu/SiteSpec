@@ -11,6 +11,7 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
+    "preview": "node ./dist/cli/sitespec.js preview examples/veridian-peak-advisory.sitespec.yaml",
     "validate:example": "node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
     "export:schema": "node ./dist/cli/sitespec.js export-schema --out schemas/v1/sitespec.schema.json"
   },

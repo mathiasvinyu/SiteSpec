@@ -11,18 +11,19 @@ Within the platform's five-layer architecture (`Intent & Discovery → Canonical
 1. [Why SiteSpec?](#why-sitespec)
 2. [Design Principles](#design-principles)
 3. [Quickstart](#quickstart)
-4. [CLI Reference (`sitespec`)](#cli-reference-sitespec)
-5. [Programmatic TypeScript API](#programmatic-typescript-api)
-6. [Specification Architecture & Domain Model](#specification-architecture--domain-model)
+4. [Previewing the Application & Blueprint](#previewing-the-application--blueprint)
+5. [CLI Reference (`sitespec`)](#cli-reference-sitespec)
+6. [Programmatic TypeScript API](#programmatic-typescript-api)
+7. [Specification Architecture & Domain Model](#specification-architecture--domain-model)
    - [Top-Level Document Structure](#top-level-document-structure)
    - [The 14 Core Domain Entities](#the-14-core-domain-entities)
    - [Canonical Field Types](#canonical-field-types)
    - [Canonical Component Vocabulary](#canonical-component-vocabulary)
    - [Design System & Accessibility Tokens](#design-system--accessibility-tokens)
-7. [Three-Stage Deterministic Validation Pipeline](#three-stage-deterministic-validation-pipeline)
-8. [Generator Boundaries & Multi-Stack Portability](#generator-boundaries--multi-stack-portability)
-9. [Versioning, Content Hashing & Extensibility](#versioning-content-hashing--extensibility)
-10. [Repository Structure](#repository-structure)
+8. [Three-Stage Deterministic Validation Pipeline](#three-stage-deterministic-validation-pipeline)
+9. [Generator Boundaries & Multi-Stack Portability](#generator-boundaries--multi-stack-portability)
+10. [Versioning, Content Hashing & Extensibility](#versioning-content-hashing--extensibility)
+11. [Repository Structure](#repository-structure)
 
 ---
 
@@ -82,6 +83,58 @@ npx sitespec validate examples/veridian-peak-advisory.sitespec.yaml --verify-has
 
 ---
 
+## Previewing the Application & Blueprint
+
+You can preview any SiteSpec v1 blueprint visually in your browser (using the built-in zero-dependency Studio Preview server) or inspect its validation and compatibility status from the terminal.
+
+### Option 1: Interactive Browser Preview (`npm run preview`)
+
+1. Build the project (if you haven't already):
+   ```bash
+   npm install
+   npm run build
+   ```
+2. Start the local Studio Preview server:
+   ```bash
+   npm run preview
+   # Or specify any custom .sitespec.yaml / .sitespec.json file and port:
+   npx sitespec preview examples/veridian-peak-advisory.sitespec.yaml --port 4173
+   ```
+3. Open **http://localhost:4173** in your browser. The top studio bar lets you switch between two interactive views:
+   - **Live Website Preview**: Renders all static and dynamic collection routes (`/`, `/services`, `/services/waste-heat-recovery`, `/case-studies`, `/case-studies/nordstahl-annealing-heat-recovery`, `/about`, `/contact`, `/privacy-policy`) styled directly with the specification's `designSystem` tokens, navigation menus, forms, and `contentModel.seedEntries`.
+   - **Blueprint Inspector**: Displays interactive tabs for:
+     - **Validation & WCAG Contrast**: Three-stage validation status, `contentHash`, approval provenance, and mathematical WCAG 2.1 contrast ratios for every foreground/background token pair.
+     - **Sitemap & Page Sections**: Full route table, page templates, SEO metadata, and ordered component instances (`componentType`, `intent`, `variant`, `region`, `emptyState`).
+     - **Content Model & Relationships**: All `contentTypes`, `fields`, `taxonomies`, and explicit `relationships`.
+     - **Design System Tokens**: Visual colour swatches for `semantic.light` tokens.
+
+### Option 2: Export a Standalone HTML Preview File (`--out`)
+
+To generate a self-contained static HTML file that can be opened directly in any browser or shared with stakeholders without running a local server:
+
+```bash
+npx sitespec preview examples/veridian-peak-advisory.sitespec.yaml --out dist/preview.html
+open dist/preview.html
+```
+
+### Option 3: Terminal Validation & Multi-Stack Pre-Flight Preview
+
+To inspect validation diagnostics, canonical content hashes, and adapter compatibility directly in the terminal:
+
+```bash
+# Human-readable validation summary
+npm run validate:example
+
+# Structured JSON validation report
+npx sitespec validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash --json
+
+# Multi-stack adapter capability pre-flight checks (Astro+WP vs Next.js+Sanity)
+npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml --manifest tests/fixtures/manifests/stack-astro-wp.json
+npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
+```
+
+---
+
 ## CLI Reference (`sitespec`)
 
 The `sitespec` binary provides fast local and CI verification:
@@ -98,7 +151,15 @@ npx sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnin
 - `--strict-warnings`: Treats non-blocking advisory warnings (`VAL-CON-007`) as non-zero exit failures.
 - `--json`: Outputs the structured `ValidationResult` payload as formatted JSON.
 
-### 2. Compute or Update Content Hash
+### 2. Preview a Specification in Browser or Export HTML
+
+Launches the interactive local Studio Preview server or exports a standalone HTML preview bundle:
+
+```bash
+npx sitespec preview [file.sitespec.yaml|json] [--port 4173] [--out preview.html]
+```
+
+### 3. Compute or Update Content Hash
 
 Computes the deterministic SHA-256 digest (`sha256:<64-hex>`) of a specification, excluding volatile audit fields (`metadata.contentHash`, `metadata.updatedAt`, `metadata.approval.approvedAt`):
 
@@ -110,7 +171,7 @@ npx sitespec hash examples/veridian-peak-advisory.sitespec.yaml
 npx sitespec hash examples/veridian-peak-advisory.sitespec.yaml --write
 ```
 
-### 3. Adapter Capability Pre-Flight Check
+### 4. Adapter Capability Pre-Flight Check
 
 Evaluates whether a validated SiteSpec v1 document is 100% compatible with a target adapter's capability manifest before artefact generation begins:
 
@@ -122,7 +183,7 @@ npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
-### 4. Export Canonical JSON Schema
+### 5. Export Canonical JSON Schema
 
 Deterministically generates the JSON Schema (Draft 2020-12) artifact from the canonical Zod schema definitions:
 
@@ -351,6 +412,8 @@ SiteSpec v1 enforces a strict boundary between **what exists** (the canonical sp
 │   ├── governance/
 │   │   ├── capabilities.ts                   # Adapter capability manifest pre-flight checker
 │   │   └── migration.ts                      # Forward-compatible schema migration runner (1.0.0 -> 1.1.0)
+│   ├── preview/
+│   │   └── server.ts                         # Zero-dependency Studio Preview server & HTML renderer
 │   ├── schema/
 │   │   ├── primitives.ts                     # Regex patterns, IDs, SemVer, BCP-47, and colour primitives
 │   │   ├── metadata.ts                       # Metadata & audit provenance Zod schemas

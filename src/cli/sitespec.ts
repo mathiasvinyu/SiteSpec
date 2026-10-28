@@ -5,12 +5,14 @@ import { computeContentHash } from "../canonical/hash.js";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
 import { AdapterCapabilityManifest, checkAdapterCompatibility } from "../governance/capabilities.js";
 import { exportJsonSchema } from "../schema/index.js";
+import { renderPreviewHtml, startPreviewServer } from "../preview/server.js";
 import { SiteSpecV1 } from "../types/sitespec.js";
 import { validateSiteSpec } from "../validator/index.js";
 
 function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
+  sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
   sitespec export-schema [--out schemas/v1/sitespec.schema.json]
@@ -73,6 +75,31 @@ function main(): void {
       process.exit(1);
     }
     process.exit(0);
+  }
+
+  if (command === "preview") {
+    const fileArg = args[1] || "examples/veridian-peak-advisory.sitespec.yaml";
+    const filePath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(filePath)) {
+      console.error(`Error: Specification file not found at ${filePath}`);
+      process.exit(1);
+    }
+
+    const outIdx = args.indexOf("--out");
+    if (outIdx !== -1 && args[outIdx + 1]) {
+      const outPath = path.resolve(process.cwd(), args[outIdx + 1]);
+      const rawContent = fs.readFileSync(filePath, "utf8");
+      const html = renderPreviewHtml(rawContent, path.basename(filePath));
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, html, "utf8");
+      console.log(`Exported standalone HTML preview to ${args[outIdx + 1]}`);
+      process.exit(0);
+    }
+
+    const portIdx = args.indexOf("--port");
+    const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4173;
+    startPreviewServer(filePath, port);
+    return;
   }
 
   if (command === "hash") {
