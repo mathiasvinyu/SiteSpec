@@ -12,6 +12,7 @@ import { validateSiteSpec } from "../validator/index.js";
 function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
+  sitespec generate <file.sitespec.yaml|json> [--target astro] [--out-dir <path>] [--clean]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
@@ -161,6 +162,57 @@ function main(): void {
     }
 
     process.exit(report.compatible ? 0 : 1);
+  }
+
+  if (command === "generate") {
+    const fileArg = args[1];
+    if (!fileArg) {
+      console.error("Error: Missing specification file path.");
+      process.exit(1);
+    }
+    const targetIdx = args.indexOf("--target");
+    const target = targetIdx !== -1 ? args[targetIdx + 1] : "astro";
+    const outIdx = args.indexOf("--out-dir");
+    const outDir = outIdx !== -1 ? args[outIdx + 1] : "./dist/generated-site";
+    const cleanMode = args.includes("--clean");
+
+    if (target !== "astro") {
+      console.error(`Error: Unsupported target adapter '${target}'. Only 'astro' is supported in v1.`);
+      process.exit(1);
+    }
+
+    const filePath = path.resolve(process.cwd(), fileArg);
+    const content = fs.readFileSync(filePath, "utf8");
+    const spec = parseSiteSpec(content);
+
+    // Dynamically load generator at runtime without static rootDir coupling
+    const generatorModulePath = path.resolve(process.cwd(), "packages/astro-generator/src/index.js");
+    import(generatorModulePath)
+      .then(async ({ generateAstroSite }) => {
+        const result = await generateAstroSite(spec, {
+          outDir: path.resolve(process.cwd(), outDir),
+          mode: cleanMode ? "clean" : "sync"
+        });
+
+        if (!result.success) {
+          console.error("❌ Generation failed with diagnostics:");
+          for (const d of result.diagnostics) {
+            console.error(`  [${d.level.toUpperCase()}] ${d.code}: ${d.message} (${d.path || 'root'})`);
+          }
+          process.exit(1);
+        }
+
+        console.log(`✅ Generated Astro site at: ${result.outDir}`);
+        console.log(`   Routes (${result.routesGenerated.length}): ${result.routesGenerated.join(", ")}`);
+        console.log(`   Files written: ${result.filesWritten.length}, removed: ${result.filesRemoved.length}`);
+        console.log(`   Completed in ${result.durationMs}ms`);
+        process.exit(0);
+      })
+      .catch((err) => {
+        console.error("Fatal generator error:", err);
+        process.exit(2);
+      });
+    return;
   }
 
   if (command === "export-schema") {
