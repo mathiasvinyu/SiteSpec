@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { AICompletionProvider } from '../providers/ai-provider.interface';
-import { BusinessProfile, ConfidenceReport } from '../types/business-profile';
-import { DiscoveryQuestion, DiscoveryStage } from '../types/discovery-session';
-import { DiscoveryQuestionSchema } from '../schemas/discovery-session.schema';
+import { AICompletionProvider } from '../providers/ai-provider.interface.js';
+import { BusinessProfile, ConfidenceReport } from '../types/business-profile.js';
+import { DiscoveryQuestion, DiscoveryStage } from '../types/discovery-session.js';
+import { DiscoveryQuestionSchema } from '../schemas/discovery-session.schema.js';
 import {
   QUESTION_GENERATION_SYSTEM_PROMPT,
   createQuestionUserPrompt
-} from '../prompts/question-generation.prompts';
+} from '../prompts/question-generation.prompts.js';
 
 export interface GenerateQuestionsOptions {
   profile: BusinessProfile;

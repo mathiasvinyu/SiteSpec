@@ -1,7 +1,7 @@
-import { AICompletionProvider } from '../providers/ai-provider.interface';
-import { BusinessProfile } from '../types/business-profile';
-import { BusinessProfileSchema } from '../schemas/business-profile.schema';
-import { EXTRACTION_SYSTEM_PROMPT, createExtractionUserPrompt } from '../prompts/extraction.prompts';
+import { AICompletionProvider } from '../providers/ai-provider.interface.js';
+import { BusinessProfile } from '../types/business-profile.js';
+import { BusinessProfileSchema } from '../schemas/business-profile.schema.js';
+import { EXTRACTION_SYSTEM_PROMPT, createExtractionUserPrompt } from '../prompts/extraction.prompts.js';
 
 export interface ExtractProfileInput {
   businessDescription: string;

@@ -1,4 +1,4 @@
-import { BusinessProfile, ConfidenceReport, GapRecord } from '../types/business-profile';
+import { BusinessProfile, ConfidenceReport, GapRecord } from '../types/business-profile.js';
 
 export class ConfidenceEvaluator {
   evaluate(profile: BusinessProfile): ConfidenceReport {

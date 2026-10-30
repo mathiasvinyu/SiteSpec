@@ -1,4 +1,4 @@
-import { BusinessProfile } from '../types/business-profile';
+import { BusinessProfile } from '../types/business-profile.js';
 
 export class ProfileMerger {
   /**

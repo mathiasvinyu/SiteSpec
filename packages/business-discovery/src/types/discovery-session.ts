@@ -1,4 +1,4 @@
-import { BusinessProfile } from './business-profile';
+import { BusinessProfile } from './business-profile.js';
 
 export type DiscoveryStage =
   | 'business_basics'

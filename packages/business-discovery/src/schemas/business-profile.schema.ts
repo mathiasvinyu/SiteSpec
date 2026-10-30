@@ -138,7 +138,7 @@ export const AssumptionRecordSchema = z.object({
   id: z.string().min(1),
   section: z.string().min(1),
   field: z.string().min(1),
-  assumedValue: z.unknown(),
+  assumedValue: z.unknown().optional(),
   rationale: z.string().min(1),
   verified: z.boolean().default(false)
 });

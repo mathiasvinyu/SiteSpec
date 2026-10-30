@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BusinessProfileSchema } from './business-profile.schema';
+import { BusinessProfileSchema } from './business-profile.schema.js';
 
 export const DiscoveryStageSchema = z.enum([
   'business_basics',

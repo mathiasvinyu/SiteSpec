@@ -1,6 +1,6 @@
-import { BusinessProfile } from '../types/business-profile';
-import { ConfidenceEvaluator } from '../engine/confidence-evaluator';
-import { BusinessProfileSchema } from '../schemas/business-profile.schema';
+import { BusinessProfile, GapRecord, AssumptionRecord } from '../types/business-profile.js';
+import { ConfidenceEvaluator } from '../engine/confidence-evaluator.js';
+import { BusinessProfileSchema } from '../schemas/business-profile.schema.js';
 
 export interface CanApproveResult {
   canApprove: boolean;
@@ -42,7 +42,7 @@ export class ProfileReviewManager {
     _reviewerId: string
   ): BusinessProfile {
     const updated = JSON.parse(JSON.stringify(profile)) as BusinessProfile;
-    const assumption = updated.confidenceReport.assumptions.find((a) => a.id === assumptionId);
+    const assumption = updated.confidenceReport.assumptions.find((a: AssumptionRecord) => a.id === assumptionId);
     if (assumption) {
       assumption.verified = accepted;
     }
@@ -54,7 +54,7 @@ export class ProfileReviewManager {
     const blockingReasons: string[] = [];
 
     const criticalGaps = profile.confidenceReport.missingInformation.filter(
-      (gap) => gap.importance === 'critical'
+      (gap: GapRecord) => gap.importance === 'critical'
     );
 
     if (criticalGaps.length > 0) {

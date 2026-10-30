@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { AICompletionProvider } from '../providers/ai-provider.interface';
-import { BusinessProfile } from '../types/business-profile';
-import { DiscoverySession } from '../types/discovery-session';
-import { ProfileExtractor } from './profile-extractor';
-import { ConfidenceEvaluator } from './confidence-evaluator';
-import { QuestionGenerator } from './question-generator';
-import { ProfileMerger } from './profile-merger';
-import { DISCOVERY_STAGES } from './stages';
-import { ProfileReviewManager } from '../review/review-manager';
+import { AICompletionProvider } from '../providers/ai-provider.interface.js';
+import { BusinessProfile } from '../types/business-profile.js';
+import { DiscoverySession } from '../types/discovery-session.js';
+import { ProfileExtractor } from './profile-extractor.js';
+import { ConfidenceEvaluator } from './confidence-evaluator.js';
+import { QuestionGenerator } from './question-generator.js';
+import { ProfileMerger } from './profile-merger.js';
+import { DISCOVERY_STAGES } from './stages.js';
+import { ProfileReviewManager } from '../review/review-manager.js';
 
 export interface DiscoveryEngineOptions {
   provider: AICompletionProvider;

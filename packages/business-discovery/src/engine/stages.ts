@@ -1,5 +1,5 @@
-import { DiscoveryStage } from '../types/discovery-session';
-import { BusinessProfile } from '../types/business-profile';
+import { DiscoveryStage } from '../types/discovery-session.js';
+import { BusinessProfile } from '../types/business-profile.js';
 
 export interface StageDefinition {
   stage: DiscoveryStage;

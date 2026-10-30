@@ -1,9 +1,9 @@
-import { ZodType } from 'zod';
+import { ZodType, ZodTypeDef } from 'zod';
 
-export interface GenerateStructuredOptions<T> {
+export interface GenerateStructuredOptions<TOutput, TInput = unknown> {
   systemPrompt: string;
   userPrompt: string;
-  schema: ZodType<T>;
+  schema: ZodType<TOutput, ZodTypeDef, TInput>;
   temperature?: number;
 }
 
@@ -11,6 +11,8 @@ export interface AICompletionProvider {
   /**
    * Generates a structured JSON object strictly conforming to a Zod schema.
    */
-  generateStructured<T>(options: GenerateStructuredOptions<T>): Promise<T>;
+  generateStructured<TOutput, TInput = unknown>(
+    options: GenerateStructuredOptions<TOutput, TInput>
+  ): Promise<TOutput>;
 }
 

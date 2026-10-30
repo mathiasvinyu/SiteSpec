@@ -124,7 +124,7 @@ export interface AssumptionRecord {
   id: string;
   section: string;
   field: string;
-  assumedValue: unknown;
+  assumedValue?: unknown;
   rationale: string;
   verified: boolean;
 }

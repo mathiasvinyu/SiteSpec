@@ -1,5 +1,5 @@
-import { BusinessProfile } from '../types/business-profile';
-import { BusinessProfileSchema } from '../schemas/business-profile.schema';
+import { BusinessProfile } from '../types/business-profile.js';
+import { BusinessProfileSchema } from '../schemas/business-profile.schema.js';
 
 export class ProfileSerializer {
   static serialize(profile: BusinessProfile): string {

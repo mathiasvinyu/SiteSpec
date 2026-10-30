@@ -1,4 +1,4 @@
-import { AICompletionProvider, GenerateStructuredOptions } from './ai-provider.interface';
+import { AICompletionProvider, GenerateStructuredOptions } from './ai-provider.interface.js';
 
 export type CustomHandler = (options: GenerateStructuredOptions<unknown>) => unknown;
 
@@ -18,9 +18,11 @@ export class MockAIProvider implements AICompletionProvider {
     this.fallbackFixture = fixture;
   }
 
-  async generateStructured<T>(options: GenerateStructuredOptions<T>): Promise<T> {
+  async generateStructured<TOutput, TInput = unknown>(
+    options: GenerateStructuredOptions<TOutput, TInput>
+  ): Promise<TOutput> {
     for (const handler of this.customHandlers) {
-      const result = handler(options as GenerateStructuredOptions<unknown>);
+      const result = handler(options as unknown as GenerateStructuredOptions<unknown>);
       if (result !== undefined) {
         return options.schema.parse(result);
       }
