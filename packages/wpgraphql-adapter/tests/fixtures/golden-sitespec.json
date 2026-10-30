@@ -1,0 +1,50 @@
+{
+  "id": "acme-corp",
+  "version": "1.0.0",
+  "site": {
+    "name": "Acme Corporation",
+    "tagline": "Building the future of gadgets"
+  },
+  "settings": {
+    "contact": {
+      "email": "contact@acme.com",
+      "phone": "+1 555 0199"
+    }
+  },
+  "entities": [
+    {
+      "name": "Service",
+      "slug": "service",
+      "hierarchical": false,
+      "fields": [
+        { "name": "headline", "type": "text", "required": true },
+        { "name": "price", "type": "number" },
+        { "name": "hero_image", "type": "image" },
+        {
+          "name": "testimonials",
+          "type": "relationship",
+          "target": "testimonial",
+          "cardinality": "one-to-many"
+        }
+      ]
+    },
+    {
+      "name": "Testimonial",
+      "slug": "testimonial",
+      "hierarchical": false,
+      "fields": [
+        { "name": "quote", "type": "textarea", "required": true },
+        { "name": "author_name", "type": "text", "required": true }
+      ]
+    }
+  ],
+  "taxonomies": [
+    {
+      "name": "Service Category",
+      "slug": "service-category",
+      "entities": ["service"],
+      "hierarchical": true
+    }
+  ]
+}
+

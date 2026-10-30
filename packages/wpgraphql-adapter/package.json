@@ -1,0 +1,21 @@
+{
+  "name": "@sitespec/wpgraphql-adapter",
+  "version": "1.0.0",
+  "description": "WPGraphQL Adapter v1 — Exposes SiteSpec content models, taxonomies, ACF fields, relationships, and settings to WPGraphQL schema",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/core": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+
