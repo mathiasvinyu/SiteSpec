@@ -1,0 +1,170 @@
+{
+  "id": "e4b17bc1-2cb2-4a0b-8012-6fceba6dc38b",
+  "schemaVersion": "1.0.0",
+  "metadata": {
+    "createdAt": "2026-10-30T07:00:00.000Z",
+    "updatedAt": "2026-10-30T07:00:00.000Z",
+    "status": "draft",
+    "version": 1
+  },
+  "overview": {
+    "name": "Veridian Peak Advisory",
+    "tagline": "Preserving Generational Prosperity with Fiduciary Integrity",
+    "summary": "Veridian Peak Advisory is a boutique wealth advisory firm providing bespoke multi-generational portfolio structuring, family office administration, and fiduciary advisory services to high-net-worth families.",
+    "industry": "Wealth Management & Financial Advisory",
+    "businessModel": "professional_services",
+    "foundedYear": 2012,
+    "sizeIndicator": "small_team"
+  },
+  "audience": {
+    "primaryPersona": {
+      "name": "Generational Wealth Custodians & Family Offices",
+      "description": "Ultra-high-net-worth individuals, entrepreneurs post-liquidity, and family office directors seeking discreet, conflict-free capital preservation.",
+      "painPoints": [
+        "Generic private banking models tied to institutional proprietary products",
+        "Lack of direct access to senior fiduciary partners",
+        "Fragmented cross-border tax and estate coordination"
+      ],
+      "motivations": [
+        "Unbiased fiduciary standard of care",
+        "Direct principal-to-principal advisory relationship",
+        "Long-term capital preservation over speculative yields"
+      ]
+    },
+    "secondaryPersonas": [
+      {
+        "name": "Tech & Enterprise Founders Approaching Exit",
+        "description": "Founders navigating liquidity events requiring pre-transaction structuring and trust architecture.",
+        "painPoints": [
+          "Complex pre-liquidity equity structuring",
+          "Sudden wealth management anxiety"
+        ],
+        "motivations": [
+          "Experienced advisory guidance through transaction close"
+        ]
+      }
+    ],
+    "geographicFocus": [
+      "United Kingdom",
+      "Western Europe",
+      "International Cross-Border"
+    ]
+  },
+  "offerings": {
+    "services": [
+      {
+        "id": "srv-portfolio-structuring",
+        "name": "Bespoke Portfolio Structuring",
+        "description": "Institutional-grade multi-asset portfolio architecture tailored to family risk tolerance and generational milestones.",
+        "targetAudience": "Family Offices & HNW Individuals",
+        "valueProposition": "Direct access to independent asset allocation models with complete fee transparency."
+      },
+      {
+        "id": "srv-succession-architecture",
+        "name": "Family Succession & Trust Architecture",
+        "description": "Comprehensive estate, trust, and succession advisory facilitating frictionless intergenerational wealth transfer.",
+        "targetAudience": "Family Patriarchs & Matriarchs",
+        "valueProposition": "Ensures family legacy and values endure across generations."
+      }
+    ],
+    "products": [],
+    "primaryCallToAction": {
+      "label": "Schedule a Private Consultation",
+      "actionType": "consultation_booking",
+      "destinationHint": "Direct discovery consultation with a Senior Partner"
+    }
+  },
+  "locations": {
+    "type": "hybrid",
+    "headquarters": {
+      "street": "14 Curzon Street",
+      "city": "London",
+      "stateOrRegion": "Mayfair",
+      "postalCode": "W1J 5HN",
+      "country": "United Kingdom"
+    },
+    "serviceArea": "London and international client advisory across Western Europe and Switzerland"
+  },
+  "positioning": {
+    "uniqueValueProposition": "Uncompromising fiduciary integrity and boutique principal access without the conflicts of mega-bank asset management.",
+    "differentiators": [
+      "Pure fee-only fiduciary model with zero commission rebates",
+      "Every client account is managed directly by a Partner with 20+ years tenure",
+      "Bespoke multi-custodial reporting and consolidation"
+    ],
+    "brandTone": [
+      "Authoritative",
+      "Discreet",
+      "Sophisticated",
+      "Warm"
+    ],
+    "competitorsContext": "Traditional private banks (Coutts, UBS) and large institutional wealth aggregators."
+  },
+  "goals": {
+    "primaryGoal": "Generate qualified introductions and discovery consultation bookings from ultra-high-net-worth principals and family offices.",
+    "secondaryGoals": [
+      "Establish authoritative thought leadership via executive quarterly insights",
+      "Provide secure client portal access authentication entry"
+    ],
+    "leadCapturePreferences": [
+      "Direct confidential consultation request form",
+      "Direct phone call to Mayfair partners desk"
+    ]
+  },
+  "contentPriorities": {
+    "messagingPillars": [
+      "The Fiduciary Standard of Care",
+      "Generational Capital Preservation",
+      "Multi-Custodial Independence"
+    ],
+    "keyQuestionsToAnswer": [
+      "How do your advisory fees differ from private banks?",
+      "What is your minimum liquid investable assets threshold?",
+      "How do you coordinate with our existing trust lawyers and accountants?"
+    ],
+    "requiredInformation": [
+      "Partner profiles and credential verifications (CFA, FCA)",
+      "Regulatory compliance disclosure notices"
+    ]
+  },
+  "trustSignals": {
+    "certifications": [
+      "FCA Regulated Advisory Entity",
+      "CFA Charterholders",
+      "STEP Registered Trust and Estate Practitioners"
+    ],
+    "guaranteesOrCommitments": [
+      "Strict fee-only fiduciary transparency guarantee",
+      "Zero proprietary investment product bias"
+    ],
+    "socialProofAvailable": [
+      "Client family case studies (anonymized)",
+      "Citywealth Leaders List recognition"
+    ]
+  },
+  "confidenceReport": {
+    "overallScore": 96,
+    "sectionScores": {
+      "overview": 100,
+      "audience": 95,
+      "offerings": 100,
+      "locations": 95,
+      "positioning": 95,
+      "goals": 95,
+      "contentPriorities": 95,
+      "trustSignals": 95
+    },
+    "assumptions": [
+      {
+        "id": "assump-1",
+        "section": "offerings",
+        "field": "offerings.primaryCallToAction.actionType",
+        "assumedValue": "consultation_booking",
+        "rationale": "High-net-worth advisory practices rely almost universally on confidential discovery consultations.",
+        "verified": false
+      }
+    ],
+    "missingInformation": []
+  }
+}
+
