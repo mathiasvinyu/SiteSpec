@@ -12,7 +12,7 @@ import { validateSiteSpec } from "../validator/index.js";
 function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
-  sitespec generate <file.sitespec.yaml|json> [--target astro] [--out-dir <path>] [--clean]
+  sitespec generate <file.sitespec.yaml|json> [--target astro|wordpress] [--out-dir <path>] [--clean]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
@@ -176,14 +176,44 @@ function main(): void {
     const outDir = outIdx !== -1 ? args[outIdx + 1] : "./dist/generated-site";
     const cleanMode = args.includes("--clean");
 
-    if (target !== "astro") {
-      console.error(`Error: Unsupported target adapter '${target}'. Only 'astro' is supported in v1.`);
+    if (target !== "astro" && target !== "wordpress") {
+      console.error(`Error: Unsupported target adapter '${target}'. Only 'astro' and 'wordpress' are supported.`);
       process.exit(1);
     }
 
     const filePath = path.resolve(process.cwd(), fileArg);
     const content = fs.readFileSync(filePath, "utf8");
     const spec = parseSiteSpec(content);
+
+    if (target === "wordpress") {
+      const wpAdapterModulePath = path.resolve(process.cwd(), "packages/wordpress-adapter/dist/index.js");
+      import(wpAdapterModulePath)
+        .then(async ({ compileWordPressAdapter }) => {
+          const resolvedOutDir = path.resolve(process.cwd(), outDir);
+          const bundle = compileWordPressAdapter(spec);
+
+          if (cleanMode && fs.existsSync(resolvedOutDir)) {
+            fs.rmSync(resolvedOutDir, { recursive: true, force: true });
+          }
+
+          for (const file of bundle.files) {
+            const targetFilePath = path.join(resolvedOutDir, file.relativePath);
+            fs.mkdirSync(path.dirname(targetFilePath), { recursive: true });
+            fs.writeFileSync(targetFilePath, file.content, "utf8");
+          }
+
+          console.log(`✅ Generated WordPress plugin at: ${resolvedOutDir}`);
+          console.log(`   Files written (${bundle.files.length}): ${bundle.files.map((f: any) => f.relativePath).join(", ")}`);
+          console.log(`   CPTs registered: ${Object.keys(bundle.manifest.cpts).join(", ") || "none"}`);
+          console.log(`   Taxonomies registered: ${Object.keys(bundle.manifest.taxonomies).join(", ") || "none"}`);
+          process.exit(0);
+        })
+        .catch((err) => {
+          console.error("Fatal WordPress generator error:", err);
+          process.exit(2);
+        });
+      return;
+    }
 
     // Dynamically load generator at runtime without static rootDir coupling
     const generatorModulePath = path.resolve(process.cwd(), "packages/astro-generator/src/index.js");

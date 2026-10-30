@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/acf-adapter",
+  "version": "1.0.0",
+  "description": "ACF Adapter v1 — Compiles validated SiteSpec content models into deterministic ACF Field Groups, ACF JSON sync files, and PHP definitions",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+

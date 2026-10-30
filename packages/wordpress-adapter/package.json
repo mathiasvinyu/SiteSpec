@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/wordpress-adapter",
+  "version": "1.0.0",
+  "description": "WordPress Adapter v1 — Compiles validated SiteSpec models into intermediate WordPress definitions and native registration artifacts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+
