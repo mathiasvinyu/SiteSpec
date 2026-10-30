@@ -1,0 +1,44 @@
+{
+  "name": "@sitespec/information-architecture",
+  "version": "1.0.0",
+  "description": "Information Architecture Engine v1 — Transforms Business Profiles into Information Architecture Blueprints",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./engine": {
+      "import": "./dist/engine/index.js",
+      "types": "./dist/engine/index.d.ts"
+    },
+    "./planners": {
+      "import": "./dist/planners/index.js",
+      "types": "./dist/planners/index.d.ts"
+    },
+    "./review": {
+      "import": "./dist/review/index.js",
+      "types": "./dist/review/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/architecture-blueprint": "*",
+    "@sitespec/business-discovery": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+
