@@ -1,0 +1,380 @@
+{
+  "provenance": {
+    "generator": "@sitespec/wordpress-adapter",
+    "generatorVersion": "1.0.0",
+    "specId": "Veridian Peak Advisory",
+    "specVersion": "1.0.0",
+    "specHash": "1b99ddb4c2a02a1cb1651121a12eb8b45a26f84df616c90f1259560931ca74fb",
+    "generatedAt": "2026-10-30T03:43:11.957Z",
+    "warningNotice": "DO NOT EDIT DIRECTLY. This file is deterministically compiled from SiteSpec. Manual changes will be overwritten upon regeneration."
+  },
+  "postTypes": [
+    {
+      "key": "service",
+      "sourceEntityId": "service",
+      "labels": {
+        "name": "Services",
+        "singularName": "Service",
+        "menuName": "Services",
+        "nameAdminBar": "Service",
+        "addNew": "Add New",
+        "addNewItem": "Add New Service",
+        "newItem": "New Service",
+        "editItem": "Edit Service",
+        "viewItem": "View Service",
+        "allItems": "All Services",
+        "searchItems": "Search Services",
+        "notFound": "No services found",
+        "notFoundInTrash": "No services found in Trash"
+      },
+      "description": "Services custom post type",
+      "public": true,
+      "hierarchical": false,
+      "hasArchive": "services",
+      "rewrite": {
+        "slug": "services",
+        "withFront": false,
+        "hierarchical": false
+      },
+      "supports": [
+        "title",
+        "editor",
+        "thumbnail",
+        "excerpt",
+        "revisions"
+      ],
+      "showInRest": true,
+      "restBase": "services",
+      "menuIcon": "dashicons-admin-post"
+    },
+    {
+      "key": "case_study",
+      "sourceEntityId": "case-study",
+      "labels": {
+        "name": "Case Studies",
+        "singularName": "Case Study",
+        "menuName": "Case Studies",
+        "nameAdminBar": "Case Study",
+        "addNew": "Add New",
+        "addNewItem": "Add New Case Study",
+        "newItem": "New Case Study",
+        "editItem": "Edit Case Study",
+        "viewItem": "View Case Study",
+        "allItems": "All Case Studies",
+        "searchItems": "Search Case Studies",
+        "notFound": "No case studies found",
+        "notFoundInTrash": "No case studies found in Trash"
+      },
+      "description": "Case Studies custom post type",
+      "public": true,
+      "hierarchical": false,
+      "hasArchive": "case-studies",
+      "rewrite": {
+        "slug": "case-studies",
+        "withFront": false,
+        "hierarchical": false
+      },
+      "supports": [
+        "title",
+        "editor",
+        "thumbnail",
+        "excerpt",
+        "revisions"
+      ],
+      "showInRest": true,
+      "restBase": "case-studies",
+      "menuIcon": "dashicons-admin-post"
+    },
+    {
+      "key": "team_member",
+      "sourceEntityId": "team-member",
+      "labels": {
+        "name": "Team Members",
+        "singularName": "Team Member",
+        "menuName": "Team Members",
+        "nameAdminBar": "Team Member",
+        "addNew": "Add New",
+        "addNewItem": "Add New Team Member",
+        "newItem": "New Team Member",
+        "editItem": "Edit Team Member",
+        "viewItem": "View Team Member",
+        "allItems": "All Team Members",
+        "searchItems": "Search Team Members",
+        "notFound": "No team members found",
+        "notFoundInTrash": "No team members found in Trash"
+      },
+      "description": "Team Members custom post type",
+      "public": true,
+      "hierarchical": false,
+      "hasArchive": "team-members",
+      "rewrite": {
+        "slug": "team-members",
+        "withFront": false,
+        "hierarchical": false
+      },
+      "supports": [
+        "title",
+        "editor",
+        "thumbnail",
+        "excerpt",
+        "revisions"
+      ],
+      "showInRest": true,
+      "restBase": "team-members",
+      "menuIcon": "dashicons-admin-post"
+    },
+    {
+      "key": "testimonial",
+      "sourceEntityId": "testimonial",
+      "labels": {
+        "name": "Testimonials",
+        "singularName": "Testimonial",
+        "menuName": "Testimonials",
+        "nameAdminBar": "Testimonial",
+        "addNew": "Add New",
+        "addNewItem": "Add New Testimonial",
+        "newItem": "New Testimonial",
+        "editItem": "Edit Testimonial",
+        "viewItem": "View Testimonial",
+        "allItems": "All Testimonials",
+        "searchItems": "Search Testimonials",
+        "notFound": "No testimonials found",
+        "notFoundInTrash": "No testimonials found in Trash"
+      },
+      "description": "Testimonials custom post type",
+      "public": true,
+      "hierarchical": false,
+      "hasArchive": "testimonials",
+      "rewrite": {
+        "slug": "testimonials",
+        "withFront": false,
+        "hierarchical": false
+      },
+      "supports": [
+        "title",
+        "editor",
+        "thumbnail",
+        "excerpt",
+        "revisions"
+      ],
+      "showInRest": true,
+      "restBase": "testimonials",
+      "menuIcon": "dashicons-admin-post"
+    },
+    {
+      "key": "office_location",
+      "sourceEntityId": "location",
+      "labels": {
+        "name": "Office Locations",
+        "singularName": "Office Location",
+        "menuName": "Office Locations",
+        "nameAdminBar": "Office Location",
+        "addNew": "Add New",
+        "addNewItem": "Add New Office Location",
+        "newItem": "New Office Location",
+        "editItem": "Edit Office Location",
+        "viewItem": "View Office Location",
+        "allItems": "All Office Locations",
+        "searchItems": "Search Office Locations",
+        "notFound": "No office locations found",
+        "notFoundInTrash": "No office locations found in Trash"
+      },
+      "description": "Office Locations custom post type",
+      "public": true,
+      "hierarchical": false,
+      "hasArchive": "office-locations",
+      "rewrite": {
+        "slug": "office-locations",
+        "withFront": false,
+        "hierarchical": false
+      },
+      "supports": [
+        "title",
+        "editor",
+        "thumbnail",
+        "excerpt",
+        "revisions"
+      ],
+      "showInRest": true,
+      "restBase": "office-locations",
+      "menuIcon": "dashicons-admin-post"
+    }
+  ],
+  "taxonomies": [
+    {
+      "key": "industry_sector",
+      "sourceTaxonomyId": "industry-sector",
+      "objectTypes": [],
+      "isBuiltIn": false,
+      "labels": {
+        "name": "Industry Sectors",
+        "singularName": "Industry Sector",
+        "searchItems": "Search Industry Sectors",
+        "allItems": "All Industry Sectors",
+        "editItem": "Edit Industry Sector",
+        "updateItem": "Update Industry Sector",
+        "addNewItem": "Add New Industry Sector",
+        "newItemName": "New Industry Sector Name",
+        "menuName": "Industry Sectors"
+      },
+      "description": "Industry Sectors taxonomy",
+      "hierarchical": false,
+      "public": true,
+      "showUi": true,
+      "showAdminColumn": true,
+      "showInRest": true,
+      "restBase": "industry-sector",
+      "rewrite": {
+        "slug": "industry-sector",
+        "hierarchical": false,
+        "withFront": false
+      }
+    },
+    {
+      "key": "practice_area",
+      "sourceTaxonomyId": "practice-area",
+      "objectTypes": [],
+      "isBuiltIn": false,
+      "labels": {
+        "name": "Practice Areas",
+        "singularName": "Practice Area",
+        "searchItems": "Search Practice Areas",
+        "allItems": "All Practice Areas",
+        "parentItem": "Parent Practice Area",
+        "parentItemColon": "Parent Practice Area:",
+        "editItem": "Edit Practice Area",
+        "updateItem": "Update Practice Area",
+        "addNewItem": "Add New Practice Area",
+        "newItemName": "New Practice Area Name",
+        "menuName": "Practice Areas"
+      },
+      "description": "Practice Areas taxonomy",
+      "hierarchical": true,
+      "public": true,
+      "showUi": true,
+      "showAdminColumn": true,
+      "showInRest": true,
+      "restBase": "practice-area",
+      "rewrite": {
+        "slug": "practice-area",
+        "hierarchical": true,
+        "withFront": false
+      }
+    }
+  ],
+  "navigation": {
+    "locations": [],
+    "menus": []
+  },
+  "settings": {
+    "coreOptions": {
+      "blogname": "Veridian Peak Advisory",
+      "blogdescription": "Engineering Net-Zero Industrial Resilience",
+      "wplang": "en_US"
+    },
+    "globalSettingsGroup": "sitespec_settings",
+    "settings": [
+      {
+        "name": "sitespec_business_info",
+        "type": "object",
+        "description": "Site business and organization details",
+        "showInRest": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "legalName": {
+                "type": "string"
+              },
+              "foundingYear": {
+                "type": "integer"
+              },
+              "taxId": {
+                "type": "string"
+              },
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "defaultValue": {
+          "legalName": "Veridian Peak Advisory Ltd",
+          "brandName": "Veridian Peak",
+          "industry": "Industrial Sustainability & Energy Engineering Consultancy",
+          "foundedYear": 2016,
+          "summary": "Specialist engineering consultancy delivering industrial decarbonization, waste-heat recovery, and resilient microgrid architecture across Europe.",
+          "valueProposition": "We cut industrial energy intensity by 25–42% within 18 months through capital-grade engineering rather than slide-deck theory.",
+          "brandVoice": {
+            "tone": [
+              "authoritative",
+              "evidence-driven",
+              "pragmatic"
+            ],
+            "styleGuidelines": [
+              "Lead with quantified engineering metrics (MWh saved, tonnage reduced, payback period).",
+              "Avoid vague greenwashing buzzwords; use precise technical terminology."
+            ]
+          },
+          "contacts": {
+            "primaryEmail": "enquiries@veridianpeak.example.com",
+            "primaryPhone": "+44 20 7946 0192",
+            "pressEmail": "media@veridianpeak.example.com"
+          },
+          "socialProfiles": [
+            {
+              "platform": "linkedin",
+              "url": "https://www.linkedin.com/company/veridian-peak-example"
+            }
+          ],
+          "trustSignals": [
+            {
+              "id": "trust-iso-14001",
+              "label": "ISO 14001 & ISO 50001 Lead Auditors",
+              "category": "certification"
+            },
+            {
+              "id": "trust-chartered-engineers",
+              "label": "Chartered Energy Institute Practice",
+              "category": "accreditation"
+            },
+            {
+              "id": "trust-abated-carbon",
+              "label": "1.4M+ Tonnes CO2e Abated Across 85 Industrial Sites",
+              "category": "metric"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "relationships": [],
+  "manifest": {
+    "adapterVersion": "1.0.0",
+    "specId": "Veridian Peak Advisory",
+    "specHash": "1b99ddb4c2a02a1cb1651121a12eb8b45a26f84df616c90f1259560931ca74fb",
+    "cpts": {
+      "service": "service",
+      "case_study": "case-study",
+      "team_member": "team-member",
+      "testimonial": "testimonial",
+      "office_location": "location"
+    },
+    "taxonomies": {
+      "industry_sector": "industry-sector",
+      "practice_area": "practice-area"
+    },
+    "menuLocations": [],
+    "settingsKeys": [
+      "sitespec_business_info"
+    ],
+    "metaKeys": []
+  }
+}

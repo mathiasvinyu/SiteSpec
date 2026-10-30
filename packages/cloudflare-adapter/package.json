@@ -1,0 +1,22 @@
+{
+  "name": "@sitespec/cloudflare-adapter",
+  "version": "1.0.0",
+  "description": "Cloudflare Pages Deployment Adapter for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/deployment-adapter": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+

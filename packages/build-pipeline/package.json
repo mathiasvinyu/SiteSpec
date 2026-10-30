@@ -1,0 +1,32 @@
+{
+  "name": "@sitespec/build-pipeline",
+  "version": "1.0.0",
+  "description": "Deterministic Build & Deployment Pipeline Orchestrator for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "sitespec-pipeline": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/core": "*",
+    "@sitespec/wordpress-adapter": "*",
+    "@sitespec/acf-adapter": "*",
+    "@sitespec/wpgraphql-adapter": "*",
+    "@sitespec/astro-generator": "*",
+    "@sitespec/deployment-adapter": "*",
+    "commander": "^12.0.0",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+

@@ -1,0 +1,30 @@
+{
+  "timestamp": "2026-10-30T03:43:11.969Z",
+  "passed": true,
+  "totalChecks": 3,
+  "passedChecks": 3,
+  "failedChecks": 0,
+  "checks": [
+    {
+      "id": "astro-build-verification",
+      "name": "Astro Project Build Verification",
+      "passed": true,
+      "durationMs": 0,
+      "details": "Verified Astro project structure with 8 pages generated."
+    },
+    {
+      "id": "graphql-exposure-verification",
+      "name": "WPGraphQL Schema Exposure Check",
+      "passed": true,
+      "durationMs": 0,
+      "details": "Verified 0 exposed GraphQL entities and schema hooks."
+    },
+    {
+      "id": "artifact-integrity-check",
+      "name": "CMS Artifacts Integrity",
+      "passed": true,
+      "durationMs": 1,
+      "details": "CMS artifacts present: WP (7), ACF (1), WPGraphQL (2)"
+    }
+  ]
+}
