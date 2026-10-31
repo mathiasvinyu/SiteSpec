@@ -1,0 +1,52 @@
+{
+  "name": "@sitespec/sitespec-assembly",
+  "version": "1.0.0",
+  "description": "SiteSpec Assembly Engine — Pure functional blueprint aggregation, mapping, cross-validation, and normalization",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./types": {
+      "import": "./dist/types/index.js",
+      "types": "./dist/types/index.d.ts"
+    },
+    "./mapping": {
+      "import": "./dist/mapping/index.js",
+      "types": "./dist/mapping/index.d.ts"
+    },
+    "./validation": {
+      "import": "./dist/validation/index.js",
+      "types": "./dist/validation/index.d.ts"
+    },
+    "./assembly": {
+      "import": "./dist/assembly/index.js",
+      "types": "./dist/assembly/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/architecture-blueprint": "*",
+    "@sitespec/business-discovery": "*",
+    "@sitespec/content-blueprint": "*",
+    "@sitespec/core": "*",
+    "@sitespec/design-blueprint": "*",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+

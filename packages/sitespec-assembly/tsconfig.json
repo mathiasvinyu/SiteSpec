@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@sitespec/core": ["../../dist/index.d.ts"],
+      "@sitespec/business-discovery": ["../business-discovery/dist/index.d.ts"],
+      "@sitespec/architecture-blueprint": ["../architecture-blueprint/dist/index.d.ts"],
+      "@sitespec/content-blueprint": ["../content-blueprint/dist/index.d.ts"],
+      "@sitespec/design-blueprint": ["../design-blueprint/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "tests/**/*"]
+}

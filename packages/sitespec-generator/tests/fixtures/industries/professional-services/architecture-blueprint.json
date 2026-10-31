@@ -1,0 +1,109 @@
+{
+  "metadata": {
+    "id": "ab-veridian-001",
+    "version": 1,
+    "status": "approved",
+    "sourceProfileId": "bp-veridian-001",
+    "sourceProfileVersion": 1,
+    "sourceProfileHash": "sha256-dummy-hash",
+    "createdAt": "2026-10-31T08:35:00.000Z",
+    "updatedAt": "2026-10-31T08:35:00.000Z",
+    "generatorVersion": "1.0.0"
+  },
+  "siteName": "Veridian Peak Advisory",
+  "industry": "Professional Services & Clean Energy",
+  "businessModel": "b2b",
+  "pages": [
+    {
+      "id": "page-home",
+      "title": "Home",
+      "slug": "",
+      "path": "/",
+      "archetype": "home",
+      "descriptionIntent": "Main landing page for industrial executives",
+      "targetPersonaIds": [
+        "industrial-executives"
+      ],
+      "sectionPlans": [
+        {
+          "id": "sec-hero",
+          "archetype": "hero",
+          "titleIntent": "Hero section",
+          "functionalPurpose": "Introduce core value proposition and primary CTA",
+          "contentRequirements": [
+            {
+              "name": "headline",
+              "intentDescription": "Core value proposition",
+              "isRequired": true
+            }
+          ],
+          "dataBinding": {
+            "contentType": "service",
+            "query": "featured=true"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-contact",
+      "title": "Contact",
+      "slug": "contact",
+      "path": "/contact",
+      "archetype": "contact",
+      "descriptionIntent": "Consultation intake and discovery booking",
+      "targetPersonaIds": [
+        "industrial-executives"
+      ],
+      "sectionPlans": []
+    }
+  ],
+  "navigation": {
+    "primary": {
+      "id": "nav-primary",
+      "name": "Primary Navigation",
+      "items": [
+        {
+          "id": "nav-home",
+          "label": "Home",
+          "targetType": "page",
+          "targetId": "page-home",
+          "order": 1
+        },
+        {
+          "id": "nav-contact",
+          "label": "Contact",
+          "targetType": "page",
+          "targetId": "page-contact",
+          "order": 2
+        }
+      ]
+    }
+  },
+  "journeys": [
+    {
+      "id": "journey-discovery",
+      "name": "Discovery Consultation Intake",
+      "personaId": "industrial-executives",
+      "goalIntent": "Schedule technical assessment",
+      "steps": [
+        {
+          "pageId": "page-home",
+          "actionDescription": "Reviews value proposition"
+        },
+        {
+          "pageId": "page-contact",
+          "actionDescription": "Submits consultation request"
+        }
+      ]
+    }
+  ],
+  "conversionGoals": [
+    {
+      "id": "goal-consultation",
+      "name": "Consultation Request",
+      "pageId": "page-contact",
+      "type": "form_submission",
+      "priority": "primary"
+    }
+  ]
+}

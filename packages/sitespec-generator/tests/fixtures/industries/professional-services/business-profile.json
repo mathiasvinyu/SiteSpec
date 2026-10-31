@@ -1,0 +1,112 @@
+{
+  "metadata": {
+    "profileId": "bp-veridian-001",
+    "version": 1,
+    "createdAt": "2026-10-31T08:00:00.000Z",
+    "updatedAt": "2026-10-31T08:30:00.000Z",
+    "status": "approved",
+    "author": {
+      "type": "human",
+      "identifier": "Jane Architect"
+    },
+    "approval": {
+      "approvedBy": "Jane Architect",
+      "approvedAt": "2026-10-31T08:30:00.000Z"
+    }
+  },
+  "overview": {
+    "name": "Veridian Peak Advisory",
+    "tagline": "Engineering Net-Zero Industrial Resilience",
+    "missionStatement": "Empowering heavy industries with turnkey decarbonization and microgrids.",
+    "industry": "Professional Services & Clean Energy",
+    "businessModel": "b2b",
+    "targetAudiences": [
+      {
+        "id": "industrial-executives",
+        "name": "VP of Operations",
+        "description": "Industrial decision makers looking for decarbonization ROI",
+        "painPoints": [
+          "High energy tariffs",
+          "Tight regulatory mandates"
+        ],
+        "decisionFactors": [
+          "ROI guarantees",
+          "Regulatory compliance"
+        ]
+      }
+    ],
+    "geographicScope": {
+      "primaryRegion": "United Kingdom & Europe",
+      "countries": [
+        "GB",
+        "DE",
+        "FR"
+      ]
+    }
+  },
+  "identity": {
+    "brandVoice": {
+      "adjectives": [
+        "Authoritative",
+        "Technical",
+        "Reliable"
+      ],
+      "description": "Rigorous engineering consultancy tone"
+    },
+    "positioningStatement": "The premier engineering consultancy for industrial energy transition.",
+    "valuePropositions": [
+      {
+        "statement": "Guaranteed 25% thermal efficiency boost within 18 months",
+        "targetAudienceId": "industrial-executives"
+      }
+    ]
+  },
+  "offerings": {
+    "services": [
+      {
+        "name": "Industrial Microgrids",
+        "description": "Turnkey microgrid and thermal recovery engineering.",
+        "targetAudienceIds": [
+          "industrial-executives"
+        ]
+      }
+    ],
+    "products": [],
+    "primaryCallToAction": {
+      "label": "Schedule Discovery Assessment",
+      "targetIntent": "contact"
+    }
+  },
+  "credibility": {
+    "proofPoints": [
+      "Over 120 megawatts engineered across 45 manufacturing sites"
+    ],
+    "certifications": [
+      "ISO 50001 Certified Lead Energy Assessor"
+    ]
+  },
+  "operationalContext": {
+    "contactChannels": {
+      "primaryEmail": "info@veridianpeak.example.com",
+      "primaryPhone": "+44 20 7946 0991"
+    },
+    "languages": {
+      "primary": "en-GB",
+      "supported": [
+        "en-GB"
+      ]
+    }
+  },
+  "confidenceReport": {
+    "overallScore": 98,
+    "sectionScores": {
+      "overview": 100,
+      "identity": 95,
+      "offerings": 100,
+      "credibility": 95,
+      "operationalContext": 100
+    },
+    "missingInformation": [],
+    "evaluatedAt": "2026-10-31T08:30:00.000Z"
+  }
+}

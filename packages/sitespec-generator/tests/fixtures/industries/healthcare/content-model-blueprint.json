@@ -1,0 +1,54 @@
+{
+  "blueprint_version": "1.0.0",
+  "metadata": {
+    "site_id": "site-veridian-001",
+    "business_profile_id": "bp-veridian-001",
+    "architecture_blueprint_id": "ab-veridian-001",
+    "created_at": "2026-10-31T08:40:00.000Z",
+    "updated_at": "2026-10-31T08:40:00.000Z",
+    "engine_version": "1.0.0"
+  },
+  "status": "approved",
+  "entities": [
+    {
+      "name": "service",
+      "display_name": "Service",
+      "plural_name": "Services",
+      "description": "Engineering consultancy offerings",
+      "is_reusable": true,
+      "primary_field": "title",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "field_type": "string",
+          "is_required": true
+        },
+        {
+          "key": "summary",
+          "label": "Summary",
+          "field_type": "text",
+          "is_required": true
+        }
+      ],
+      "derived_from": "business_profile"
+    }
+  ],
+  "relationships": [],
+  "taxonomies": [],
+  "global_settings": {
+    "company_profile": {
+      "legal_name": "Veridian Peak Advisory Ltd"
+    },
+    "contact_channels": {
+      "primary_email": "info@veridianpeak.example.com",
+      "primary_phone": "+44 20 7946 0991"
+    },
+    "social_profiles": [],
+    "operating_locations": [],
+    "seo_defaults": {
+      "meta_title_template": "%s | Veridian Peak Advisory",
+      "meta_description": "Turnkey decarbonization and microgrids for heavy industry."
+    }
+  }
+}
