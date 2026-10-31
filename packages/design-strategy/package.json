@@ -1,0 +1,53 @@
+{
+  "name": "@sitespec/design-strategy",
+  "version": "1.0.0",
+  "description": "Design Strategy Engine v1 — Brand personality, visual direction, design tokens, and component guidance strategies",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./personality": {
+      "import": "./dist/personality/index.js",
+      "types": "./dist/personality/index.d.ts"
+    },
+    "./direction": {
+      "import": "./dist/direction/index.js",
+      "types": "./dist/direction/index.d.ts"
+    },
+    "./tokens": {
+      "import": "./dist/tokens/index.js",
+      "types": "./dist/tokens/index.d.ts"
+    },
+    "./guidance": {
+      "import": "./dist/guidance/index.js",
+      "types": "./dist/guidance/index.d.ts"
+    },
+    "./accessibility": {
+      "import": "./dist/accessibility/index.js",
+      "types": "./dist/accessibility/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/architecture-blueprint": "*",
+    "@sitespec/business-discovery": "*",
+    "@sitespec/content-blueprint": "*",
+    "@sitespec/design-blueprint": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
