@@ -183,7 +183,34 @@ npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
-### 5. Export Canonical JSON Schema
+### 5. Synthesize SiteSpec from Blueprints
+
+Synthesizes upstream planning blueprints (`business-profile`, `architecture-blueprint`, `content-model-blueprint`, `design-system-blueprint`) into a unified canonical `sitespec.json`, optionally locking it with approver credentials:
+
+```bash
+node ./dist/cli/sitespec.js synthesize \
+  --input-dir packages/sitespec-generator/tests/fixtures/industries/professional-services \
+  --out-dir dist/synthesized-spec \
+  --approve "Lead Architect"
+```
+
+### 6. Generate Downstream Code (Astro Frontend & WordPress CMS)
+
+Once a SiteSpec has been validated or synthesized, compile it directly into clean, production-ready target codebases:
+
+```bash
+# Generate Astro frontend site (routes, components, layouts, design tokens):
+node ./dist/cli/sitespec.js generate dist/synthesized-spec/sitespec.json \
+  --target astro \
+  --out-dir dist/generated-astro-site
+
+# Generate WordPress headless backend (CPTs, ACF field definitions, menus, taxonomies):
+node ./dist/cli/sitespec.js generate dist/synthesized-spec/sitespec.json \
+  --target wordpress \
+  --out-dir dist/generated-wp-plugin
+```
+
+### 7. Export Canonical JSON Schema
 
 Deterministically generates the JSON Schema (Draft 2020-12) artifact from the canonical Zod schema definitions:
 

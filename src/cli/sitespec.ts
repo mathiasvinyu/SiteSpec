@@ -13,6 +13,7 @@ function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec generate <file.sitespec.yaml|json> [--target astro|wordpress] [--out-dir <path>] [--clean]
+  sitespec synthesize --input-dir <path> --out-dir <path> [--approve <approver-name>]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
@@ -240,6 +241,56 @@ function main(): void {
       })
       .catch((err) => {
         console.error("Fatal generator error:", err);
+        process.exit(2);
+      });
+    return;
+  }
+
+  if (command === "synthesize") {
+    const inputIdx = args.indexOf("--input-dir");
+    const inputDir = inputIdx !== -1 ? args[inputIdx + 1] : undefined;
+    const outIdx = args.indexOf("--out-dir");
+    const outDir = outIdx !== -1 ? args[outIdx + 1] : "./dist/synthesized-spec";
+    const approveIdx = args.indexOf("--approve");
+    const approver = approveIdx !== -1 ? args[approveIdx + 1] : undefined;
+
+    if (!inputDir) {
+      console.error("Error: Missing required --input-dir <path> argument.");
+      printUsage();
+      process.exit(1);
+    }
+
+    const generatorModulePath = path.resolve(process.cwd(), "packages/sitespec-generator/dist/index.js");
+    import(generatorModulePath)
+      .then(async ({ GeneratorService, ApprovalService }) => {
+        const resolvedInputDir = path.resolve(process.cwd(), inputDir);
+        const resolvedOutDir = path.resolve(process.cwd(), outDir);
+
+        console.log(`Ingesting blueprints from ${resolvedInputDir}...`);
+        const generator = new GeneratorService();
+        const result = await generator.generateFromDirectory(resolvedInputDir);
+        await generator.writeArtifacts(resolvedOutDir, result);
+
+        if (!result.success) {
+          console.error(`❌ Synthesis generated ${result.diagnostics.length} diagnostic issues.`);
+          process.exit(1);
+        }
+
+        console.log(`✅ Candidate SiteSpec synthesized at: ${resolvedOutDir}`);
+        console.log(`   Canonical Content Hash: ${result.contentHash}`);
+
+        if (approver) {
+          const specPath = path.join(resolvedOutDir, "sitespec.json");
+          const approval = new ApprovalService();
+          const approved = await approval.approveSpecification(specPath, approver);
+          console.log(`✅ Specification approved by '${approver}'!`);
+          console.log(`   Locked Content Hash: ${approved.contentHash}`);
+        }
+
+        process.exit(0);
+      })
+      .catch((err) => {
+        console.error("Fatal synthesis error:", err);
         process.exit(2);
       });
     return;
