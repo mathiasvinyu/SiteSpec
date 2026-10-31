@@ -1,0 +1,43 @@
+{
+  "blueprint_id": "ab_legal_01",
+  "site_id": "vanguard_legal",
+  "pages": [
+    {
+      "id": "p_home",
+      "path": "/",
+      "archetype": "home",
+      "sections": [
+        { "id": "s_hero", "archetype": "hero" },
+        { "id": "s_services", "archetype": "services_grid" },
+        { "id": "s_testimonials", "archetype": "testimonials_slider" },
+        { "id": "s_faq", "archetype": "faq_accordion" }
+      ]
+    },
+    {
+      "id": "p_services",
+      "path": "/services",
+      "archetype": "services-overview",
+      "sections": [
+        { "id": "s_srv_list", "archetype": "services_list" },
+        { "id": "s_faq2", "archetype": "faq_accordion" }
+      ]
+    },
+    {
+      "id": "p_team",
+      "path": "/team",
+      "archetype": "team-directory",
+      "sections": [
+        { "id": "s_team_grid", "archetype": "team_grid" }
+      ]
+    },
+    {
+      "id": "p_cases",
+      "path": "/case-studies",
+      "archetype": "case-study-index",
+      "sections": [
+        { "id": "s_case_list", "archetype": "case_study_list" }
+      ]
+    }
+  ]
+}
+

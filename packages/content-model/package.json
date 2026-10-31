@@ -1,0 +1,45 @@
+{
+  "name": "@sitespec/content-model",
+  "version": "1.0.0",
+  "description": "Content Model Engine v1 — Transforms Business Profiles and Architecture Blueprints into Content Model Blueprints",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./engines": {
+      "import": "./dist/engines/index.js",
+      "types": "./dist/engines/index.d.ts"
+    },
+    "./review": {
+      "import": "./dist/review/index.js",
+      "types": "./dist/review/index.d.ts"
+    },
+    "./archetypes": {
+      "import": "./dist/archetypes/index.js",
+      "types": "./dist/archetypes/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/architecture-blueprint": "*",
+    "@sitespec/business-discovery": "*",
+    "@sitespec/content-blueprint": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+

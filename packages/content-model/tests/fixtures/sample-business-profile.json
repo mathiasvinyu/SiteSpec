@@ -1,0 +1,27 @@
+{
+  "profile_id": "bp_legal_01",
+  "name": "Vanguard Legal Partners",
+  "industry": "legal",
+  "description": "Premier corporate and litigation legal practice serving commercial clients.",
+  "offerings": [
+    "Corporate Governance",
+    "Commercial Litigation",
+    "Mergers & Acquisitions",
+    "Intellectual Property"
+  ],
+  "contact": {
+    "email": "inquiries@vanguardlegal.com",
+    "phone": "+1-212-555-0199"
+  },
+  "locations": [
+    {
+      "name": "Manhattan Headquarters",
+      "street": "120 Broadway, Suite 3400",
+      "city": "New York",
+      "state": "NY",
+      "postalCode": "10271",
+      "country": "USA"
+    }
+  ]
+}
+
