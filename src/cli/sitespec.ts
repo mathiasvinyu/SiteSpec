@@ -8,11 +8,36 @@ import { exportJsonSchema } from "../schema/index.js";
 import { renderPreviewHtml, startPreviewServer } from "../preview/server.js";
 import { SiteSpecV1 } from "../types/sitespec.js";
 import { validateSiteSpec } from "../validator/index.js";
+import { createVisualizationContext, renderShellHtml, exportStandaloneHtmlBundle, globalRegistry } from "@sitespec/blueprint-visualizer";
+import {
+  renderSitemapViewer,
+  renderNavigationViewer,
+  renderBusinessViewer,
+  renderOfferingsViewer,
+  renderJourneyViewer,
+  renderContentEntityExplorer,
+  renderDesignSystemViewer,
+  renderSiteSpecViewer,
+  renderLineageViewer
+} from "@sitespec/sitespec-explorer";
+import { renderGovernanceDashboard } from "@sitespec/blueprint-visualizer";
+import http from "node:http";
+
+// Register all modular blueprint visualizer views
+globalRegistry.register("sitemap", renderSitemapViewer);
+globalRegistry.register("navigation", renderNavigationViewer);
+globalRegistry.register("user-journeys", renderJourneyViewer);
+globalRegistry.register("content-model", renderContentEntityExplorer);
+globalRegistry.register("design-tokens", renderDesignSystemViewer);
+globalRegistry.register("sitespec", renderSiteSpecViewer);
+globalRegistry.register("traceability", renderLineageViewer);
+globalRegistry.register("governance", renderGovernanceDashboard);
 
 function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
+  sitespec visualize <blueprint-or-sitespec> [--port 4200] [--out bundle.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
   sitespec export-schema [--out schemas/v1/sitespec.schema.json]
@@ -75,6 +100,48 @@ function main(): void {
       process.exit(1);
     }
     process.exit(0);
+  }
+
+  if (command === "visualize") {
+    const fileArg = args[1] || "examples/veridian-peak-advisory.sitespec.yaml";
+    const filePath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(filePath)) {
+      console.error(`Error: Blueprint/specification file not found at ${filePath}`);
+      process.exit(1);
+    }
+
+    const context = createVisualizationContext(filePath);
+
+    const outIdx = args.indexOf("--out");
+    if (outIdx !== -1 && args[outIdx + 1]) {
+      const outPath = path.resolve(process.cwd(), args[outIdx + 1]);
+      exportStandaloneHtmlBundle(context, outPath);
+      console.log(`Exported standalone review bundle to ${args[outIdx + 1]}`);
+      process.exit(0);
+    }
+
+    const portIdx = args.indexOf("--port");
+    const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4200;
+
+    const server = http.createServer((req, res) => {
+      const url = new URL(req.url || "/", `http://localhost:${port}`);
+      const viewQuery = url.searchParams.get("view");
+      if (viewQuery && globalRegistry.has(viewQuery as any)) {
+        context.activeView = viewQuery as any;
+      }
+      const html = renderShellHtml(context);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(html);
+    });
+
+    server.listen(port, () => {
+      console.log(`\n======================================================`);
+      console.log(`  SiteSpec Blueprint Visualizer v1 (Review Mode)`);
+      console.log(`  Exploring: ${path.basename(filePath)}`);
+      console.log(`  Review URL: http://localhost:${port}`);
+      console.log(`======================================================\n`);
+    });
+    return;
   }
 
   if (command === "preview") {

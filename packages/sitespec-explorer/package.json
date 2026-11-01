@@ -1,0 +1,21 @@
+{
+  "name": "@sitespec/sitespec-explorer",
+  "version": "1.0.0",
+  "description": "Domain-specific blueprint viewers and lineage traceability engine for SiteSpec Visualizer",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/visualization-core": "1.0.0",
+    "@sitespec/tree-renderer": "1.0.0",
+    "@sitespec/graph-renderer": "1.0.0",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+
