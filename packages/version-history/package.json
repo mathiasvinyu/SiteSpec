@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/version-history",
+  "version": "1.0.0",
+  "description": "Version snapshot loading, timeline tracking, and validation delta calculation for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/change-analysis": "*",
+    "zod": "^3.23.8",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

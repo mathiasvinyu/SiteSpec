@@ -164,8 +164,8 @@ flowchart TD
    ```
    Prompt  ───▶  Blueprint  ───▶  Human Review  ───▶  Approval  ───▶  Generate
    ```
-2. **Site Visualizer:** Interactive UI visualizing pages, content models, component composition, and entity graphs.
-3. **Specification Diffing:** Visual semantic diffing between spec revisions (e.g., tracking `+ Careers Page`, `+ Job Posting Entity`).
+2. **Site Visualizer (Blueprint Visualizer v1 - Completed):** Interactive UI visualizing pages, content models, component composition, and entity graphs.
+3. **Specification Diffing (Blueprint Diff Viewer v1 - Completed):** Visual semantic diffing between spec revisions (tracking `+ Careers Page`, `+ Job Posting Entity`), downstream blast radius impact, and version timeline auditability.
 
 ---
 

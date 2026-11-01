@@ -1,0 +1,23 @@
+{
+  "name": "@sitespec/blueprint-diff",
+  "version": "1.0.0",
+  "description": "Blueprint-specific visual diff viewers, CLI formatter, and standalone HTML diff report generator",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/diff-engine": "*",
+    "@sitespec/change-analysis": "*",
+    "@sitespec/impact-analysis": "*",
+    "@sitespec/version-history": "*",
+    "zod": "^3.23.8",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

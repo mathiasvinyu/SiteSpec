@@ -1,0 +1,19 @@
+{
+  "name": "@sitespec/diff-engine",
+  "version": "1.0.0",
+  "description": "Core structural and semantic diff engine for SiteSpec blueprints",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/change-analysis": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

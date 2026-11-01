@@ -21,6 +21,7 @@ import {
   renderLineageViewer
 } from "@sitespec/sitespec-explorer";
 import { renderGovernanceDashboard } from "@sitespec/blueprint-visualizer";
+import { BlueprintDiffService } from "@sitespec/blueprint-diff";
 import http from "node:http";
 
 // Register all modular blueprint visualizer views
@@ -36,6 +37,7 @@ globalRegistry.register("governance", renderGovernanceDashboard);
 function printUsage(): void {
   console.log(`Usage:
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
+  sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec visualize <blueprint-or-sitespec> [--port 4200] [--out bundle.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
@@ -228,6 +230,54 @@ function main(): void {
     }
 
     process.exit(report.compatible ? 0 : 1);
+  }
+
+  if (command === "diff") {
+    const file1Arg = args[1];
+    const file2Arg = args[2];
+    if (!file1Arg || !file2Arg) {
+      console.error("Error: Usage: sitespec diff <file-v1> <file-v2> [--html] [--out diff.html] [--json]");
+      process.exit(1);
+    }
+
+    const path1 = path.resolve(process.cwd(), file1Arg);
+    const path2 = path.resolve(process.cwd(), file2Arg);
+
+    if (!fs.existsSync(path1) || !fs.existsSync(path2)) {
+      console.error(`Error: One or both files not found: ${file1Arg}, ${file2Arg}`);
+      process.exit(1);
+    }
+
+    const diffService = new BlueprintDiffService();
+    const snap1 = diffService.getTimelineService().loadSnapshotFromFile(path1);
+    const snap2 = diffService.getTimelineService().loadSnapshotFromFile(path2);
+
+    const report = diffService.compare(snap1.spec, snap2.spec, {
+      sourceVersionName: path.basename(file1Arg),
+      targetVersionName: path.basename(file2Arg)
+    });
+
+    const asJson = args.includes("--json");
+    const asHtml = args.includes("--html");
+
+    if (asJson) {
+      console.log(JSON.stringify(report, null, 2));
+      process.exit(0);
+    }
+
+    if (asHtml) {
+      const outIdx = args.indexOf("--out");
+      const outArg = outIdx !== -1 ? args[outIdx + 1] : "diff-report.html";
+      const outPath = path.resolve(process.cwd(), outArg);
+      const html = diffService.renderHtml(report);
+      fs.writeFileSync(outPath, html, "utf8");
+      console.log(`Generated HTML Diff Report at ${outArg}`);
+      process.exit(0);
+    }
+
+    // Default: Terminal formatting
+    console.log(diffService.renderTerminal(report));
+    process.exit(0);
   }
 
   if (command === "export-schema") {
