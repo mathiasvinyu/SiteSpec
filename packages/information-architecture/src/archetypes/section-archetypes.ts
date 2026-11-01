@@ -7,7 +7,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
     case 'home':
       return [
         {
-          id: 'sec_home_hero',
+          id: 'sec-home-hero',
           archetype: 'hero',
           titleIntent: 'Direct value proposition and positioning',
           functionalPurpose: 'Hook the visitor and introduce core offerings',
@@ -18,7 +18,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ctaBinding
         },
         {
-          id: 'sec_home_value_prop',
+          id: 'sec-home-value-prop',
           archetype: 'value_proposition',
           titleIntent: 'Key benefits and client advantages',
           functionalPurpose: 'Explain why clients choose this firm over alternatives',
@@ -27,7 +27,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_home_services',
+          id: 'sec-home-services',
           archetype: 'offerings_grid',
           titleIntent: 'Overview of core practices and services',
           functionalPurpose: 'Provide direct entry pathways into specific offerings',
@@ -36,7 +36,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_home_proof',
+          id: 'sec-home-proof',
           archetype: 'social_proof',
           titleIntent: 'Testimonials and accreditations',
           functionalPurpose: 'Establish credibility and trust',
@@ -45,7 +45,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_home_cta',
+          id: 'sec-home-cta',
           archetype: 'conversion_banner',
           titleIntent: 'Final conversion callout',
           functionalPurpose: 'Prompt visitor to book consultation before exit',
@@ -59,7 +59,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
     case 'service_detail':
       return [
         {
-          id: 'sec_svc_hero',
+          id: 'sec-svc-hero',
           archetype: 'hero',
           titleIntent: `${title} Service Overview`,
           functionalPurpose: 'State clearly what this service delivers',
@@ -69,7 +69,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ctaBinding
         },
         {
-          id: 'sec_svc_process',
+          id: 'sec-svc-process',
           archetype: 'process_steps',
           titleIntent: 'Our Delivery Methodology',
           functionalPurpose: 'Demystify engagement stages and timeline',
@@ -78,7 +78,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_svc_faq',
+          id: 'sec-svc-faq',
           archetype: 'faq_accordion',
           titleIntent: 'Common Questions',
           functionalPurpose: 'Overcome common objections and pricing queries',
@@ -87,7 +87,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_svc_cta',
+          id: 'sec-svc-cta',
           archetype: 'conversion_banner',
           titleIntent: `Get Started with ${title}`,
           functionalPurpose: 'Direct lead generation conversion',
@@ -101,7 +101,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
     case 'contact':
       return [
         {
-          id: 'sec_contact_hero',
+          id: 'sec-contact-hero',
           archetype: 'hero',
           titleIntent: 'Let Us Help You',
           functionalPurpose: 'Orient the prospect and outline expected response time',
@@ -110,7 +110,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: 'sec_contact_intake',
+          id: 'sec-contact-intake',
           archetype: 'contact_intake',
           titleIntent: 'Inquiry & Consultation Form',
           functionalPurpose: 'Capture essential prospect details and qualify lead',
@@ -123,7 +123,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
     default:
       return [
         {
-          id: `sec_${archetype}_hero`,
+          id: `sec-${archetype}-hero`,
           archetype: 'hero',
           titleIntent: title,
           functionalPurpose: `Introduce ${title} content`,
@@ -132,7 +132,7 @@ export function getSectionArchetypesForPage(archetype: PageArchetype, title: str
           ]
         },
         {
-          id: `sec_${archetype}_content`,
+          id: `sec-${archetype}-content`,
           archetype: 'rich_content',
           titleIntent: `${title} Details`,
           functionalPurpose: 'Deliver in-depth information',

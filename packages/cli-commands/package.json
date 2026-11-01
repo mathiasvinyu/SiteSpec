@@ -1,0 +1,25 @@
+{
+  "name": "@sitespec/cli-commands",
+  "version": "1.0.0",
+  "description": "Thin CLI command handlers delegating to SiteSpec WorkflowEngine",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/cli-orchestration": "*",
+    "@sitespec/cli-review": "*",
+    "@sitespec/core": "*",
+    "commander": "^12.1.0",
+    "picocolors": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+

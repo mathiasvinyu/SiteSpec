@@ -1,6 +1,15 @@
 import type { ContentModelBlueprint } from '@sitespec/content-blueprint/types';
 import type { ProvenanceTracker } from '../provenance/provenance-tracker.js';
 
+function toCamelCase(str: string): string {
+  const s = str.replace(/[-_]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ''));
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+function toKebabCase(str: string): string {
+  return str.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 export function mapContentModelBlueprint(blueprint: any, tracker?: ProvenanceTracker) {
   const siteId = blueprint.metadata?.site_id || 'content-blueprint';
   if (tracker) {
@@ -21,8 +30,10 @@ export function mapContentModelBlueprint(blueprint: any, tracker?: ProvenanceTra
       else if (f.field_type === 'media') type = 'media';
       else if (f.field_type === 'rich_text') type = 'richText';
 
+      const camelKey = toCamelCase(f.key || 'field');
+
       return {
-        id: f.key,
+        id: camelKey.match(/^[a-z][a-zA-Z0-9]{1,63}$/) ? camelKey : 'fieldItem',
         label: f.label || f.key,
         type,
         required: Boolean(f.is_required),
@@ -38,13 +49,15 @@ export function mapContentModelBlueprint(blueprint: any, tracker?: ProvenanceTra
       });
     }
 
+    const cleanName = toKebabCase(ent.name || 'entity');
+
     return {
-      id: ent.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      id: cleanName.match(/^[a-z][a-z0-9-]{1,62}[a-z0-9]$/) ? cleanName : 'content-item',
       name: ent.display_name || ent.name,
       pluralName: ent.plural_name || `${ent.name}s`,
       kind: 'collection' as const,
       routeable: false,
-      identifierField: ent.primary_field || fields[0].id,
+      identifierField: ent.primary_field ? toCamelCase(ent.primary_field) : fields[0].id,
       publishingPolicy: {
         supportsDrafts: true,
       },
@@ -52,25 +65,32 @@ export function mapContentModelBlueprint(blueprint: any, tracker?: ProvenanceTra
     };
   });
 
-  const taxonomies = (blueprint.taxonomies || []).map((tax: any) => ({
-    id: tax.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-    name: tax.display_name || tax.name,
-    pluralName: `${tax.name}s`,
-    hierarchical: Boolean(tax.hierarchical),
-    applicableContentTypes: (tax.applies_to || []).map((a: string) => a.toLowerCase().replace(/[^a-z0-9]+/g, '-')),
-    selectionCardinality: 'multiple' as const,
-  }));
+  const availableTypeIds = contentTypes.length > 0 ? contentTypes.map((c: any) => c.id) : ['article'];
+
+  const taxonomies = (blueprint.taxonomies || []).map((tax: any) => {
+    const cleanTax = toKebabCase(tax.name || 'taxonomy');
+    const applicable = (tax.applies_to || []).map((a: string) => toKebabCase(a)).filter((a: string) => a.length > 0);
+    return {
+      id: cleanTax.match(/^[a-z][a-z0-9-]{1,62}[a-z0-9]$/) ? cleanTax : 'category-tax',
+      name: tax.display_name || tax.name,
+      pluralName: `${tax.name}s`,
+      hierarchical: Boolean(tax.hierarchical),
+      applicableContentTypes: applicable.length > 0 ? applicable : availableTypeIds,
+      selectionCardinality: 'multiple' as const,
+    };
+  });
 
   const relationships = (blueprint.relationships || []).map((rel: any) => {
     let card: any = 'oneToMany';
     if (rel.cardinality === 'one_to_one') card = 'oneToOne';
     else if (rel.cardinality === 'many_to_many') card = 'manyToMany';
 
+    const cleanRel = toKebabCase(rel.name || rel.relationship_id || 'rel');
     return {
-      id: (rel.name || rel.relationship_id || 'rel').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      sourceContentTypeId: rel.source_entity.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      sourceFieldId: rel.source_field || 'relatedId',
-      targetContentTypeId: rel.target_entity.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      id: cleanRel.match(/^[a-z][a-z0-9-]{1,62}[a-z0-9]$/) ? cleanRel : 'rel-link',
+      sourceContentTypeId: toKebabCase(rel.source_entity || 'source'),
+      sourceFieldId: toCamelCase(rel.source_field || 'relatedId'),
+      targetContentTypeId: toKebabCase(rel.target_entity || 'target'),
       cardinality: card,
       required: false,
       onDelete: 'setNull' as const,

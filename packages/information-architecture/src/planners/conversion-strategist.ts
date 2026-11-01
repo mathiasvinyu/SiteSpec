@@ -23,7 +23,7 @@ export class ConversionStrategist {
     if (profile.goals?.secondaryGoals && profile.goals.secondaryGoals.length > 0) {
       profile.goals.secondaryGoals.forEach((goalStr: string, idx: number) => {
         secondaryGoals.push({
-          id: `goal_sec_${idx + 1}`,
+          id: `goal-sec-${idx + 1}`,
           name: goalStr,
           priority: 'secondary',
           actionType: 'contact_form',

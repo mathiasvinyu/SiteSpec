@@ -57,6 +57,7 @@ export function mapArchitectureBlueprint(blueprint: any, tracker?: ProvenanceTra
       }
 
       let props: Record<string, unknown> = {};
+      let dataBindings: Record<string, any> | undefined = undefined;
 
       if (componentType === 'hero-banner') {
         props = {
@@ -64,14 +65,39 @@ export function mapArchitectureBlueprint(blueprint: any, tracker?: ProvenanceTra
           subheadline: sec.functionalPurpose || 'Specialist advisory and engineering consultancy.',
           primaryCta: {
             label: sec.ctaBinding?.label || 'Schedule Discovery Assessment',
-            targetPageId: sec.ctaBinding?.targetPageId || 'page-contact',
+            targetPageId: (sec.ctaBinding?.targetPageId || 'page-contact').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
+          },
+        };
+      } else if (componentType === 'cta-banner') {
+        props = {
+          headline: sec.titleIntent || 'Schedule a Consultation',
+          subheadline: sec.functionalPurpose || 'Speak directly with our senior advisory team.',
+          primaryCta: {
+            label: sec.ctaBinding?.label || 'Contact Us Today',
+            targetPageId: (sec.ctaBinding?.targetPageId || 'page-contact').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
           },
         };
       } else if (componentType === 'form-section') {
         props = {
           headline: sec.titleIntent || 'Contact Inquiry',
-          formId: 'form-discovery-request',
-          introductoryText: sec.functionalPurpose || 'Contact our advisory team.',
+          supportingCopy: sec.functionalPurpose || 'Contact our advisory team.',
+          showContactChannels: true,
+        };
+        dataBindings = {
+          form: {
+            source: 'form', formId: 'form-discovery-request',
+          },
+        };
+      } else if (componentType === 'faq-accordion') {
+        props = {
+          headline: sec.titleIntent || 'Frequently Asked Questions',
+          subheadline: sec.functionalPurpose || 'Common questions regarding our services.',
+          items: [
+            {
+              question: 'How do you coordinate with our existing advisory team?',
+              answer: 'We coordinate closely with your legal, tax, and operating teams.'
+            }
+          ]
         };
       } else if (componentType === 'feature-grid') {
         props = {
@@ -87,20 +113,25 @@ export function mapArchitectureBlueprint(blueprint: any, tracker?: ProvenanceTra
         };
       }
 
+      const rawId = sec.id || `sec-${idx + 1}`;
+      const cleanId = rawId.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^_+|_+$/g, '').replace(/^-+|-+$/g, '');
+
       return {
-        id: sec.id || `sec-${idx + 1}`,
+        id: cleanId.match(/^[a-z][a-z0-9-]{1,62}[a-z0-9]$/) ? cleanId : `sec-page-${idx + 1}`,
         componentType,
         intent,
         variant: 'default',
         region: 'main' as const,
         emptyState: 'renderStaticPropsOnly' as const,
         props,
+        ...(dataBindings ? { dataBindings } : {}),
       };
     });
 
     if (sections.length === 0) {
+      const cleanPid = p.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
       sections.push({
-        id: `sec-${p.id}-default`,
+        id: `sec-${cleanPid}-default`,
         componentType: 'rich-text-block' as const,
         intent: 'educationalContent' as const,
         variant: 'default',
@@ -114,9 +145,10 @@ export function mapArchitectureBlueprint(blueprint: any, tracker?: ProvenanceTra
     }
 
     const isHome = p.path === '/' || p.slug === '';
+    const cleanPageId = p.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
 
     return {
-      id: p.id,
+      id: cleanPageId,
       kind: 'static' as const,
       title: p.title,
       slug: p.slug,
@@ -144,30 +176,30 @@ export function mapArchitectureBlueprint(blueprint: any, tracker?: ProvenanceTra
       name: blueprint.navigation.primary.name || 'Primary Header Navigation',
       placement: 'primaryHeader' as const,
       items: (blueprint.navigation.primary.items || []).map((item: any, idx: number) => ({
-        id: item.id || `nav-item-${idx + 1}`,
+        id: (item.id || `nav-item-${idx + 1}`).toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
         label: item.label,
         targetType: 'page' as const,
-        pageId: item.targetPageId || item.targetId || (pages[idx]?.id || pages[0]?.id),
+        pageId: (item.targetPageId || item.targetId || (pages[idx]?.id || pages[0]?.id)).toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
       })),
     });
   }
 
   const journeys = (blueprint.journeys || []).map((j: any) => ({
-    id: j.id,
+    id: (j.id || 'journey-default').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
     name: j.name,
-    personaId: j.personaId,
+    personaId: (j.personaId || 'persona-default').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
     goalIntent: j.goalIntent,
     steps: (j.steps || []).map((s: any) => ({
-      pageId: s.pageId,
+      pageId: (s.pageId || 'page-home').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
       actionDescription: s.actionDescription,
     })),
   }));
 
-  const goals = (blueprint.conversionGoals || []).map((g: any) => ({
-    id: g.id,
+  const goals = (blueprint.conversionGoals || []).map((g: any, gIdx: number) => ({
+    id: (g.id || `goal-${gIdx + 1}`).toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
     name: g.name,
     priority: (g.priority === 'primary' ? 'primary' : 'secondary') as any,
-    targetPageId: g.pageId,
+    targetPageId: (g.pageId || 'page-contact').toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
   }));
 
   return {

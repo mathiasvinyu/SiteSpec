@@ -1,0 +1,23 @@
+{
+  "name": "@sitespec/cli-review",
+  "version": "1.0.0",
+  "description": "Terminal review formatters and interactive approval gates for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sitespec/core": "*",
+    "picocolors": "^1.1.0",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4",
+    "vitest": "^2.1.0"
+  }
+}
+

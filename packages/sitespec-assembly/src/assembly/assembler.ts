@@ -1,64 +1,59 @@
 import { validateSiteSpec } from '@sitespec/core';
-import type { BlueprintBundle } from '../types/bundle.js';
-import type { SynthesisOptions, SynthesisResult, SynthesisReport } from '../types/report.js';
+import type { BlueprintBundle, SynthesisOptions, SynthesisResult } from '../types/index.js';
+import { CrossValidator } from '../validation/cross-validator.js';
+import { ProvenanceTracker } from '../provenance/provenance-tracker.js';
 import { mapBusinessProfile } from '../mapping/business.mapper.js';
 import { mapArchitectureBlueprint } from '../mapping/architecture.mapper.js';
 import { mapContentModelBlueprint } from '../mapping/content.mapper.js';
 import { mapDesignSystemBlueprint } from '../mapping/design.mapper.js';
-import { normalizeSiteSpec } from './normalizer.js';
-import { computeCanonicalHash } from './canonical-hash.js';
-import { ProvenanceTracker } from '../provenance/provenance-tracker.js';
-import type { CrossValidator } from '../validation/cross-validator.js';
+import { normalizeSiteSpec } from './ast-normalizer.js';
+import { computeCanonicalHash } from './canonical-hasher.js';
 
 export class SiteSpecAssembler {
-  private crossValidator?: CrossValidator;
+  private crossValidator: CrossValidator;
 
   constructor(crossValidator?: CrossValidator) {
-    this.crossValidator = crossValidator;
-  }
-
-  setCrossValidator(validator: CrossValidator) {
-    this.crossValidator = validator;
+    this.crossValidator = crossValidator || new CrossValidator();
   }
 
   assemble(bundle: BlueprintBundle, options?: Partial<SynthesisOptions>): SynthesisResult {
     const opts: SynthesisOptions = {
-      strict: options?.strict ?? true,
-      allowDraftInputs: options?.allowDraftInputs ?? false,
-      targetStatus: options?.targetStatus ?? 'candidate',
-      overrideDefaults: options?.overrideDefaults,
+      targetStatus: 'candidate',
+      strictValidation: false,
+      generateDiff: false,
+      outputFormat: 'json',
+      ...options,
     };
 
     const tracker = new ProvenanceTracker();
-    const diagnostics: any[] = [];
+    const startTime = Date.now();
 
-    // 1. Pre-synthesis cross-validation
-    if (this.crossValidator) {
-      const crossRes = this.crossValidator.validate(bundle);
-      diagnostics.push(...crossRes.diagnostics);
-      if (!crossRes.valid && opts.strict) {
-        return {
-          success: false,
-          siteSpec: null,
-          report: {
-            generatedAt: new Date().toISOString(),
-            siteName: bundle.businessProfile?.overview?.name || 'Unknown',
-            status: opts.targetStatus,
-            pageCount: 0,
-            entityCount: 0,
-            tokenCount: 0,
-            navigationMenuCount: 0,
-            journeyCount: 0,
-            validationSummary: {
-              errors: diagnostics.filter((d) => d.severity === 'error').length,
-              warnings: diagnostics.filter((d) => d.severity === 'warning').length,
-            },
-            provenanceSummary: tracker.getSummary(),
+    // 1. Cross-blueprint semantic validation
+    const diagnostics = this.crossValidator.validate(bundle);
+    const hasFatal = diagnostics.some((d) => d.severity === 'error');
+
+    if (hasFatal && opts.strictValidation) {
+      return {
+        success: false,
+        siteSpec: null,
+        report: {
+          synthesisId: `synth-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          durationMs: Date.now() - startTime,
+          sourceBlueprints: bundle.metadata?.sourceLocations || {},
+          pageCount: 0,
+          contentTypeCount: 0,
+          navigationMenuCount: 0,
+          journeyCount: 0,
+          validationSummary: {
+            errors: diagnostics.filter((d) => d.severity === 'error').length,
+            warnings: diagnostics.filter((d) => d.severity === 'warning').length,
           },
-          diagnostics,
-          contentHash: null,
-        };
-      }
+          provenanceSummary: tracker.getSummary(),
+        },
+        diagnostics,
+        contentHash: null,
+      };
     }
 
     // 2. Execute mappings
@@ -68,13 +63,35 @@ export class SiteSpecAssembler {
     const designSystem = mapDesignSystemBlueprint(bundle.designSystemBlueprint, tracker);
 
     // Merge goals
-    const mergedGoals = [...(site as any).goals || [], ...arch.goals || []];
+    const mergedGoals = [...((site as any).goals || []), ...(arch.goals || [])];
 
     // Canonical status: core expects 'draft' | 'in_review' | 'approved' | 'archived'
     const statusForCore = opts.targetStatus === 'candidate' ? 'in_review' : opts.targetStatus;
 
     const createdAt = bundle.metadata?.createdAt || '2026-10-31T00:00:00.000Z';
     const updatedAt = bundle.metadata?.createdAt || '2026-10-31T00:00:00.000Z';
+
+    const defaultForms = [
+      {
+        id: 'form-discovery-request',
+        name: 'Discovery & Consultation Request',
+        intent: 'contactInquiry' as const,
+        fields: [
+          { id: 'fullName', label: 'Full Name', type: 'shortText' as const, required: true },
+          { id: 'workEmail', label: 'Work Email', type: 'shortText' as const, required: true },
+          { id: 'inquiryDetails', label: 'Inquiry Details', type: 'longText' as const, required: true },
+        ],
+        consent: {
+          required: true,
+          label: 'I agree to the privacy policy and consent to consultation processing.',
+        },
+        submissionPolicy: {
+          submitButtonLabel: 'Submit Consultation Request',
+          successMessage: 'Thank you for reaching out. A partner will contact you shortly.',
+          spamProtectionLevel: 'standard' as const,
+        },
+      },
+    ];
 
     const rawSpec: any = {
       $schema: 'https://schemas.sitespec.org/v1/sitespec.schema.json',
@@ -118,6 +135,28 @@ export class SiteSpecAssembler {
         contentTypes: content.contentTypes,
         relationships: content.relationships,
       },
+      forms: [
+        {
+          id: "form-discovery-request",
+          name: "Discovery and Consultation Request",
+          intent: "contactInquiry",
+          fields: [
+            { id: "fullName", label: "Full Name", type: "shortText", required: true },
+            { id: "workEmail", label: "Work Email", type: "shortText", required: true },
+            { id: "inquiryDetails", label: "Inquiry Details", type: "longText", required: true }
+          ],
+          consent: {
+            required: true,
+            label: "I agree to the privacy policy and consent to consultation processing."
+          },
+          submissionPolicy: {
+            submitButtonLabel: "Submit Consultation Request",
+            successMessage: "Thank you for reaching out. A partner will contact you shortly.",
+            spamProtectionLevel: "standard"
+          }
+        }
+      ],
+      forms: defaultForms,
       pageTemplates: arch.pageTemplates,
       pages: arch.pages,
       navigation: arch.navigation,
@@ -155,34 +194,28 @@ export class SiteSpecAssembler {
       });
     }
 
-    const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
-    const warningCount = diagnostics.filter((d) => d.severity === 'warning').length;
-
-    const finalHash = computeCanonicalHash(normalized);
-    normalized.metadata.contentHash = `sha256:${finalHash}`;
-
-    const report: SynthesisReport = {
-      generatedAt: normalized.metadata.createdAt,
-      siteName: normalized.site.name,
-      status: opts.targetStatus,
-      pageCount: normalized.pages.length,
-      entityCount: normalized.contentModel.contentTypes.length,
-      tokenCount: Object.keys(normalized.designSystem.colors.semantic.light || {}).length,
-      navigationMenuCount: normalized.navigation.length,
-      journeyCount: arch.journeys.length,
-      validationSummary: {
-        errors: errorCount,
-        warnings: warningCount,
-      },
-      provenanceSummary: tracker.getSummary(),
-    };
+    const isSuccess = !diagnostics.some((d) => d.severity === 'error');
 
     return {
-      success: errorCount === 0,
-      siteSpec: errorCount === 0 || !opts.strict ? normalized : null,
-      report,
+      success: isSuccess,
+      siteSpec: isSuccess ? normalized : null,
+      report: {
+        synthesisId: `synth-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        durationMs: Date.now() - startTime,
+        sourceBlueprints: bundle.metadata?.sourceLocations || {},
+        pageCount: normalized.pages.length,
+        contentTypeCount: normalized.contentModel?.contentTypes?.length || 0,
+        navigationMenuCount: normalized.navigation.length,
+        journeyCount: (arch.journeys || []).length,
+        validationSummary: {
+          errors: diagnostics.filter((d) => d.severity === 'error').length,
+          warnings: diagnostics.filter((d) => d.severity === 'warning').length,
+        },
+        provenanceSummary: tracker.getSummary(),
+      },
       diagnostics,
-      contentHash: `sha256:${finalHash}`,
+      contentHash: isSuccess ? normalized.metadata.contentHash : null,
     };
   }
 }

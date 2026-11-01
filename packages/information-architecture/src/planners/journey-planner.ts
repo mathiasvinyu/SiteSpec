@@ -86,7 +86,7 @@ export class UserJourneyPlanner {
       ];
 
       journeys.push({
-        id: `journey_sec_${idx + 1}`,
+        id: `journey-sec-${idx + 1}`,
         title: `${secPersona.name} Inquiry Path`,
         targetPersonaId: secPersona.name,
         entryPageId: homePage.id,

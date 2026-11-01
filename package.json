@@ -6,7 +6,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "sitespec": "./dist/cli/sitespec.js"
+    "sitespec": "./packages/cli/dist/bin/sitespec.js"
   },
   "workspaces": [
     "packages/*"
