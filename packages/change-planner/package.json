@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/change-planner",
+  "version": "1.0.0",
+  "description": "Transforms classified intent into structured, discrete proposed change operations",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/change-rationale": "*",
+    "@sitespec/refinement-prompts": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

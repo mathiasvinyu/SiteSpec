@@ -1,0 +1,27 @@
+{
+  "name": "@sitespec/refinement-assistant",
+  "version": "1.0.0",
+  "description": "Orchestrates AI-assisted refinement lifecycle, human review gates, and approved change application",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/blueprint-diff": "*",
+    "@sitespec/change-analysis": "*",
+    "@sitespec/change-planner": "*",
+    "@sitespec/change-rationale": "*",
+    "@sitespec/diff-engine": "*",
+    "@sitespec/impact-analysis": "*",
+    "@sitespec/refinement-prompts": "*",
+    "@sitespec/version-history": "*",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

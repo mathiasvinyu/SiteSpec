@@ -37,6 +37,37 @@ export interface ImpactReport {
   summary: ImpactReportSummary;
 }
 
+export type BlueprintStatusState = 'UNCHANGED' | 'MODIFIED' | 'ADDED' | 'REMOVED';
+
+export interface BlueprintStatus {
+  state: BlueprintStatusState;
+  changeCount: number;
+  summary: string;
+}
+
+export interface BlueprintImpactReport {
+  proposalId: string;
+  baselineRevisionId: string;
+  blueprints: {
+    businessProfile: BlueprintStatus;
+    architecture: BlueprintStatus;
+    contentModel: BlueprintStatus;
+    designSystem: BlueprintStatus;
+    siteSpec: BlueprintStatus;
+  };
+  siteSpecDelta: {
+    pagesAdded: number;
+    pagesModified: number;
+    pagesRemoved: number;
+    entitiesAdded: number;
+    entitiesModified: number;
+    entitiesRemoved: number;
+    tokensModified: number;
+  };
+  downstreamImpacts: ImpactItem[];
+  hasBreakingChanges: boolean;
+}
+
 export interface ImpactRule {
   id: string;
   name: string;

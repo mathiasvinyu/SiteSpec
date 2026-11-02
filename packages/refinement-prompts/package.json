@@ -1,0 +1,18 @@
+{
+  "name": "@sitespec/refinement-prompts",
+  "version": "1.0.0",
+  "description": "Refinement prompts, few-shot examples, JSON schemas, and deterministic fallback heuristics",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

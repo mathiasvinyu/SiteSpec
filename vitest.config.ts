@@ -13,7 +13,11 @@ export default defineConfig({
       "@sitespec/tree-renderer": path.resolve(__dirname, "packages/tree-renderer/src/index.ts"),
       "@sitespec/graph-renderer": path.resolve(__dirname, "packages/graph-renderer/src/index.ts"),
       "@sitespec/sitespec-explorer": path.resolve(__dirname, "packages/sitespec-explorer/src/index.ts"),
-      "@sitespec/blueprint-visualizer": path.resolve(__dirname, "packages/blueprint-visualizer/src/index.ts")
+      "@sitespec/blueprint-visualizer": path.resolve(__dirname, "packages/blueprint-visualizer/src/index.ts"),
+      "@sitespec/refinement-prompts": path.resolve(__dirname, "packages/refinement-prompts/src/index.ts"),
+      "@sitespec/change-rationale": path.resolve(__dirname, "packages/change-rationale/src/index.ts"),
+      "@sitespec/change-planner": path.resolve(__dirname, "packages/change-planner/src/index.ts"),
+      "@sitespec/refinement-assistant": path.resolve(__dirname, "packages/refinement-assistant/src/index.ts")
     }
   },
   test: {

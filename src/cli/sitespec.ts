@@ -22,6 +22,7 @@ import {
 } from "@sitespec/sitespec-explorer";
 import { renderGovernanceDashboard } from "@sitespec/blueprint-visualizer";
 import { BlueprintDiffService } from "@sitespec/blueprint-diff";
+import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import http from "node:http";
 
 // Register all modular blueprint visualizer views
@@ -43,6 +44,8 @@ function printUsage(): void {
   sitespec hash <file.sitespec.yaml|json> [--write]
   sitespec check-compat <file.sitespec.yaml|json> --manifest <adapter-manifest.json>
   sitespec export-schema [--out schemas/v1/sitespec.schema.json]
+  sitespec refine <prompt> [--spec <file>] [--author <name>] [--json]
+  sitespec proposals list|show|apply|reject <id> [--reason <text>] [--spec <file>]
 `);
 }
 
@@ -278,6 +281,148 @@ function main(): void {
     // Default: Terminal formatting
     console.log(diffService.renderTerminal(report));
     process.exit(0);
+  }
+
+  if (command === "refine") {
+    const promptArg = args[1];
+    if (!promptArg) {
+      console.error("Error: Missing refinement prompt text.");
+      process.exit(1);
+    }
+
+    const specIdx = args.indexOf("--spec");
+    const specArg = specIdx !== -1 ? args[specIdx + 1] : "examples/veridian-peak-advisory.sitespec.yaml";
+    const authorIdx = args.indexOf("--author");
+    const authorArg = authorIdx !== -1 ? args[authorIdx + 1] : "CLI User";
+    const asJson = args.includes("--json");
+
+    const specPath = path.resolve(process.cwd(), specArg);
+    let baselineSpec: any = {};
+    if (fs.existsSync(specPath)) {
+      const raw = fs.readFileSync(specPath, "utf8");
+      baselineSpec = parseSiteSpec(raw);
+    }
+
+    const assistant = new RefinementAssistantService();
+    assistant.requestRefinement(promptArg, baselineSpec, baselineSpec.version || "1.0.0", authorArg)
+      .then((result: any) => {
+        if (asJson) {
+          console.log(JSON.stringify(result, null, 2));
+          process.exit(0);
+        }
+
+        console.log("\n=======================================================");
+        console.log("       AI REFINEMENT ASSISTANT PROPOSAL");
+        console.log("=======================================================\n");
+        console.log(`Proposal ID: ${result.proposal.id}`);
+        console.log(`Prompt: "${result.proposal.sourceRequest}"`);
+        console.log(`Status: ${result.proposal.status}`);
+        console.log(`Intent Category: ${result.proposal.intent.primaryCategory} (Confidence: ${(result.proposal.intent.confidence * 100).toFixed(0)}%)`);
+        console.log(`Summary: ${result.proposal.intent.summary}\n`);
+
+        console.log("PROPOSED OPERATIONS:");
+        for (const op of result.proposal.proposedOperations) {
+          console.log(`  [${op.action.toUpperCase()}] ${op.target}`);
+          if (op.rationale) {
+            console.log(`    ↳ Rationale: ${op.rationale}`);
+          }
+        }
+
+        console.log("\nBLUEPRINT IMPACT SUMMARY:");
+        console.log(`  Architecture:   ${result.impactReport.blueprints.architecture.state} (${result.impactReport.blueprints.architecture.changeCount} changes)`);
+        console.log(`  Content Model:  ${result.impactReport.blueprints.contentModel.state} (${result.impactReport.blueprints.contentModel.changeCount} changes)`);
+        console.log(`  Design System:  ${result.impactReport.blueprints.designSystem.state} (${result.impactReport.blueprints.designSystem.changeCount} changes)`);
+        console.log(`  Downstream:     ${result.impactReport.downstreamImpacts.length} adapter targets evaluated`);
+
+        console.log(`\nDiff Summary: ${result.proposal.diff?.summaryText || "No changes"}`);
+        console.log("\nTo review, run:");
+        console.log(`  sitespec proposals show ${result.proposal.id}`);
+        console.log(`  sitespec proposals apply ${result.proposal.id}\n`);
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error("Refinement error:", err.message);
+        process.exit(1);
+      });
+    return;
+  }
+
+  if (command === "proposals") {
+    const subCmd = args[1] || "list";
+    const assistant = new RefinementAssistantService();
+
+    if (subCmd === "list") {
+      assistant.listProposals().then((proposals: any[]) => {
+        if (proposals.length === 0) {
+          console.log("No pending or historical proposals found.");
+          process.exit(0);
+        }
+        console.log("\nSTAGED REFINEMENT PROPOSALS:\n");
+        for (const p of proposals) {
+          console.log(`• [${p.status}] ${p.id} - "${p.sourceRequest}" (${p.proposedOperations.length} ops)`);
+        }
+        console.log("");
+        process.exit(0);
+      });
+      return;
+    }
+
+    if (subCmd === "show") {
+      const propId = args[2];
+      if (!propId) {
+        console.error("Error: Missing proposal ID.");
+        process.exit(1);
+      }
+      assistant.getProposal(propId).then((p: any) => {
+        if (!p) {
+          console.error(`Proposal not found: ${propId}`);
+          process.exit(1);
+        }
+        console.log(JSON.stringify(p, null, 2));
+        process.exit(0);
+      });
+      return;
+    }
+
+    if (subCmd === "reject") {
+      const propId = args[2];
+      const reasonIdx = args.indexOf("--reason");
+      const reason = reasonIdx !== -1 ? args[reasonIdx + 1] : "Rejected by reviewer";
+      assistant.reviewProposal(propId, "REJECT", "CLI Reviewer", reason).then((review: any) => {
+        console.log(`Proposal ${propId} status updated to REJECTED.`);
+        process.exit(0);
+      }).catch((err: any) => {
+        console.error("Error:", err.message);
+        process.exit(1);
+      });
+      return;
+    }
+
+    if (subCmd === "apply") {
+      const propId = args[2];
+      const specIdx = args.indexOf("--spec");
+      const specArg = specIdx !== -1 ? args[specIdx + 1] : "examples/veridian-peak-advisory.sitespec.yaml";
+      const specPath = path.resolve(process.cwd(), specArg);
+      let baselineSpec: any = {};
+      if (fs.existsSync(specPath)) {
+        baselineSpec = parseSiteSpec(fs.readFileSync(specPath, "utf8"));
+      }
+
+      // First approve if still pending
+      assistant.reviewProposal(propId, "APPROVE", "CLI Reviewer")
+        .then(() => assistant.applyApprovedProposal(propId, baselineSpec, "CLI Reviewer"))
+        .then((res: any) => {
+          console.log(`\nSuccessfully applied proposal ${propId}!`);
+          console.log(`Created new revision: ${res.newRevisionId}`);
+          console.log(`Audit Lineage Hash: ${res.auditRecord.lineageHash}`);
+          process.exit(0);
+        })
+        .catch((err: any) => {
+          console.error("Error applying proposal:", err.message);
+          process.exit(1);
+        });
+      return;
+    }
   }
 
   if (command === "export-schema") {

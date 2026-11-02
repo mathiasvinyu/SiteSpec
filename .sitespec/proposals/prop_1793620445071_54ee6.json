@@ -1,0 +1,298 @@
+{
+  "id": "prop_1793620445071_54ee6",
+  "sourceRequest": "Add a Careers page with job listings",
+  "requestId": "req_1793620445069",
+  "baselineRevisionId": "1.0.0",
+  "intent": {
+    "id": "intent_1793620445071_a6j9f",
+    "requestId": "req_1793620445069",
+    "primaryCategory": "MULTI_BLUEPRINT_CHANGE",
+    "secondaryCategories": [
+      "ARCHITECTURE_CHANGE",
+      "CONTENT_CHANGE"
+    ],
+    "targetDomains": [
+      "PAGES",
+      "NAVIGATION",
+      "CONTENT_ENTITIES",
+      "TAXONOMIES"
+    ],
+    "confidence": 0.95,
+    "summary": "Introduce Careers page, header navigation link, JobListing entity, and JobDepartment taxonomy.",
+    "detectedKeywords": [
+      "career",
+      "job",
+      "listing"
+    ]
+  },
+  "proposedOperations": [
+    {
+      "id": "op_page_careers",
+      "target": "architecture.pages",
+      "action": "add",
+      "payload": {
+        "id": "careers",
+        "title": "Careers",
+        "slug": "/careers",
+        "route": "/careers",
+        "template": "careers-overview",
+        "meta": {
+          "title": "Careers & Opportunities",
+          "description": "Explore open positions and build your career with our team."
+        }
+      },
+      "rationaleId": "rat_op_page_careers",
+      "rationale": "Recruitment and talent acquisition workflows require dedicated search-discoverable landing pages."
+    },
+    {
+      "id": "op_nav_careers",
+      "target": "architecture.navigation.items",
+      "action": "add",
+      "payload": {
+        "id": "nav_careers",
+        "label": "Careers",
+        "targetPageId": "careers",
+        "location": "header",
+        "order": 50
+      },
+      "rationaleId": "rat_op_nav_careers",
+      "rationale": "Top-level navigation exposes newly introduced sections to first-time visitors."
+    },
+    {
+      "id": "op_entity_job_listing",
+      "target": "contentModel.entities",
+      "action": "add",
+      "payload": {
+        "id": "jobListing",
+        "name": "Job Listing",
+        "pluralName": "Job Listings",
+        "description": "Open job position posting",
+        "fields": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "department",
+            "type": "taxonomyRef",
+            "taxonomy": "jobDepartment",
+            "required": true
+          },
+          {
+            "name": "location",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "employmentType",
+            "type": "enum",
+            "values": [
+              "FULL_TIME",
+              "PART_TIME",
+              "CONTRACT"
+            ],
+            "required": true
+          },
+          {
+            "name": "description",
+            "type": "richText",
+            "required": true
+          },
+          {
+            "name": "applyUrl",
+            "type": "url",
+            "required": false
+          }
+        ]
+      },
+      "rationaleId": "rat_op_entity_job_listing",
+      "rationale": "Structured job postings ensure automated schema validation, filtering by department, and clean CMS editing."
+    },
+    {
+      "id": "op_taxonomy_job_department",
+      "target": "contentModel.taxonomies",
+      "action": "add",
+      "payload": {
+        "id": "jobDepartment",
+        "name": "Job Department",
+        "description": "Functional department for job listings",
+        "terms": [
+          "Engineering",
+          "Design",
+          "Product",
+          "Marketing",
+          "Sales",
+          "Operations"
+        ]
+      },
+      "rationaleId": "rat_op_taxonomy_job_department",
+      "rationale": "Taxonomies enable dynamic filtering, faceted search, and category archives."
+    }
+  ],
+  "rationales": [
+    {
+      "id": "rat_op_page_careers",
+      "operationId": "op_page_careers",
+      "title": "Add Dedicated Careers Page",
+      "reason": "Recruitment and talent acquisition workflows require dedicated search-discoverable landing pages.",
+      "businessDriver": "Attract high-caliber talent and scale organizational hiring.",
+      "architecturalPattern": "Landing Page with Listing Subcomponents"
+    },
+    {
+      "id": "rat_op_nav_careers",
+      "operationId": "op_nav_careers",
+      "title": "Add \"Careers\" to Navigation",
+      "reason": "Top-level navigation exposes newly introduced sections to first-time visitors.",
+      "businessDriver": "Information architecture visibility and reduced click-depth.",
+      "architecturalPattern": "Header Navigation Node"
+    },
+    {
+      "id": "rat_op_entity_job_listing",
+      "operationId": "op_entity_job_listing",
+      "title": "Model Job Listing Content Entity",
+      "reason": "Structured job postings ensure automated schema validation, filtering by department, and clean CMS editing.",
+      "businessDriver": "Streamlined HR management and third-party job board syndication.",
+      "architecturalPattern": "Structured Custom Post Type"
+    },
+    {
+      "id": "rat_op_taxonomy_job_department",
+      "operationId": "op_taxonomy_job_department",
+      "title": "Add Job Department Classification",
+      "reason": "Taxonomies enable dynamic filtering, faceted search, and category archives.",
+      "businessDriver": "Improved content discoverability and user browsing efficiency.",
+      "architecturalPattern": "Faceted Classification Taxonomy"
+    }
+  ],
+  "status": "APPLIED",
+  "summary": {
+    "addedCount": 4,
+    "modifiedCount": 0,
+    "removedCount": 0,
+    "movedCount": 0,
+    "renamedCount": 0,
+    "affectedBlueprints": [
+      "ARCHITECTURE",
+      "CONTENT_MODEL"
+    ]
+  },
+  "createdAt": "2026-11-02T11:54:05.071Z",
+  "updatedAt": "2026-11-02T11:54:14.931Z",
+  "diff": {
+    "changeSetId": "diff_prop_1793620445071_54ee6",
+    "addedCount": 4,
+    "modifiedCount": 0,
+    "removedCount": 0,
+    "movedCount": 0,
+    "renamedCount": 0,
+    "summaryText": "+4 added"
+  },
+  "impactAnalysis": {
+    "proposalId": "prop_1793620445071_54ee6",
+    "baselineRevisionId": "1.0.0",
+    "blueprints": {
+      "businessProfile": {
+        "state": "UNCHANGED",
+        "changeCount": 0,
+        "summary": "No changes to Business Profile"
+      },
+      "architecture": {
+        "state": "MODIFIED",
+        "changeCount": 2,
+        "summary": "2 operational changes applied to Architecture Blueprint"
+      },
+      "contentModel": {
+        "state": "MODIFIED",
+        "changeCount": 2,
+        "summary": "2 operational changes applied to Content Model Blueprint"
+      },
+      "designSystem": {
+        "state": "UNCHANGED",
+        "changeCount": 0,
+        "summary": "No changes to Design System Blueprint"
+      },
+      "siteSpec": {
+        "state": "MODIFIED",
+        "changeCount": 4,
+        "summary": "4 total specification changes staged."
+      }
+    },
+    "siteSpecDelta": {
+      "pagesAdded": 1,
+      "pagesModified": 0,
+      "pagesRemoved": 0,
+      "entitiesAdded": 1,
+      "entitiesModified": 0,
+      "entitiesRemoved": 0,
+      "tokensModified": 0
+    },
+    "downstreamImpacts": [
+      {
+        "id": "imp_route_op_page_careers",
+        "sourceChangeId": "op_page_careers",
+        "target": "ASTRO_PAGE_TEMPLATE",
+        "severity": "MAJOR",
+        "title": "Astro Route Template Required: /careers",
+        "description": "Adding page \"Careers\" requires route template under src/pages/careers.astro.",
+        "recommendedAction": "Ensure template generator builds Astro route file.",
+        "breaking": false
+      },
+      {
+        "id": "imp_sitemap_op_page_careers",
+        "sourceChangeId": "op_page_careers",
+        "target": "SITEMAP_ROUTING",
+        "severity": "INFO",
+        "title": "Sitemap Expanded: /careers",
+        "description": "New route will be automatically included in XML sitemap.",
+        "recommendedAction": "No action required; auto-generated.",
+        "breaking": false
+      },
+      {
+        "id": "imp_nav_op_nav_careers",
+        "sourceChangeId": "op_nav_careers",
+        "target": "NAVIGATION_MENU",
+        "severity": "MINOR",
+        "title": "Navigation Menu Updated: Careers",
+        "description": "Header/footer navigation hierarchy updated with new link item.",
+        "recommendedAction": "Verify mobile responsive hamburger menu and desktop header rendering.",
+        "breaking": false
+      },
+      {
+        "id": "imp_acf_op_entity_job_listing",
+        "sourceChangeId": "op_entity_job_listing",
+        "target": "ACF_FIELD_GROUP",
+        "severity": "MAJOR",
+        "title": "ACF Field Group Required: Job Listing",
+        "description": "Adding entity \"Job Listing\" requires creating corresponding ACF Field Group in WordPress.",
+        "recommendedAction": "Register ACF Field Group in schema export or WordPress adapter.",
+        "breaking": false
+      },
+      {
+        "id": "imp_gql_op_entity_job_listing",
+        "sourceChangeId": "op_entity_job_listing",
+        "target": "WPGRAPHQL_SCHEMA",
+        "severity": "MAJOR",
+        "title": "WPGraphQL Types Added: Job Listing",
+        "description": "Schema queries must be extended to include fields for entity jobListing.",
+        "recommendedAction": "Verify WPGraphQL query schema generation.",
+        "breaking": false
+      },
+      {
+        "id": "imp_astro_op_entity_job_listing",
+        "sourceChangeId": "op_entity_job_listing",
+        "target": "ASTRO_COMPONENT",
+        "severity": "MINOR",
+        "title": "Astro Card/Component Required: Job Listing",
+        "description": "Rendering entity \"Job Listing\" requires an Astro UI component.",
+        "recommendedAction": "Generate Astro component template.",
+        "breaking": false
+      }
+    ],
+    "hasBreakingChanges": false
+  },
+  "review": {
+    "status": "APPLIED",
+    "reviewedBy": "CLI Reviewer",
+    "reviewedAt": "2026-11-02T11:54:14.931Z"
+  }
+}
