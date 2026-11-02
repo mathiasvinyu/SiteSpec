@@ -24,6 +24,7 @@ import { renderGovernanceDashboard } from "@sitespec/blueprint-visualizer";
 import { BlueprintDiffService } from "@sitespec/blueprint-diff";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { handleReviewCli } from "@sitespec/review-workflow";
+import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visualizer";
 import http from "node:http";
 
 // Register all modular blueprint visualizer views
@@ -35,6 +36,7 @@ globalRegistry.register("design-tokens", renderDesignSystemViewer);
 globalRegistry.register("sitespec", renderSiteSpecViewer);
 globalRegistry.register("traceability", renderLineageViewer);
 globalRegistry.register("governance", renderGovernanceDashboard);
+globalRegistry.register("timeline", renderTimelineViewer);
 
 function printUsage(): void {
   console.log(`Usage:
@@ -48,6 +50,7 @@ function printUsage(): void {
   sitespec refine <prompt> [--spec <file>] [--author <name>] [--json]
   sitespec proposals list|show|apply|reject <id> [--reason <text>] [--spec <file>]
   sitespec review create|show|list [--target <type>] [--id <id>] [--title <title>]
+  sitespec timeline list|inspect|why <arg>
 `);
 }
 
@@ -446,6 +449,19 @@ function main(): void {
       })
       .catch((err: any) => {
         console.error("Review error:", err.message);
+        process.exit(1);
+      });
+    return;
+  }
+
+  if (command === "timeline") {
+    handleTimelineCli(args.slice(1))
+      .then((out: string) => {
+        console.log(out);
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error("Timeline error:", err.message);
         process.exit(1);
       });
     return;

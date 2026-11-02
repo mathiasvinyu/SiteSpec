@@ -1,0 +1,26 @@
+{
+  "name": "@sitespec/timeline-engine",
+  "version": "1.0.0",
+  "description": "Chronological milestone aggregator, point-in-time snapshot reconstructor, and decision provenance service for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/audit-trail": "*",
+    "@sitespec/blueprint-diff": "*",
+    "@sitespec/diff-engine": "*",
+    "@sitespec/governance-model": "*",
+    "@sitespec/refinement-assistant": "*",
+    "@sitespec/review-comments": "*",
+    "@sitespec/review-workflow": "*",
+    "@sitespec/version-history": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

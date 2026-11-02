@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/timeline-visualizer",
+  "version": "1.0.0",
+  "description": "Interactive HTML timeline scrubber, decision intelligence drawer, and CLI inspection commands for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/blueprint-visualizer": "*",
+    "@sitespec/timeline-engine": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

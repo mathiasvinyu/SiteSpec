@@ -22,7 +22,9 @@ export default defineConfig({
       "@sitespec/review-comments": path.resolve(__dirname, "packages/review-comments/src/index.ts"),
       "@sitespec/approval-engine": path.resolve(__dirname, "packages/approval-engine/src/index.ts"),
       "@sitespec/audit-trail": path.resolve(__dirname, "packages/audit-trail/src/index.ts"),
-      "@sitespec/review-workflow": path.resolve(__dirname, "packages/review-workflow/src/index.ts")
+      "@sitespec/review-workflow": path.resolve(__dirname, "packages/review-workflow/src/index.ts"),
+      "@sitespec/timeline-engine": path.resolve(__dirname, "packages/timeline-engine/src/index.ts"),
+      "@sitespec/timeline-visualizer": path.resolve(__dirname, "packages/timeline-visualizer/src/index.ts")
     }
   },
   test: {

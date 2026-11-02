@@ -8,7 +8,8 @@ export type ViewMode =
   | "design-tokens"
   | "sitespec"
   | "traceability"
-  | "governance";
+  | "governance"
+  | "timeline";
 
 export interface Badge {
   label: string;
