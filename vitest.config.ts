@@ -17,7 +17,12 @@ export default defineConfig({
       "@sitespec/refinement-prompts": path.resolve(__dirname, "packages/refinement-prompts/src/index.ts"),
       "@sitespec/change-rationale": path.resolve(__dirname, "packages/change-rationale/src/index.ts"),
       "@sitespec/change-planner": path.resolve(__dirname, "packages/change-planner/src/index.ts"),
-      "@sitespec/refinement-assistant": path.resolve(__dirname, "packages/refinement-assistant/src/index.ts")
+      "@sitespec/refinement-assistant": path.resolve(__dirname, "packages/refinement-assistant/src/index.ts"),
+      "@sitespec/governance-model": path.resolve(__dirname, "packages/governance-model/src/index.ts"),
+      "@sitespec/review-comments": path.resolve(__dirname, "packages/review-comments/src/index.ts"),
+      "@sitespec/approval-engine": path.resolve(__dirname, "packages/approval-engine/src/index.ts"),
+      "@sitespec/audit-trail": path.resolve(__dirname, "packages/audit-trail/src/index.ts"),
+      "@sitespec/review-workflow": path.resolve(__dirname, "packages/review-workflow/src/index.ts")
     }
   },
   test: {

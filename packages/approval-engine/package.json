@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/approval-engine",
+  "version": "1.0.0",
+  "description": "Approval policies, multi-strategy evaluator, and staged sequential generation gates",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/governance-model": "*",
+    "@sitespec/review-comments": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

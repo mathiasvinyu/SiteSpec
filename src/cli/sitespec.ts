@@ -23,6 +23,7 @@ import {
 import { renderGovernanceDashboard } from "@sitespec/blueprint-visualizer";
 import { BlueprintDiffService } from "@sitespec/blueprint-diff";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
+import { handleReviewCli } from "@sitespec/review-workflow";
 import http from "node:http";
 
 // Register all modular blueprint visualizer views
@@ -46,6 +47,7 @@ function printUsage(): void {
   sitespec export-schema [--out schemas/v1/sitespec.schema.json]
   sitespec refine <prompt> [--spec <file>] [--author <name>] [--json]
   sitespec proposals list|show|apply|reject <id> [--reason <text>] [--spec <file>]
+  sitespec review create|show|list [--target <type>] [--id <id>] [--title <title>]
 `);
 }
 
@@ -434,6 +436,19 @@ function main(): void {
     fs.writeFileSync(outPath, JSON.stringify(schemaObj, null, 2) + "\n", "utf8");
     console.log(`Exported JSON Schema Draft 2020-12 to ${outArg}`);
     process.exit(0);
+  }
+
+  if (command === "review") {
+    handleReviewCli(args.slice(1))
+      .then((out: string) => {
+        console.log(out);
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error("Review error:", err.message);
+        process.exit(1);
+      });
+    return;
   }
 
   console.error(`Unknown command '${command}'.`);

@@ -1,0 +1,25 @@
+{
+  "name": "@sitespec/review-workflow",
+  "version": "1.0.0",
+  "description": "Workflow lifecycle state machine, review assignment manager, AI proposal governance, and CLI integration",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/approval-engine": "*",
+    "@sitespec/audit-trail": "*",
+    "@sitespec/blueprint-diff": "*",
+    "@sitespec/governance-model": "*",
+    "@sitespec/refinement-assistant": "*",
+    "@sitespec/review-comments": "*",
+    "@sitespec/version-history": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+
