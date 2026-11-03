@@ -1,0 +1,19 @@
+{
+  "name": "@sitespec/cli-analyst",
+  "version": "1.0.0",
+  "description": "Interactive CLI commands and visual formatters for AI Project Analyst",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/project-analyst-core": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

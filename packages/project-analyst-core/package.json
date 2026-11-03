@@ -1,0 +1,30 @@
+{
+  "name": "@sitespec/project-analyst-core",
+  "version": "1.0.0",
+  "description": "Deterministic project intelligence analyzers, context bundler, and AI Project Analyst service for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/audit-trail": "*",
+    "@sitespec/blueprint-diff": "*",
+    "@sitespec/canonical": "*",
+    "@sitespec/diff-engine": "*",
+    "@sitespec/governance-model": "*",
+    "@sitespec/refinement-assistant": "*",
+    "@sitespec/refinement-prompts": "*",
+    "@sitespec/review-comments": "*",
+    "@sitespec/review-workflow": "*",
+    "@sitespec/timeline-engine": "*",
+    "@sitespec/version-history": "*",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

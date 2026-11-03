@@ -25,6 +25,7 @@ import { BlueprintDiffService } from "@sitespec/blueprint-diff";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { handleReviewCli } from "@sitespec/review-workflow";
 import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visualizer";
+import { handleAnalystCli } from "@sitespec/cli-analyst";
 import http from "node:http";
 
 // Register all modular blueprint visualizer views
@@ -51,6 +52,8 @@ function printUsage(): void {
   sitespec proposals list|show|apply|reject <id> [--reason <text>] [--spec <file>]
   sitespec review create|show|list [--target <type>] [--id <id>] [--title <title>]
   sitespec timeline list|inspect|why <arg>
+  sitespec analyst ask "<question>"
+  sitespec analyst changes|objectives|blocked|unused|risks
 `);
 }
 
@@ -462,6 +465,19 @@ function main(): void {
       })
       .catch((err: any) => {
         console.error("Timeline error:", err.message);
+        process.exit(1);
+      });
+    return;
+  }
+
+  if (command === "analyst") {
+    handleAnalystCli(args.slice(1))
+      .then((out: string) => {
+        if (out) console.log(out);
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error("Analyst error:", err.message);
         process.exit(1);
       });
     return;
