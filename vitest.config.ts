@@ -24,7 +24,15 @@ export default defineConfig({
       "@sitespec/audit-trail": path.resolve(__dirname, "packages/audit-trail/src/index.ts"),
       "@sitespec/review-workflow": path.resolve(__dirname, "packages/review-workflow/src/index.ts"),
       "@sitespec/timeline-engine": path.resolve(__dirname, "packages/timeline-engine/src/index.ts"),
-      "@sitespec/timeline-visualizer": path.resolve(__dirname, "packages/timeline-visualizer/src/index.ts")
+      "@sitespec/timeline-visualizer": path.resolve(__dirname, "packages/timeline-visualizer/src/index.ts"),
+      "@sitespec/project-analyst-core": path.resolve(__dirname, "packages/project-analyst-core/src/index.ts"),
+      "@sitespec/cli-analyst": path.resolve(__dirname, "packages/cli-analyst/src/index.ts"),
+      "@sitespec/review-sessions": path.resolve(__dirname, "packages/review-sessions/src/index.ts"),
+      "@sitespec/realtime-events": path.resolve(__dirname, "packages/realtime-events/src/index.ts"),
+      "@sitespec/presence": path.resolve(__dirname, "packages/presence/src/index.ts"),
+      "@sitespec/review-annotations": path.resolve(__dirname, "packages/review-annotations/src/index.ts"),
+      "@sitespec/activity-feed": path.resolve(__dirname, "packages/activity-feed/src/index.ts"),
+      "@sitespec/collaboration": path.resolve(__dirname, "packages/collaboration/src/index.ts")
     }
   },
   test: {

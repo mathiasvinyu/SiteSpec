@@ -1,0 +1,29 @@
+{
+  "name": "@sitespec/collaboration",
+  "version": "1.0.0",
+  "description": "Unified collaborative review orchestration facade, governance integration, AI review hooks, and audit persistence",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/review-sessions": "*",
+    "@sitespec/realtime-events": "*",
+    "@sitespec/presence": "*",
+    "@sitespec/review-annotations": "*",
+    "@sitespec/activity-feed": "*",
+    "@sitespec/governance-model": "*",
+    "@sitespec/approval-engine": "*",
+    "@sitespec/audit-trail": "*",
+    "@sitespec/timeline-engine": "*",
+    "@sitespec/refinement-assistant": "*",
+    "@sitespec/project-analyst-core": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+
