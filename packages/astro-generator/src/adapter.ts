@@ -7,7 +7,7 @@ import type {
   AdapterValidationResult,
   DiagnosticItem
 } from '@sitespec/adapter-framework';
-import { generateAstroSite } from '../dist/generator.js';
+import { generateAstroSite } from './generator.js';
 
 export class AstroFrontendAdapter implements FrontendAdapter {
   public readonly id = 'astro';

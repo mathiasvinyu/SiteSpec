@@ -1,0 +1,108 @@
+---
+interface PricingTier {
+  name: string;
+  price: string;
+  period?: string;
+  description: string;
+  features: string[];
+  highlighted?: boolean;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}
+
+interface Props {
+  headline?: string;
+  subheadline?: string;
+  overline?: string;
+  tiers?: PricingTier[];
+  items?: Array<{ title: string; description: string; price?: string; features?: string[] }>;
+}
+
+const {
+  headline = 'Transparent, Predictable Pricing',
+  subheadline = 'Choose the right plan designed for your organization\'s stage and scale.',
+  overline = 'PRICING PLANS',
+  tiers = [],
+  items = []
+} = Astro.props;
+
+// Support both 'tiers' prop and normalized 'items' prop
+const activeTiers = tiers.length > 0
+  ? tiers
+  : items.map(it => ({
+      name: it.title,
+      price: it.price || '$99',
+      period: '/mo',
+      description: it.description,
+      features: it.features || ['Core Platform Access', 'Automated Workflows', 'Standard Support', 'Full Compliance & SLA'],
+      highlighted: it.title?.toLowerCase().includes('growth') || it.title?.toLowerCase().includes('pro')
+    }));
+---
+
+<section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-primary, #ffffff);">
+  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 4rem;">
+      {overline && (
+        <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-sm, 0.875rem); font-weight: 700; color: var(--color-action-primary, #4f46e5); margin-bottom: 0.75rem;">
+          {overline}
+        </p>
+      )}
+      <h2 style="font-size: var(--text-3xl, 2.5rem); font-family: var(--font-heading, inherit); font-weight: 800; color: var(--color-text-primary, #0f172a); margin-bottom: 1rem; letter-spacing: -0.02em;">
+        {headline}
+      </h2>
+      {subheadline && (
+        <p style="font-size: var(--text-lg, 1.125rem); color: var(--color-text-secondary, #475569); max-width: 640px; margin: 0 auto; line-height: 1.6;">
+          {subheadline}
+        </p>
+      )}
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: stretch;">
+      {activeTiers.map((tier) => (
+        <div style={`background: var(--color-surface-card, #ffffff); padding: 2.5rem 2rem; border-radius: var(--radius-lg, 12px); border: ${tier.highlighted ? '2px solid var(--color-action-primary, #4f46e5)' : '1px solid var(--color-border-subtle, #e2e8f0)'}; box-shadow: ${tier.highlighted ? '0 10px 25px -5px rgba(79, 70, 229, 0.15)' : 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05))'}; display: flex; flex-direction: column; position: relative;`}>
+          {tier.highlighted && (
+            <span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--color-action-primary, #4f46e5); color: #ffffff; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 14px; border-radius: 9999px;">
+              Most Popular
+            </span>
+          )}
+          <h3 style="font-size: var(--text-xl, 1.25rem); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.5rem;">
+            {tier.name}
+          </h3>
+          <p style="color: var(--color-text-muted, #64748b); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.5; min-height: 3rem;">
+            {tier.description}
+          </p>
+          <div style="margin-bottom: 2rem; display: flex; align-items: baseline; gap: 0.25rem;">
+            <span style="font-size: var(--text-4xl, 2.5rem); font-weight: 800; color: var(--color-text-primary, #0f172a); letter-spacing: -0.03em;">
+              {tier.price}
+            </span>
+            {tier.period && (
+              <span style="color: var(--color-text-muted, #64748b); font-size: 0.9rem; font-weight: 500;">
+                {tier.period}
+              </span>
+            )}
+          </div>
+          
+          <ul style="list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-direction: column; gap: 0.875rem; flex-grow: 1;">
+            {tier.features.map((feat) => (
+              <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--color-text-secondary, #334155); font-size: 0.925rem;">
+                <span style="color: var(--color-action-primary, #4f46e5); font-weight: 800; font-size: 1.1rem;">✓</span>
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+
+          <a
+            href={tier.ctaUrl || '/contact'}
+            style={`text-align: center; font-weight: 700; padding: 0.875rem 1.5rem; border-radius: var(--radius-md, 6px); text-decoration: none; transition: all 0.2s; ${
+              tier.highlighted
+                ? 'background: var(--color-action-primary, #4f46e5); color: #ffffff;'
+                : 'background: var(--color-bg-secondary, #f1f5f9); color: var(--color-text-primary, #0f172a); border: 1px solid var(--color-border-subtle, #e2e8f0);'
+            }`}
+          >
+            {tier.ctaLabel || 'Get Started'}
+          </a>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
