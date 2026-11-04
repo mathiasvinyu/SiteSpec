@@ -1,178 +1,179 @@
-# SiteSpec Platform Roadmap
+# SiteSpec Platform Roadmap: From Specification to Production Applications
 
-> **Vision:** Build a specification-first website platform where the specification is the product and websites are generated outputs.  
-> **Core Principle:** The Specification remains the single source of truth throughout the entire lifecycle.
+> **Vision:** A specification-first website and application platform where the specification is the single source of truth, and complete, production-grade applications are generated outputs.  
+> **Core Principle:** "The specification is the product; code is compiled output."
 
 ---
 
-## 🌟 Product North Star
+## 🌟 Architecture & Lifecycle Pipeline
 
 ```mermaid
 flowchart TD
-    Prompt["Business Prompt"] --> AI["AI Planning Layer"]
-    AI --> Spec["SiteSpec (Source of Truth)"]
-    Spec --> Review["Human Review & Blueprint Approval"]
-    Review --> Gen["Generators (Astro, WordPress, etc.)"]
-    Gen --> Site["Astro + WordPress Site"]
-    Site --> Deploy["Deployment (Cloudflare Pages, etc.)"]
+    Prompt["Business Prompt / Requirements"] --> AI["AI Planning Layer (Discovery & IA)"]
+    AI --> Compiler["SiteSpec Compiler & Accessibility Engine"]
+    Compiler --> Spec["Canonical SiteSpec (Source of Truth)"]
+    Spec --> Gov["Governance Gate (Review & Diff Viewer)"]
+    Gov --> Gen["Generators (Astro, Next.js, Headless CMS)"]
+    Gen --> Artifacts["Full Working Sites & Web Applications"]
+    Artifacts --> Deploy["Deployment Adapters (Cloudflare, Vercel, Netlify)"]
 ```
 
 ---
 
-## 🎯 Current Priority
-
-### **Immediate Target: Astro Generator v1 (Phase 2)**
-This represents the primary proof-of-concept for the entire platform architecture:
+## 🏁 Platform Maturity & Status Overview
 
 ```mermaid
 flowchart LR
-    SiteSpec["SiteSpec"] --> AstroGen["Astro Generator"] --> WorkingSite["Working Website"]
-```
-
-*Once validated, subsequent adapters (WordPress, ACF, WPGraphQL, and the AI Planning Layer) will be built upon this shared foundation.*
-
----
-
-## 🏁 Phase Overview & Status
-
-```mermaid
-flowchart LR
-    F["Foundation (Complete)"] --> P1["Phase 1: Validation"]
-    P1 --> P2["Phase 2: Astro MVP (Focus)"]
-    P2 --> P3["Phase 3: WP Headless"]
-    P3 --> P4["Phase 4: E2E Generation"]
-    P4 --> P5["Phase 5: AI Planning"]
-    P5 --> P6["Phase 6: UX & Review"]
-    P6 --> P7["Phase 7: Expansion"]
+    P0["Phase 0: Foundation (✅)"] --> P1["Phase 1: Validation Engine (✅)"]
+    P1 --> P2["Phase 2: Astro Generator MVP (✅)"]
+    P2 --> P3["Phase 3: Cross-Industry Factory Validation (✅)"]
+    P3 --> P4["Phase 4: Component & Application Richness (Active Focus)"]
+    P4 --> P5["Phase 5: Content Hydration & Headless CMS"]
+    P5 --> P6["Phase 6: Interactive Web Applications"]
+    P6 --> P7["Phase 7: One-Click Cloud Deployment"]
 ```
 
 ---
 
 ## Phase 0: Foundation
-Status: **Complete (✅)**
-
-- [x] Project Constitution & Governance
-- [x] SiteSpec Specification Format v1
-- [x] Initial Application Setup & Tooling
-- [x] Example Site Rendering Prototype
+**Status**: **Complete (✅)**
+- Project Constitution & Governance Rules
+- SiteSpec Canonical Format v1 Schema definitions
+- Core Monorepo infrastructure (TypeScript, Vitest, PNPM workspaces)
 
 ---
 
-## Phase 1: Core Platform (Validation Engine)
-**Goal:** Ensure all incoming specifications are strictly valid before invoking generators.
-
-```
-SiteSpec  ───▶  Validator  ───▶  [ Valid / Invalid + Diagnostics ]
-```
-
-### Key Deliverables
-1. **SiteSpec Schema:** Formalized schema definitions (JSON Schema / Zod).
-2. **Validation Rules:** Structural, semantic, and relational validation checks.
-3. **Version Management:** Semantic schema versioning and forward/backward compatibility paths.
-4. **Error Reporting:** Clear, actionable diagnostic errors and warning messages.
+## Phase 1: Core Platform Validation Engine
+**Status**: **Complete (✅)**
+- Strict Zod & JSON Schema validation engines
+- Semantic, syntactic, and closed-loop relational checks (`VAL-SYN`, `VAL-SEM`, `VAL-REL`)
+- Diagnostics error reporting with line/path pinpointing
 
 ---
 
-## Phase 2: Astro Generation MVP
-**Goal:** Prove the core architecture by compiling a valid SiteSpec into a functional Astro website.
-
-### 1. Astro Generator v1
-- **Page Generation:** Automated file-based page routing from specification.
-- **Routing & Navigation:** Declarative header, footer, and internal linking structures.
-- **Layout Management:** Master and section layout compilation.
-- **Component Placement:** Dynamic slotting and layout hierarchy based on spec blocks.
-
-### 2. Component Registry
-> *Guiding Principle: "AI selects components. AI does not invent components."*
-- Curated library of production-ready components:
-  - Hero
-  - Feature Grid
-  - Services
-  - Team
-  - Testimonials
-  - FAQ
-  - CTA (Call to Action)
-  - Contact Form
-
-### 3. Design Token System
-- Decouple aesthetic design from implementation.
-- **Token Primitives:** Colors, Typography, Spacing, Border Radius, Elevation/Shadows, Theme Variants.
-- **Output:** SiteSpec tokens compiled directly into Astro CSS/Tailwind themes.
+## Phase 2: Astro Generation Engine
+**Status**: **Complete (✅)**
+- File-based routing compiler (`pipeline/03-resolve-routes.ts`)
+- Layout management (`LandingLayout`, `ContentLayout`, `DefaultLayout`)
+- Design token CSS variable resolution (`tokens.css`, `reset.css`, `global.css`)
+- Initial component registry primitives (`Hero`, `Stats`, `CTA`, `FAQ`, `FeatureGrid`, `SplitContent`, `RichText`, `ContactForm`)
 
 ---
 
-## Phase 3: WordPress Headless CMS Integration
-**Goal:** Generate backend content architecture directly from SiteSpec entity definitions.
+## Phase 3: Specification Factory Validation Program
+**Status**: **Complete (✅)**
+- Tested end-to-end against a matrix of **10 complete cross-industry projects**:
+  - *Professional Services*: Accounting, Legal, Management Consulting
+  - *Local Business*: Veterinary Hospital, Construction Contractor, Medical Practice
+  - *Digital Products*: B2B SaaS, Performance Marketing Agency, Engineering Academy
+  - *Complex Enterprise*: Multi-Location Global Logistics (13 nested routes)
+- **Results**: 10/10 sites compiled cleanly with zero build errors (72 static pages in 11.53s).
+- Built automated WCAG AA color contrast calculation engine.
+- Verified AI Refinement Mutation engine with structural diffing.
+- Published formal Cycle 1 findings report (`reports/cycle-1-factory-validation-report.md`).
+
+---
+
+## 🎯 Phase 4: Component & Application Richness (Current Priority)
+**Goal:** Transition from basic structural wireframes into visually stunning, conversion-optimized, production-ready website layouts.
+
+### 1. Expanded Component Registry (Visual Fidelity)
+- [x] **PricingTable**: Multi-tier pricing cards with featured badges, billing toggles, and feature checkmarks.
+- [x] **TeamGrid**: Leadership and expert bio grid with credentials, avatars, and role tags.
+- [ ] **Interactive Testimonial & Review Carousel**: Multi-item customer proof cards with star ratings and company avatars.
+- [ ] **Process & Timeline / Stepper**: Visual step-by-step workflow (`01 Discovery → 02 Design → 03 Delivery`).
+- [ ] **ComparisonMatrix**: Deep feature-by-feature comparison table for SaaS and services.
+- [ ] **MediaGallery / Lightbox**: High-res before/after grids and project showcases for contractors/agencies.
+- [ ] **StatsCounter & LogoTicker**: Animated metric counters and scrolling client trust ticker.
+
+### 2. Semantic Intent Normalizer
+- Automatic aliasing from freeform domain section names to the best-matching registry component:
+  - `emergency-banner` ➔ `cta-banner[variant=alert]`
+  - `settlement-list` / `case-results` ➔ `stats-band`
+  - `equipment-fleet` / `surgical-suite-tour` ➔ `media-gallery`
+  - `curriculum-catalog` ➔ `feature-grid`
+
+### 3. Title & SEO Polish
+- [x] Automatic title tag deduplication (preventing `Page | Brand | Brand`).
+- [ ] OpenGraph image and social preview metadata generation.
+- [ ] Automatic XML sitemap and `robots.txt` emission.
+
+---
+
+## Phase 5: Content Hydration & Headless CMS Adapters
+**Goal:** Transform static templates into database-backed, editable production sites.
 
 ```mermaid
 flowchart LR
-    Spec["SiteSpec Entities"] --> ACF["ACF Adapter"]
-    Spec --> WP["WP Post Types/Taxonomies"]
-    WP --> GQL["WPGraphQL Adapter"]
-    ACF --> GQL
-    GQL --> Astro["Astro Frontend"]
+    Spec["SiteSpec Entities"] --> Seed["Mock Data Generator"]
+    Spec --> WP["WordPress / ACF Adapter"]
+    Spec --> Sanity["Sanity / Payload CMS"]
+    Seed --> Astro["Astro Static Hydration"]
+    WP --> Astro
+    Sanity --> Astro
 ```
 
-### Key Deliverables
-1. **WordPress Adapter:** Automatic generation of Custom Post Types (CPTs), custom taxonomies, navigation menus, and global site settings.
-2. **ACF Adapter:** Generation of Advanced Custom Fields (ACF) field groups mapped from entity schemas.
-3. **WPGraphQL Adapter:** Schema mapping to expose content cleanly via GraphQL to Astro.
+### 1. Automated Mock Data Hydration (Zero-Empty-States)
+- Generate realistic, sector-specific seed entries when specs are compiled:
+  - Accounting: real sample advisory services, CPA bios, and case studies.
+  - Veterinary: care plans, pet intake categories, and doctor bios.
+  - SaaS: real integration tool lists, pricing tiers, and API docs.
+- Ensure collection detail routes (`/services/[slug]`, `/case-studies/[slug]`) compile with rich mock content out-of-the-box.
+
+### 2. Headless CMS Integration
+- **WordPress + ACF + WPGraphQL Adapter**: Generate Custom Post Types (CPTs) and ACF field groups directly from SiteSpec content models.
+- **Modern Headless Adapters**: Payload CMS & Sanity schema synchronizers.
 
 ---
 
-## Phase 4: End-to-End Generation & CI/CD
-**Goal:** Fully automated, one-step build and deployment pipeline.
-
-```
-SiteSpec  ───▶  WordPress Config  ───▶  Astro Build  ───▶  Static Artifacts  ───▶  Deploy
-```
-
-### Key Deliverables
-1. **Build Pipeline:** Unified CLI/runtime orchestration that coordinates CMS generation, content sync, and Astro compilation.
-2. **Deployment Adapter:**
-   - **Initial Target:** Cloudflare Pages
-   - **Planned Targets:** Vercel, Netlify, Azure Static Web Apps
-
----
-
-## Phase 5: AI Planning Layer
-**Goal:** Transform high-level business requirements into fully fleshed-out specifications.
+## Phase 6: Interactive Web Applications (Beyond Static Sites)
+**Goal:** Extend SiteSpec from marketing websites into full-featured interactive web applications.
 
 ```mermaid
 flowchart TD
-    Prompt["Business Prompt ('Describe your business')"] --> BDE["Business Discovery Engine"]
-    BDE --> IA["Information Architecture Engine"]
-    IA --> CMD["Content Model Designer"]
-    CMD --> DSG["Design System Generator"]
-    DSG --> CompleteSpec["Complete SiteSpec"]
+    AppSpec["Application Spec"] --> Auth["Auth & Session Gate"]
+    AppSpec --> Forms["Dynamic Multi-Step Forms"]
+    AppSpec --> Dash["Client Portal / Dashboard Layout"]
+    AppSpec --> API["Serverless API Routes"]
 ```
 
-### Components
-1. **Business Discovery Engine:** Infers business profile, audience personas, offered services, and primary conversion goals.
-2. **Information Architecture (IA) Engine:** Determines sitemap, page hierarchy, user navigation flows, and structural layout.
-3. **Content Model Designer:** Synthesizes entities, field schemas, taxonomies, and entity relationships.
-4. **Design System Generator:** Formulates color palettes, typographic scales, spacing tokens, and stylistic themes.
-5. **AI SiteSpec Generator:** Orchestrates sub-engines into a single unified specification artifact.
+### 1. Dynamic Forms & Lead Intake Engine
+- Multi-step wizards (e.g. contractor project cost estimators, patient intake, SaaS onboarding).
+- Client-side validation with real-time error states.
+- Webhook submission targets (Zapier, Make, Slack, Email).
+
+### 2. Client Portal & Dashboard Blueprints
+- Standardized templates for authenticated user areas:
+  - Customer Account / Patient Portal view.
+  - Application Telemetry & Status Dashboards.
+  - Document & Resource Download Libraries.
+
+### 3. Search & Interactive Filtering
+- Client-side instant search across services, team members, and resource libraries (using Pagefind or Stork).
+- Dynamic faceted filters for project galleries and blog insights.
 
 ---
 
-## Phase 6: User Experience & Governance Layer
-**Goal:** Provide human-in-the-loop review, transparency, and version diffing before generation.
+## Phase 7: Automated Deployment & Cloud Infrastructure
+**Goal:** One-click deployment from validated SiteSpec directly to production CDN edges.
 
-### Key Deliverables
-1. **Blueprint Review Workflow:**
-   ```
-   Prompt  ───▶  Blueprint  ───▶  Human Review  ───▶  Approval  ───▶  Generate
-   ```
-2. **Site Visualizer (Blueprint Visualizer v1 - Completed):** Interactive UI visualizing pages, content models, component composition, and entity graphs.
-3. **Specification Diffing (Blueprint Diff Viewer v1 - Completed):** Visual semantic diffing between spec revisions (tracking `+ Careers Page`, `+ Job Posting Entity`), downstream blast radius impact, and version timeline auditability.
+```
+SiteSpec  ───▶  Compile & Validate  ───▶  Astro Build  ───▶  Deploy to Cloudflare/Vercel
+```
+
+### 1. Target Edge Providers
+- **Cloudflare Pages Adapter**: Direct git push or API deployment to Cloudflare edge.
+- **Vercel & Netlify Adapters**: Automated build configuration and environment secret wiring.
+
+### 2. Automated Lighthouse & Core Web Vitals CI
+- Build-time Lighthouse performance, accessibility, and SEO scoring.
+- Enforce strict budgets: 95+ Performance, 100 Accessibility, 100 SEO.
 
 ---
 
-## Phase 7: Platform Expansion
-**Goal:** Expand generator targets, headless CMS integrations, and hosting providers.
+## 📈 Success Metrics for the Platform
 
-- **Generators:** Next.js Generator (`SiteSpec ──▶ Next.js`)
-- **CMS Adapters:** Directus, Sanity, Contentful, Strapi
-- **Deployment Providers:** AWS, Vercel, Netlify, Azure
-
+1. **Compilation Speed**: Full multi-page application compiled in $< 2$ seconds.
+2. **Accessibility**: 100% WCAG-AA compliance out of the box (automated color contrast).
+3. **Spec Purity**: 0 lines of manual frontend code needed to publish an industry-standard website.
+4. **Non-Destructive Evolution**: Changes requested via natural language AI refinement preserve 100% of existing IA and routing structures without drift.
