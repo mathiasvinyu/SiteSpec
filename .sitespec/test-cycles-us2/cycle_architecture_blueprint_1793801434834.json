@@ -1,5 +1,5 @@
 {
-  "id": "cycle_architecture_blueprint_1793700628917",
+  "id": "cycle_architecture_blueprint_1793801434834",
   "targetType": "Architecture Blueprint",
   "targetId": "arch-1",
   "targetVersion": "1.0.0",
@@ -10,29 +10,29 @@
   "authorName": "Alex Author",
   "assignments": [
     {
-      "id": "assign_1793700628917_author",
+      "id": "assign_1793801434834_author",
       "actorId": "author-1",
       "actorName": "Alex Author",
       "role": "Author",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-1",
-      "assignedAt": "2026-11-03T10:10:28.917Z",
+      "assignedAt": "2026-11-04T14:10:34.834Z",
       "assignedBy": "author-1"
     },
     {
-      "id": "assign_1793700628917_approver-1",
+      "id": "assign_1793801434834_approver-1",
       "actorId": "approver-1",
       "actorName": "Pat Approver",
       "role": "Approver",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-1",
-      "assignedAt": "2026-11-03T10:10:28.917Z",
+      "assignedAt": "2026-11-04T14:10:34.834Z",
       "assignedBy": "author-1"
     }
   ],
   "gates": [
     {
-      "id": "gate_1793700628917",
+      "id": "gate_1793801434834",
       "gateType": "Architecture",
       "name": "Architecture Blueprint Gate",
       "status": "In Review",
@@ -45,6 +45,6 @@
       "blockingChangeRequestCount": 0
     }
   ],
-  "createdAt": "2026-11-03T10:10:28.917Z",
-  "updatedAt": "2026-11-03T10:10:28.918Z"
+  "createdAt": "2026-11-04T14:10:34.834Z",
+  "updatedAt": "2026-11-04T14:10:34.835Z"
 }

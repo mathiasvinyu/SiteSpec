@@ -1,0 +1,15 @@
+{
+  "name": "@sitespec/marketplace-registry",
+  "version": "1.0.0",
+  "description": "Multi-tenant asset catalog storage, indexing, and lookup",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

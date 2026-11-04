@@ -53,7 +53,17 @@ export default defineConfig({
       "@sitespec/accelerator-engine": path.resolve(__dirname, "packages/accelerator-engine/src/index.ts"),
       "@sitespec/accelerator-recommendation": path.resolve(__dirname, "packages/accelerator-recommendation/src/index.ts"),
       "@sitespec/accelerator-authoring": path.resolve(__dirname, "packages/accelerator-authoring/src/index.ts"),
-      "@sitespec/accelerator-governance": path.resolve(__dirname, "packages/accelerator-governance/src/index.ts")
+      "@sitespec/accelerator-governance": path.resolve(__dirname, "packages/accelerator-governance/src/index.ts"),
+      "@sitespec/marketplace-core": path.resolve(__dirname, "packages/marketplace-core/src/index.ts"),
+      "@sitespec/marketplace-registry": path.resolve(__dirname, "packages/marketplace-registry/src/index.ts"),
+      "@sitespec/marketplace-discovery": path.resolve(__dirname, "packages/marketplace-discovery/src/index.ts"),
+      "@sitespec/marketplace-publishing": path.resolve(__dirname, "packages/marketplace-publishing/src/index.ts"),
+      "@sitespec/marketplace-validation": path.resolve(__dirname, "packages/marketplace-validation/src/index.ts"),
+      "@sitespec/marketplace-governance": path.resolve(__dirname, "packages/marketplace-governance/src/index.ts"),
+      "@sitespec/accelerator-distribution": path.resolve(__dirname, "packages/accelerator-distribution/src/index.ts"),
+      "@sitespec/asset-lineage": path.resolve(__dirname, "packages/asset-lineage/src/index.ts"),
+      "@sitespec/organization-libraries": path.resolve(__dirname, "packages/organization-libraries/src/index.ts"),
+      "@sitespec/marketplace-recommendation": path.resolve(__dirname, "packages/marketplace-recommendation/src/index.ts")
     }
   },
   test: {
