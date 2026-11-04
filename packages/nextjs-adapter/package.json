@@ -1,0 +1,19 @@
+{
+  "name": "@sitespec/nextjs-adapter",
+  "version": "1.0.0",
+  "description": "Next.js App Router and React Server Components frontend adapter for SiteSpec",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/core": "*",
+    "@sitespec/adapter-framework": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

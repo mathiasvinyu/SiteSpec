@@ -1,0 +1,18 @@
+{
+  "name": "@sitespec/adapter-registry",
+  "version": "1.0.0",
+  "description": "Dynamic discovery, registration, and capability querying for SiteSpec adapters",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/adapter-framework": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

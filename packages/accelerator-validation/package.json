@@ -1,0 +1,16 @@
+{
+  "name": "@sitespec/accelerator-validation",
+  "version": "1.0.0",
+  "description": "Zod schemas and diagnostic validator for SiteSpec Accelerators",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/accelerator-framework": "*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/adapter-validation",
+  "version": "1.0.0",
+  "description": "Contract validator and pre-flight compatibility engine for SiteSpec adapters",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/core": "*",
+    "@sitespec/adapter-framework": "*",
+    "@sitespec/adapter-registry": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+
