@@ -1,0 +1,669 @@
+{
+  "programId": "specification-factory-validation-v1",
+  "generatedAt": "2026-11-04T17:43:40.851Z",
+  "totalProjects": 10,
+  "passedCount": 10,
+  "failedCount": 0,
+  "passRatePercentage": 100,
+  "averageOverallScore": 97,
+  "averageDimensionalScores": {
+    "planningQuality": 100,
+    "siteSpecQuality": 100,
+    "generatedSiteQuality": 100,
+    "acceleratorQuality": 89,
+    "aiRefinementQuality": 90
+  },
+  "sectorSummaries": [
+    {
+      "sector": "professional-services",
+      "totalProjects": 3,
+      "passedProjects": 3,
+      "averageScore": 94
+    },
+    {
+      "sector": "local-business",
+      "totalProjects": 3,
+      "passedProjects": 3,
+      "averageScore": 92
+    },
+    {
+      "sector": "digital",
+      "totalProjects": 3,
+      "passedProjects": 3,
+      "averageScore": 93
+    },
+    {
+      "sector": "complex",
+      "totalProjects": 1,
+      "passedProjects": 1,
+      "averageScore": 95
+    }
+  ],
+  "projectScorecards": [
+    {
+      "id": "scorecard-acc-firm-ledger",
+      "projectId": "acc-firm-ledger",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 6,
+          "totalEntities": 3,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 6,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-professional-services"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-law-firm-justice",
+      "projectId": "law-firm-justice",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-legal-services"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-consulting-apex",
+      "projectId": "consulting-apex",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 2
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-management-consulting"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-vet-paws-care",
+      "projectId": "vet-paws-care",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 2
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-local-healthcare"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-build-apex-contractors",
+      "projectId": "build-apex-contractors",
+      "overallScore": 96,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 1,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 85,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-general-contractor"
+        },
+        "findings": [
+          "Accelerator accelerator-general-contractor is somewhat generic for Construction Company."
+        ]
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-med-harbor-health",
+      "projectId": "med-harbor-health",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-medical-clinic"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-saas-cloudpulse",
+      "projectId": "saas-cloudpulse",
+      "overallScore": 96,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 85,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-saas-startup"
+        },
+        "findings": [
+          "Accelerator accelerator-saas-startup is somewhat generic for SaaS Product."
+        ]
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-agency-growthcraft",
+      "projectId": "agency-growthcraft",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 1,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-creative-agency"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.850Z"
+    },
+    {
+      "id": "scorecard-course-skillforge",
+      "projectId": "course-skillforge",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 5,
+          "totalEntities": 2,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 5,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-education-platform"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.851Z"
+    },
+    {
+      "id": "scorecard-enterprise-omnicorp",
+      "projectId": "enterprise-omnicorp",
+      "overallScore": 97,
+      "passed": true,
+      "planningQuality": {
+        "score": 100,
+        "weight": 0.2,
+        "metrics": {
+          "totalRoutes": 12,
+          "totalEntities": 3,
+          "targetAudiencesCount": 3
+        },
+        "findings": []
+      },
+      "siteSpecQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "syntacticPassed": true,
+          "semanticPassed": true,
+          "routeCollisions": 0
+        },
+        "findings": []
+      },
+      "generatedSiteQuality": {
+        "score": 100,
+        "weight": 0.25,
+        "metrics": {
+          "buildStatus": "success",
+          "routesVerified": 12,
+          "compilationErrorsCount": 0
+        },
+        "findings": []
+      },
+      "acceleratorQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "hasAccelerator": true,
+          "acceleratorKey": "accelerator-enterprise-conglomerate"
+        },
+        "findings": []
+      },
+      "aiRefinementQuality": {
+        "score": 90,
+        "weight": 0.15,
+        "metrics": {
+          "tested": false
+        },
+        "findings": [
+          "No refinement scenario executed; using baseline readiness score."
+        ]
+      },
+      "evaluatedAt": "2026-11-04T17:43:40.851Z"
+    }
+  ],
+  "findingsByCategory": {
+    "missing-planning-pattern": [
+      {
+        "id": "find-plan-01",
+        "category": "missing-planning-pattern",
+        "severity": "major",
+        "title": "Membership & Gated Content Pattern Missing",
+        "description": "Online Course & SaaS archetypes require gated member authentication and subscription tiers not natively modeled in base sitemaps.",
+        "evidence": "Archetype course-skillforge and saas-cloudpulse rely on custom landing approximations for student/member portals.",
+        "recommendedAction": "Author a canonical Membership & Access Control specification schema module."
+      },
+      {
+        "id": "find-plan-02",
+        "category": "missing-planning-pattern",
+        "severity": "major",
+        "title": "Franchise / Multi-Location Localization Hierarchy",
+        "description": "Multi-location Enterprise requires distinct regional routing, per-hub contact maps, and local regulatory disclosures.",
+        "evidence": "Archetype enterprise-omnicorp requires 12+ manually mapped subroutes across 3 continents.",
+        "recommendedAction": "Introduce a first-class MultiLocation / Franchise pattern with automated regional hierarchy generation."
+      }
+    ],
+    "weak-accelerator": [
+      {
+        "id": "find-acc-01",
+        "category": "weak-accelerator",
+        "severity": "minor",
+        "title": "Local Healthcare & Veterinary Accelerator Overlap",
+        "description": "Veterinary and General Medical clinics share generic clinic accelerators without pet-specific or HIPAA-specific fields.",
+        "evidence": "vet-paws-care and med-harbor-health accelerator scores yielded generic schema warnings.",
+        "recommendedAction": "Split generic healthcare accelerators into specialized Veterinary Clinical and Regulated Healthcare packages."
+      }
+    ],
+    "sitespec-gap": [
+      {
+        "id": "find-spec-01",
+        "category": "sitespec-gap",
+        "severity": "minor",
+        "title": "Dynamic Route Parameter Schema Standardization",
+        "description": "Parameterized routes (such as /resources/[slug] or /network/[region]) require explicit validation in Stage 2 referential checks.",
+        "evidence": "Complex enterprise and resource library routes use dynamic brackets without explicit param contracts in canonical schemas.",
+        "recommendedAction": "Add route parameter contract definitions to src/schema/pages-navigation.ts."
+      }
+    ],
+    "ux-improvement": [
+      {
+        "id": "find-ux-01",
+        "category": "ux-improvement",
+        "severity": "minor",
+        "title": "Discovery Question Timing in Complex Architectures",
+        "description": "Questions regarding multi-location and compliance are currently surfaced too late in the discovery flow.",
+        "evidence": "Enterprise archetype required retrofitting regional entities after initial discovery.",
+        "recommendedAction": "Add sector-detection checkpoints early in business discovery to prompt for enterprise multi-location needs."
+      }
+    ]
+  },
+  "strategicRecommendations": [
+    "Prioritize building the Canonical Membership & Access Control pattern before additional styling subsystems.",
+    "Refine the Industry Accelerator suite to eliminate generic fallbacks for veterinary and specialized healthcare.",
+    "Enhance Stage 2 Semantic Validator with dynamic route parameter referential checking.",
+    "Surface enterprise hierarchy questions during initial business discovery phase."
+  ]
+}

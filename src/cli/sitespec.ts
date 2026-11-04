@@ -54,6 +54,9 @@ function printUsage(): void {
   sitespec timeline list|inspect|why <arg>
   sitespec analyst ask "<question>"
   sitespec analyst changes|objectives|blocked|unused|risks
+  sitespec validate:project --id <id> [--refine <mutation>]
+  sitespec validate:matrix
+  sitespec validate:dashboard [--out <file.json>]
 `);
 }
 
@@ -478,6 +481,64 @@ function main(): void {
       })
       .catch((err: any) => {
         console.error("Analyst error:", err.message);
+        process.exit(1);
+      });
+    return;
+  }
+
+  if (command === "validate:project" || command === "validate:matrix" || command === "validate:dashboard") {
+    // Dynamically import factory validation engine from workspace package
+    import("@sitespec/factory-validation-engine")
+      .then(({ ArchetypeRegistry, LifecycleRunner, SmokeRunner, ScorecardAggregator, RefinementRunner, DashboardAggregator, DashboardReporter }: any) => {
+        if (command === "validate:project") {
+          const idIdx = args.indexOf("--id");
+          const id = idIdx !== -1 ? args[idIdx + 1] : undefined;
+          if (!id) {
+            console.error("Error: Missing --id argument.");
+            process.exit(1);
+          }
+          const archetype = ArchetypeRegistry.getArchetype(id);
+          if (!archetype) {
+            console.error(`Error: Unknown archetype "${id}".`);
+            process.exit(1);
+          }
+          LifecycleRunner.runCompleteLifecycle(archetype);
+          const smoke = SmokeRunner.verifyBuildAndSmoke(archetype);
+          const refineIdx = args.indexOf("--refine");
+          let refinementResult;
+          if (refineIdx !== -1) {
+            refinementResult = RefinementRunner.runScenario(archetype, args[refineIdx + 1] as any);
+          }
+          const scorecard = ScorecardAggregator.calculate(archetype, smoke, refinementResult);
+          console.log(`\nProject Validation Scorecard: ${archetype.name} [${archetype.id}]`);
+          console.log(`Overall Score: ${scorecard.overallScore}/100 (${scorecard.passed ? "PASS" : "FAIL"})`);
+          console.log(`  - Planning:    ${scorecard.planningQuality.score}/100`);
+          console.log(`  - SiteSpec:    ${scorecard.siteSpecQuality.score}/100`);
+          console.log(`  - Generated:   ${scorecard.generatedSiteQuality.score}/100`);
+          console.log(`  - Accelerator: ${scorecard.acceleratorQuality.score}/100`);
+          console.log(`  - Refinement:  ${scorecard.aiRefinementQuality.score}/100`);
+          process.exit(0);
+        }
+
+        if (command === "validate:matrix" || command === "validate:dashboard") {
+          const archetypes = ArchetypeRegistry.getAllArchetypes();
+          const scorecards = archetypes.map((a: any) => {
+            LifecycleRunner.runCompleteLifecycle(a);
+            const smoke = SmokeRunner.verifyBuildAndSmoke(a);
+            return ScorecardAggregator.calculate(a, smoke);
+          });
+          const summary = DashboardAggregator.aggregate(scorecards);
+          console.log(DashboardReporter.formatCliReport(summary));
+          const outIdx = args.indexOf("--out");
+          if (outIdx !== -1 && args[outIdx + 1]) {
+            DashboardReporter.exportSummaryJson(summary, args[outIdx + 1]);
+            console.log(`\nExported dashboard summary to ${args[outIdx + 1]}`);
+          }
+          process.exit(0);
+        }
+      })
+      .catch((err) => {
+        console.error("Validation error:", err.message);
         process.exit(1);
       });
     return;
