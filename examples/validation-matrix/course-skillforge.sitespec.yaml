@@ -1,0 +1,807 @@
+$schema: https://schemas.sitespec.org/v1/sitespec.schema.json
+specVersion: 1.0.0
+metadata:
+  id: sitespec-course-skillforge
+  version: 1.0.0
+  status: approved
+  createdAt: 2026-10-28T09:00:00Z
+  updatedAt: 2026-10-28T10:30:00Z
+  contentHash: sha256:4236f42b5fb3faa2fa0c8afde68bdf604cfb01a11be5bbae3c8908d2d3590f43
+  authors:
+    - name: Platform Architecture Team
+      role: Specification Architect
+  approval:
+    approvedBy: Elena Rostova, Managing Partner
+    approvedAt: 2026-10-28T10:30:00Z
+  description: Canonical production website specification for SkillForge Academy
+    of Systems Engineering.
+site:
+  id: course-skillforge-web
+  name: SkillForge Academy of Systems Engineering
+  tagline: Cohort-based masterclasses and self-paced certification in distributed
+    systems and cloud architecture
+  primaryDomain: https://www.course-skillforge.example.com
+  locales:
+    default: en-GB
+    supported:
+      - en-GB
+  audiences:
+    - id: industrial-executives
+      name: VP of Operations & Chief Sustainability Officers
+      needs:
+        - Quantifiable decarbonization roadmaps with positive ROI
+        - Regulatory compliance across UK and EU industrial mandates
+    - id: facility-directors
+      name: Manufacturing Plant & Grid Infrastructure Directors
+      needs:
+        - Turnkey microgrid and thermal recovery engineering
+  goals:
+    - id: primary-conversion
+      name: Schedule Discovery with SkillForge Academy of Systems Engineering
+      priority: primary
+      targetPageId: page-contact
+  seo:
+    titleTemplate: "{page.title} | Veridian Peak Advisory"
+    defaultDescription: Veridian Peak Advisory partners with industrial
+      manufacturers to engineer profitable decarbonization, thermal recovery,
+      and microgrid systems.
+    defaultOpenGraphImageAssetId: asset-og-default
+    robotsDefault:
+      index: true
+      follow: true
+    structuredDataTypes:
+      - Organization
+      - ProfessionalService
+  compliance:
+    privacyPolicyPageId: page-privacy
+    cookieConsentRequired: true
+    accessibilityTarget: WCAG-2.1-AA
+business:
+  legalName: SkillForge Academy of Systems Engineering
+  brandName: SkillForge
+  industry: Online Course Business
+  foundedYear: 2016
+  summary: Cohort-based masterclasses and self-paced certification in distributed
+    systems and cloud architecture
+  valueProposition: Taught by Principal Engineers at Big Tech. Direct mentor code
+    reviews & capstone projects
+  brandVoice:
+    tone:
+      - authoritative
+      - evidence-driven
+      - pragmatic
+    styleGuidelines:
+      - Lead with quantified engineering metrics (MWh saved, tonnage reduced,
+        payback period).
+      - Avoid vague greenwashing buzzwords; use precise technical terminology.
+  contacts:
+    primaryEmail: enquiries@course-skillforge.example.com
+    primaryPhone: +1 (555) 234-5678
+    pressEmail: press@course-skillforge.example.com
+  socialProfiles:
+    - platform: linkedin
+      url: https://www.linkedin.com/company/veridian-peak-example
+  trustSignals:
+    - id: trust-iso-14001
+      label: ISO 14001 & ISO 50001 Lead Auditors
+      category: certification
+    - id: trust-chartered-engineers
+      label: Chartered Energy Institute Practice
+      category: accreditation
+    - id: trust-abated-carbon
+      label: 1.4M+ Tonnes CO2e Abated Across 85 Industrial Sites
+      category: metric
+assets:
+  - id: asset-logo-primary
+    kind: vector
+    logicalPath: brand/veridian-logo-primary.svg
+    altText: Veridian Peak Advisory crest and wordmark
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-logo-inverse
+    kind: vector
+    logicalPath: brand/veridian-logo-inverse.svg
+    altText: Veridian Peak Advisory white wordmark
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-hero-turbine
+    kind: image
+    logicalPath: media/industrial-thermal-grid.jpg
+    altText: High-efficiency industrial heat recovery exchangers inside a modern
+      manufacturing facility
+    dimensions:
+      width: 1920
+      height: 1080
+  - id: asset-og-default
+    kind: image
+    logicalPath: media/veridian-og-card.jpg
+    altText: Veridian Peak Advisory — Engineering Net-Zero Industrial Resilience
+    dimensions:
+      width: 1200
+      height: 630
+designSystem:
+  brand:
+    personality:
+      - authoritative
+      - precision-engineered
+      - sustainable
+    visualDensity: spacious
+    surfaceStyle: bordered
+    cornerStyle: rounded
+    logos:
+      primaryAssetId: asset-logo-primary
+      inverseAssetId: asset-logo-inverse
+  colors:
+    contrastTarget: WCAG-AA
+    palette:
+      forest:
+        "100": "#E3F5EE"
+        "600": "#248267"
+        "700": "#1B6650"
+        "800": "#144D3C"
+        "900": "#0D3328"
+        "950": "#071F18"
+      amber:
+        "100": "#FDF3E1"
+        "500": "#E5921F"
+        "600": "#C97A10"
+      slate:
+        "50": "#F8FAFC"
+        "100": "#EEF3F6"
+        "200": "#D5DEE4"
+        "400": "#7B8C98"
+        "600": "#4A5A65"
+        "800": "#233038"
+        "950": "#0B1114"
+      white: "#FFFFFF"
+    semantic:
+      light:
+        backgroundPrimary: "#F8FAFC"
+        backgroundSecondary: "#EEF3F6"
+        backgroundMuted: "#E3F5EE"
+        backgroundInverse: "#071F18"
+        surfaceCard: "#FFFFFF"
+        surfaceOverlay: "#0B1114"
+        textPrimary: "#0B1114"
+        textSecondary: "#233038"
+        textMuted: "#4A5A65"
+        textInverse: "#F8FAFC"
+        textOnBrand: "#FFFFFF"
+        actionPrimary: "#7C3AED"
+        actionPrimaryHover: "#144D3C"
+        actionSecondary: "#F59E0B"
+        linkDefault: "#0D3328"
+        focusRing: "#248267"
+        borderSubtle: "#D5DEE4"
+        borderStrong: "#7B8C98"
+        statusSuccess: "#1B6650"
+        statusWarning: "#C97A10"
+        statusError: "#B42318"
+        statusInfo: "#1D4ED8"
+  typography:
+    fontFamilies:
+      heading:
+        name: Plus Jakarta Sans
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 600
+          - 700
+      body:
+        name: Inter
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 400
+          - 500
+          - 600
+      mono:
+        name: JetBrains Mono
+        fallbackStack: monospace
+        source: webFont
+        weights:
+          - 500
+    scale:
+      display:
+        fontSize: 3.5rem
+        lineHeight: "1.1"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h1:
+        fontSize: 2.75rem
+        lineHeight: "1.15"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h2:
+        fontSize: 2.125rem
+        lineHeight: "1.2"
+        letterSpacing: -0.015em
+        fontWeight: 700
+      h3:
+        fontSize: 1.5rem
+        lineHeight: "1.3"
+        letterSpacing: -0.01em
+        fontWeight: 600
+      h4:
+        fontSize: 1.25rem
+        lineHeight: "1.4"
+        letterSpacing: 0em
+        fontWeight: 600
+      lead:
+        fontSize: 1.25rem
+        lineHeight: "1.6"
+        letterSpacing: 0em
+        fontWeight: 400
+      body:
+        fontSize: 1.0rem
+        lineHeight: "1.65"
+        letterSpacing: 0em
+        fontWeight: 400
+      bodySmall:
+        fontSize: 0.875rem
+        lineHeight: "1.5"
+        letterSpacing: 0em
+        fontWeight: 400
+      caption:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.02em
+        fontWeight: 500
+      overline:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.08em
+        fontWeight: 600
+      button:
+        fontSize: 0.9375rem
+        lineHeight: "1.2"
+        letterSpacing: 0.01em
+        fontWeight: 600
+  spacing:
+    baseUnit: 0.25rem
+    tokens:
+      none: 0rem
+      xs: 0.5rem
+      sm: 0.75rem
+      md: 1.25rem
+      lg: 2.0rem
+      xl: 3.0rem
+      2xl: 4.5rem
+      sectionY: 5.5rem
+      sectionYLarge: 7.5rem
+  layout:
+    maxContainerWidth: 1280px
+    columns: 12
+    gutter: 1.5rem
+    breakpoints:
+      sm: 640
+      md: 768
+      lg: 1024
+      xl: 1280
+      2xl: 1536
+  effects:
+    radii:
+      none: 0px
+      sm: 4px
+      md: 8px
+      lg: 12px
+      full: 9999px
+    elevation:
+      none:
+        offsetY: 0px
+        blur: 0px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0
+      sm:
+        offsetY: 1px
+        blur: 3px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.08
+      md:
+        offsetY: 6px
+        blur: 16px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.1
+      lg:
+        offsetY: 16px
+        blur: 32px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.12
+    motion:
+      durations:
+        fast: 150ms
+        normal: 250ms
+        slow: 400ms
+      easingProfile: standard
+      respectReducedMotion: true
+contentModel:
+  taxonomies: []
+  contentTypes:
+    - id: course-curriculum
+      name: Course Curriculum
+      pluralName: Course Curriculums
+      kind: collection
+      routeable: false
+      identifierField: courseTitle
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: courseTitle
+          direction: asc
+      fields:
+        - id: courseTitle
+          label: Course Title
+          type: shortText
+          required: true
+        - id: durationWeeks
+          label: Duration Weeks
+          type: integer
+          required: true
+        - id: syllabusModules
+          label: Syllabus Modules
+          type: shortText
+          required: true
+        - id: tuitionFee
+          label: Tuition Fee
+          type: integer
+          required: true
+    - id: alumni-review
+      name: Alumni Review
+      pluralName: Alumni Reviews
+      kind: collection
+      routeable: false
+      identifierField: studentName
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: studentName
+          direction: asc
+      fields:
+        - id: studentName
+          label: Student Name
+          type: shortText
+          required: true
+        - id: currentCompany
+          label: Current Company
+          type: shortText
+          required: true
+        - id: rating
+          label: Rating
+          type: integer
+          required: true
+  relationships: []
+  seedEntries: {}
+pageTemplates:
+  - id: tpl-standard-marketing
+    name: Standard Marketing Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: fullBleed
+      - id: main
+        disposition: contained
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+  - id: tpl-collection-detail
+    name: Collection Detail Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: contained
+      - id: main
+        disposition: twoColumnAsymmetric
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+pages:
+  - id: page-home
+    slug: home
+    path: /
+    isHome: true
+    kind: static
+    title: Home
+    templateId: tpl-standard-marketing
+    seo:
+      title: Home | SkillForge Academy of Systems Engineering
+      description: Official Home page for SkillForge Academy of Systems Engineering.
+        Cohort-based masterclasses and self-paced certification in distributed
+        systems and cloud architecture
+      canonicalStrategy: self
+    sections:
+      - id: sec-0-0-hero
+        componentType: hero-banner
+        intent: brandIntroduction
+        variant: default
+        region: hero
+        emptyState: renderStaticPropsOnly
+        props:
+          overline: SKILLFORGE ACADEMY OF SYSTEMS ENGINEERING
+          headline: Cohort-based masterclasses and self-paced certification in distributed
+            systems and cloud architecture
+          subheadline: Specialized Online Course Business solutions delivered with
+            industry rigor and proven outcomes.
+          primaryCta:
+            label: Get in Touch
+            targetPageId: page-contact
+      - id: sec-0-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: INSTRUCTOR CREDIBILITY
+          content: In-depth specifications and operational procedures for
+            instructor-credibility at SkillForge Academy of Systems Engineering.
+            Tailored to meet Software Engineers, Tech Leads, Engineering
+            Managers standards.
+      - id: sec-0-2-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: COURSE CATALOG
+          content: In-depth specifications and operational procedures for course-catalog
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+      - id: sec-0-3-stats
+        componentType: stats-band
+        intent: trustBuilding
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          items:
+            - value: 99.8%
+              label: Delivery Quality
+            - value: 500+
+              label: Engagements Completed
+            - value: 15+ Yrs
+              label: Domain Leadership
+      - id: sec-0-4-cta
+        componentType: cta-banner
+        intent: conversionAction
+        variant: default
+        region: beforeFooter
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Connect with our Online Course Business team
+          subheadline: Taught by Principal Engineers at Big Tech. Direct mentor code
+            reviews & capstone projects
+          primaryCta:
+            label: Schedule Consultation
+            targetPageId: page-contact
+  - id: page-courses
+    slug: courses
+    path: /courses
+    isHome: false
+    kind: static
+    title: Course Catalog
+    templateId: tpl-standard-marketing
+    seo:
+      title: Course Catalog | SkillForge Academy of Systems Engineering
+      description: Official Course Catalog page for SkillForge Academy of Systems
+        Engineering. Cohort-based masterclasses and self-paced certification in
+        distributed systems and cloud architecture
+      canonicalStrategy: self
+    sections:
+      - id: sec-1-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: SYLLABUS PREVIEW
+          content: In-depth specifications and operational procedures for syllabus-preview
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+      - id: sec-1-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: COHORT CALENDAR
+          content: In-depth specifications and operational procedures for cohort-calendar
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+      - id: sec-1-2-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: PRICING OPTIONS
+          content: In-depth specifications and operational procedures for pricing-options
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+  - id: page-instructors
+    slug: instructors
+    path: /instructors
+    isHome: false
+    kind: static
+    title: Faculty
+    templateId: tpl-standard-marketing
+    seo:
+      title: Faculty | SkillForge Academy of Systems Engineering
+      description: Official Faculty page for SkillForge Academy of Systems
+        Engineering. Cohort-based masterclasses and self-paced certification in
+        distributed systems and cloud architecture
+      canonicalStrategy: self
+    sections:
+      - id: sec-2-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: INSTRUCTOR BIOS
+          content: In-depth specifications and operational procedures for instructor-bios
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+      - id: sec-2-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: PUBLISHED BOOKS
+          content: In-depth specifications and operational procedures for published-books
+            at SkillForge Academy of Systems Engineering. Tailored to meet
+            Software Engineers, Tech Leads, Engineering Managers standards.
+  - id: page-reviews
+    slug: reviews
+    path: /reviews
+    isHome: false
+    kind: static
+    title: Alumni Stories
+    templateId: tpl-standard-marketing
+    seo:
+      title: Alumni Stories | SkillForge Academy of Systems Engineering
+      description: Official Alumni Stories page for SkillForge Academy of Systems
+        Engineering. Cohort-based masterclasses and self-paced certification in
+        distributed systems and cloud architecture
+      canonicalStrategy: self
+    sections:
+      - id: sec-3-0-stats
+        componentType: stats-band
+        intent: trustBuilding
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          items:
+            - value: 99.8%
+              label: Delivery Quality
+            - value: 500+
+              label: Engagements Completed
+            - value: 15+ Yrs
+              label: Domain Leadership
+      - id: sec-3-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: VERIFIED STUDENT REVIEWS
+          content: In-depth specifications and operational procedures for
+            verified-student-reviews at SkillForge Academy of Systems
+            Engineering. Tailored to meet Software Engineers, Tech Leads,
+            Engineering Managers standards.
+  - id: page-faq
+    slug: faq
+    path: /faq
+    isHome: false
+    kind: static
+    title: Tuition & Financing FAQs
+    templateId: tpl-standard-marketing
+    seo:
+      title: Tuition & Financing FAQs | SkillForge Academy of Systems Engineering
+      description: Official Tuition & Financing FAQs page for SkillForge Academy of
+        Systems Engineering. Cohort-based masterclasses and self-paced
+        certification in distributed systems and cloud architecture
+      canonicalStrategy: self
+    sections:
+      - id: sec-4-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: EMPLOYER SPONSORSHIP KIT
+          content: In-depth specifications and operational procedures for
+            employer-sponsorship-kit at SkillForge Academy of Systems
+            Engineering. Tailored to meet Software Engineers, Tech Leads,
+            Engineering Managers standards.
+      - id: sec-4-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: REFUND POLICY
+          content: In-depth specifications and operational procedures for refund-policy at
+            SkillForge Academy of Systems Engineering. Tailored to meet Software
+            Engineers, Tech Leads, Engineering Managers standards.
+  - id: page-contact
+    slug: contact
+    path: /contact
+    isHome: false
+    kind: static
+    title: Contact Us
+    templateId: tpl-standard-marketing
+    seo:
+      title: Contact Us | SkillForge Academy of Systems Engineering
+      description: Get in touch with SkillForge Academy of Systems Engineering.
+      canonicalStrategy: self
+    sections:
+      - id: sec-contact-hero
+        componentType: hero-banner
+        intent: brandIntroduction
+        variant: default
+        region: hero
+        emptyState: renderStaticPropsOnly
+        props:
+          overline: CONTACT
+          headline: Get in Touch
+          subheadline: Our specialists are available for consultation and project inquiries.
+      - id: sec-contact-body
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Consultation & Inquiries
+          content: Reach out directly at enquiries@course-skillforge.example.com or submit
+            a request.
+  - id: page-privacy
+    slug: privacy-policy
+    path: /privacy-policy
+    isHome: false
+    kind: static
+    title: Privacy Policy
+    templateId: tpl-standard-marketing
+    seo:
+      title: Privacy Policy | SkillForge Academy of Systems Engineering
+      description: Privacy policy and data governance disclosure for SkillForge
+        Academy of Systems Engineering.
+      canonicalStrategy: self
+    sections:
+      - id: sec-privacy-body
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Data Governance & Privacy Statement
+          content: SkillForge Academy of Systems Engineering respects your personal data
+            in compliance with standard global privacy regulations.
+navigation:
+  - id: nav-primary-header
+    name: Primary Header Navigation
+    placement: primaryHeader
+    items:
+      - &a1
+        id: nav-item-courses
+        label: Course Catalog
+        targetType: page
+        pageId: page-courses
+      - &a2
+        id: nav-item-instructors
+        label: Faculty
+        targetType: page
+        pageId: page-instructors
+      - &a3
+        id: nav-item-reviews
+        label: Alumni Stories
+        targetType: page
+        pageId: page-reviews
+      - id: nav-item-faq
+        label: Tuition & Financing FAQs
+        targetType: page
+        pageId: page-faq
+      - id: nav-item-contact
+        label: Contact
+        targetType: page
+        pageId: page-contact
+        emphasis: primaryButton
+  - id: nav-footer
+    name: Footer Navigation
+    placement: footerColumns
+    items:
+      - id: nav-footer-col-main
+        label: Company
+        targetType: group
+        children:
+          - *a1
+          - *a2
+          - *a3
+      - id: nav-footer-col-legal
+        label: Legal
+        targetType: group
+        children:
+          - id: nav-footer-privacy
+            label: Privacy Policy
+            targetType: page
+            pageId: page-privacy
+          - id: nav-footer-contact
+            label: Contact
+            targetType: page
+            pageId: page-contact
+forms:
+  - id: form-general-inquiry
+    name: SkillForge Academy of Systems Engineering Inquiry Form
+    intent: leadCapture
+    fields:
+      - id: fullName
+        label: Full Name
+        type: shortText
+        required: true
+      - id: email
+        label: Email Address
+        type: email
+        required: true
+      - id: message
+        label: Message
+        type: longText
+        required: false
+    consent:
+      required: true
+      label: I consent to data processing in accordance with the Privacy Policy.
+      privacyPageId: page-privacy
+    submissionPolicy:
+      submitButtonLabel: Submit Inquiry
+      successMessage: Thank you for reaching out. We will respond shortly.
+      spamProtectionLevel: standard
+deploymentProfiles:
+  - id: profile-default-production
+    name: Production Edge-Cached Hybrid Delivery
+    renderingMode: staticWithIncrementalRebuild
+    requiredCapabilities:
+      - staticPreRendering
+      - webhookTriggeredRebuild
+      - formSubmissionHandler
+      - httpSecurityHeaders
+    redirects:
+      - sourcePath: /capabilities
+        destinationPath: /services
+        permanent: true
+    securityPosture:
+      enforceHttps: true
+      contentSecurityPolicyMode: strict
+extensions:
+  x-sitespec-studio:
+    blueprintThemePreview: industrial-forest

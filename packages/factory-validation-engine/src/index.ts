@@ -2,6 +2,7 @@ export * from './types.js';
 export * from './contracts.js';
 export * from './archetypes/base.js';
 export * from './archetypes/registry.js';
+export * from './compiler.js';
 export * from './lifecycle-runner.js';
 export * from './smoke-runner.js';
 export * from './matrix-runner.js';
