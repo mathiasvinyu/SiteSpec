@@ -1,0 +1,76 @@
+{
+  "primaryHeader": [
+    {
+      "id": "nav-item-services",
+      "label": "Pet Services",
+      "url": "/services",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-team",
+      "label": "Our Vets & Staff",
+      "url": "/team",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-patient-portal",
+      "label": "New Pet Registration",
+      "url": "/patient-portal",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-contact",
+      "label": "Hours & Location",
+      "url": "/contact",
+      "isExternal": false
+    }
+  ],
+  "footer": {
+    "columns": [
+      {
+        "id": "nav-footer-col-main",
+        "title": "Company",
+        "items": [
+          {
+            "id": "nav-item-services",
+            "label": "Pet Services",
+            "url": "/services",
+            "isExternal": false
+          },
+          {
+            "id": "nav-item-team",
+            "label": "Our Vets & Staff",
+            "url": "/team",
+            "isExternal": false
+          },
+          {
+            "id": "nav-item-patient-portal",
+            "label": "New Pet Registration",
+            "url": "/patient-portal",
+            "isExternal": false
+          }
+        ]
+      },
+      {
+        "id": "nav-footer-col-legal",
+        "title": "Legal",
+        "items": [
+          {
+            "id": "nav-footer-privacy",
+            "label": "Privacy Policy",
+            "url": "/privacy-policy",
+            "isExternal": false
+          },
+          {
+            "id": "nav-footer-contact",
+            "label": "Contact",
+            "url": "/contact",
+            "isExternal": false
+          }
+        ]
+      }
+    ],
+    "legalLinks": [],
+    "copyrightNotice": "&copy; 2026 Compassionate Paws Veterinary Hospital. All rights reserved."
+  }
+}

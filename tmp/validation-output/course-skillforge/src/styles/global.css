@@ -1,0 +1,18 @@
+@import './reset.css';
+@import './tokens.css';
+
+/* Global application layout styling */
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  background-color: var(--color-bg-primary, #ffffff);
+  color: var(--color-text-primary, #0f172a);
+}
+
+main {
+  min-height: 80vh;
+}
+

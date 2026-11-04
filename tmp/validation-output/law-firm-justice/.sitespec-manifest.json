@@ -1,0 +1,121 @@
+{
+  "generator": "@sitespec/astro-generator",
+  "generatorVersion": "1.0.0",
+  "specId": "sitespec-law-firm-justice",
+  "specRevision": "1.0.0",
+  "generatedAt": "2026-11-04T19:55:56.593Z",
+  "files": {
+    "astro.config.mjs": {
+      "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
+      "byteSize": 170
+    },
+    "package.json": {
+      "hash": "850cbdfb364ce465b04e417a9f469033ff7898809deb5bfc023d1a473037a40e",
+      "byteSize": 279
+    },
+    "tsconfig.json": {
+      "hash": "9e08450cfd7374f041f7de63a423f374acf40e490a4b0975691509ed9dd1109c",
+      "byteSize": 110
+    },
+    "src/styles/reset.css": {
+      "hash": "8ee5c8b38bbe27879cf963443d4277757da5ce86a45cd9c949cc187e5d31c3c2",
+      "byteSize": 662
+    },
+    "src/styles/tokens.css": {
+      "hash": "2fdbcc89ec413a31a0fd5c77cda72845d2811f405afe8791e47f9dcd44a8aa63",
+      "byteSize": 942
+    },
+    "src/styles/global.css": {
+      "hash": "1899b82c311a9c91b55713c06c2142cd08cbcd0fa686ceff063c410e8354427a",
+      "byteSize": 332
+    },
+    "src/layouts/DefaultLayout.astro": {
+      "hash": "c97d551d5c11e755490569180971df67db449882859bf93b555cfa48b7ae73ee",
+      "byteSize": 708
+    },
+    "src/layouts/LandingLayout.astro": {
+      "hash": "5a092a2443805c032008f023ca407aaef563ce05d7817adb9d8838945e99d90f",
+      "byteSize": 736
+    },
+    "src/layouts/ContentLayout.astro": {
+      "hash": "e9024225ebc96fc808f5d35021fd2cd0536c07a0c843c234cca85f9fa3bbe567",
+      "byteSize": 827
+    },
+    "src/components/BaseHead.astro": {
+      "hash": "eeddd298dfee9188ca01b0151ea1cb1660e89cb62c1bcc9569e45b402f4ebf6a",
+      "byteSize": 543
+    },
+    "src/components/navigation/Header.astro": {
+      "hash": "493fd98cc10f2372e4048aa1317ae217735f008fe79237783666507426631492",
+      "byteSize": 1184
+    },
+    "src/components/navigation/Footer.astro": {
+      "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
+      "byteSize": 2122
+    },
+    "src/components/registry/Hero.astro": {
+      "hash": "434d340f9fca16fd4472be1673c9492e4340da1a14936d190ecbc6e15d32b44a",
+      "byteSize": 2167
+    },
+    "src/components/registry/FeatureGrid.astro": {
+      "hash": "c2d940e62d9f3918386c414763a211e418b415cb321ca03573388271acfe2dd9",
+      "byteSize": 1951
+    },
+    "src/components/registry/SplitContent.astro": {
+      "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
+      "byteSize": 1929
+    },
+    "src/components/registry/Stats.astro": {
+      "hash": "8eb9a48cfd275841fc52b5e5efcd091429ffabb1c2d2972f3aa518b8185d462e",
+      "byteSize": 1294
+    },
+    "src/components/registry/Testimonials.astro": {
+      "hash": "593a52478f035d7d7cd2538a60d6971bceb706bef8f13c6e15875bc2d61961f1",
+      "byteSize": 2008
+    },
+    "src/components/registry/FAQ.astro": {
+      "hash": "697fa5071a67e7790a8cdd788056e2a6655f27d5eedf9208431f37d6aa9355da",
+      "byteSize": 1718
+    },
+    "src/components/registry/CTA.astro": {
+      "hash": "c5c6ad218effdc346eb59088472ff8c38de4a6baed9357cf50455c234c38d307",
+      "byteSize": 1853
+    },
+    "src/components/registry/ContactForm.astro": {
+      "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",
+      "byteSize": 2399
+    },
+    "src/components/registry/RichText.astro": {
+      "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
+      "byteSize": 690
+    },
+    "src/data/navigation.json": {
+      "hash": "a92ae50021931bcd6958d1e71d699b3285f96992b503f628445d250020ff015f",
+      "byteSize": 1791
+    },
+    "src/pages/index.astro": {
+      "hash": "927087c3a653d4942eee4bf4be72f36bbe2a65d029285c08db891aaa9bd6b65e",
+      "byteSize": 1795
+    },
+    "src/pages/practice-areas.astro": {
+      "hash": "6867607774158e78853c3dba41cc5dc27bc61c982dc38658448d4dd277f6bd42",
+      "byteSize": 1028
+    },
+    "src/pages/attorneys.astro": {
+      "hash": "1ca2dc9fd676902461736325dcf2de971fafa2c1c6e7a31fe9cfe4f2f42abf21",
+      "byteSize": 981
+    },
+    "src/pages/case-results.astro": {
+      "hash": "675d70b7b7ee103a5305ddf18fd51eeaa03a1c233537dbd73519ece3130754da",
+      "byteSize": 978
+    },
+    "src/pages/contact.astro": {
+      "hash": "b450295dbabcf57774c296ee31721569bb2470e29eac75e9db1638f4a7cbc665",
+      "byteSize": 1017
+    },
+    "src/pages/privacy-policy.astro": {
+      "hash": "658e47837b568fa66cb730b810bf155ad9cdc7e04eef89bfbe729004d0eaeb3b",
+      "byteSize": 667
+    }
+  }
+}

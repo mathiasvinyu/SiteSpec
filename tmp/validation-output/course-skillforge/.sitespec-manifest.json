@@ -1,0 +1,125 @@
+{
+  "generator": "@sitespec/astro-generator",
+  "generatorVersion": "1.0.0",
+  "specId": "sitespec-course-skillforge",
+  "specRevision": "1.0.0",
+  "generatedAt": "2026-11-04T19:56:03.990Z",
+  "files": {
+    "astro.config.mjs": {
+      "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
+      "byteSize": 170
+    },
+    "package.json": {
+      "hash": "da542c2669db8e5878c612c5aa22122a8ab1d8522ce31474f07dc999ea22495f",
+      "byteSize": 280
+    },
+    "tsconfig.json": {
+      "hash": "9e08450cfd7374f041f7de63a423f374acf40e490a4b0975691509ed9dd1109c",
+      "byteSize": 110
+    },
+    "src/styles/reset.css": {
+      "hash": "8ee5c8b38bbe27879cf963443d4277757da5ce86a45cd9c949cc187e5d31c3c2",
+      "byteSize": 662
+    },
+    "src/styles/tokens.css": {
+      "hash": "5cc5c9370aa41328cee40395c32cd468b7889b688d44ea7875b8d4fc2ca02dc5",
+      "byteSize": 942
+    },
+    "src/styles/global.css": {
+      "hash": "1899b82c311a9c91b55713c06c2142cd08cbcd0fa686ceff063c410e8354427a",
+      "byteSize": 332
+    },
+    "src/layouts/DefaultLayout.astro": {
+      "hash": "c97d551d5c11e755490569180971df67db449882859bf93b555cfa48b7ae73ee",
+      "byteSize": 708
+    },
+    "src/layouts/LandingLayout.astro": {
+      "hash": "5a092a2443805c032008f023ca407aaef563ce05d7817adb9d8838945e99d90f",
+      "byteSize": 736
+    },
+    "src/layouts/ContentLayout.astro": {
+      "hash": "e9024225ebc96fc808f5d35021fd2cd0536c07a0c843c234cca85f9fa3bbe567",
+      "byteSize": 827
+    },
+    "src/components/BaseHead.astro": {
+      "hash": "eeddd298dfee9188ca01b0151ea1cb1660e89cb62c1bcc9569e45b402f4ebf6a",
+      "byteSize": 543
+    },
+    "src/components/navigation/Header.astro": {
+      "hash": "493fd98cc10f2372e4048aa1317ae217735f008fe79237783666507426631492",
+      "byteSize": 1184
+    },
+    "src/components/navigation/Footer.astro": {
+      "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
+      "byteSize": 2122
+    },
+    "src/components/registry/Hero.astro": {
+      "hash": "434d340f9fca16fd4472be1673c9492e4340da1a14936d190ecbc6e15d32b44a",
+      "byteSize": 2167
+    },
+    "src/components/registry/FeatureGrid.astro": {
+      "hash": "c2d940e62d9f3918386c414763a211e418b415cb321ca03573388271acfe2dd9",
+      "byteSize": 1951
+    },
+    "src/components/registry/SplitContent.astro": {
+      "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
+      "byteSize": 1929
+    },
+    "src/components/registry/Stats.astro": {
+      "hash": "8eb9a48cfd275841fc52b5e5efcd091429ffabb1c2d2972f3aa518b8185d462e",
+      "byteSize": 1294
+    },
+    "src/components/registry/Testimonials.astro": {
+      "hash": "593a52478f035d7d7cd2538a60d6971bceb706bef8f13c6e15875bc2d61961f1",
+      "byteSize": 2008
+    },
+    "src/components/registry/FAQ.astro": {
+      "hash": "697fa5071a67e7790a8cdd788056e2a6655f27d5eedf9208431f37d6aa9355da",
+      "byteSize": 1718
+    },
+    "src/components/registry/CTA.astro": {
+      "hash": "c5c6ad218effdc346eb59088472ff8c38de4a6baed9357cf50455c234c38d307",
+      "byteSize": 1853
+    },
+    "src/components/registry/ContactForm.astro": {
+      "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",
+      "byteSize": 2399
+    },
+    "src/components/registry/RichText.astro": {
+      "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
+      "byteSize": 690
+    },
+    "src/data/navigation.json": {
+      "hash": "02f76932e8ce9e15f64ceba2e0dc9680b42e1ff6352b183e4b2ed4e5d8e7109c",
+      "byteSize": 1882
+    },
+    "src/pages/index.astro": {
+      "hash": "9a882388b513d919c6a29242221e8b480892fab1b379f6a1fd22fe657bc8ba1f",
+      "byteSize": 2030
+    },
+    "src/pages/courses.astro": {
+      "hash": "19a599e0710e3e5fefb5820d707c0385d0573e36a5eb11b4edb5560a76623d4c",
+      "byteSize": 1393
+    },
+    "src/pages/instructors.astro": {
+      "hash": "4b94cf711f83944dc2a94e1e74b857fd80568b964d5fb289d8693de8b1bb19ad",
+      "byteSize": 1120
+    },
+    "src/pages/reviews.astro": {
+      "hash": "639e47633ee86dd42389395771e273a68cd6a9c4b685b19c67fcbf99a8cd3c69",
+      "byteSize": 1114
+    },
+    "src/pages/faq.astro": {
+      "hash": "b04f3827043555672f77b621ec745600c0e2882acd25e1807b1b878958ff3e9d",
+      "byteSize": 1160
+    },
+    "src/pages/contact.astro": {
+      "hash": "1538295f3007dc70333d27cf73fc29b447c3ec97669c16da4b1b799affd53365",
+      "byteSize": 847
+    },
+    "src/pages/privacy-policy.astro": {
+      "hash": "eca33a8ded90905ef8be9c7db9fbd5f73f28dc270d51823b56a67b26bbcda199",
+      "byteSize": 739
+    }
+  }
+}

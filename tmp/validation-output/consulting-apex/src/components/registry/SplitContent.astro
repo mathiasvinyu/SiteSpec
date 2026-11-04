@@ -1,0 +1,38 @@
+---
+interface Props {
+  heading?: string;
+  body?: string;
+  eyebrow?: string;
+  mediaPosition?: 'left' | 'right';
+  cta?: { label: string; url: string };
+}
+
+const { heading = '', body = '', eyebrow = '', mediaPosition = 'right', cta } = Astro.props;
+---
+
+<section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-primary, #ffffff);">
+  <div style={`max-width: var(--container-max-width, 1200px); margin: 0 auto; display: flex; flex-direction: ${mediaPosition === 'left' ? 'row-reverse' : 'row'}; flex-wrap: wrap; gap: 4rem; align-items: center;`}>
+    <div style="flex: 1 1 450px;">
+      {eyebrow && (
+        <p style="text-transform: uppercase; letter-spacing: 0.1em; font-size: var(--text-sm, 0.875rem); font-weight: 700; color: var(--color-action-primary, #004aad); margin-bottom: 0.75rem;">
+          {eyebrow}
+        </p>
+      )}
+      <h2 style="font-size: var(--text-3xl, 2.25rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 1.25rem; line-height: 1.2;">
+        {heading}
+      </h2>
+      <p style="font-size: var(--text-base, 1rem); color: var(--color-text-secondary, #475569); line-height: 1.7; margin-bottom: 2rem;">
+        {body}
+      </p>
+      {cta && (
+        <a href={cta.url} style="display: inline-block; background: var(--color-action-primary, #004aad); color: #fff; font-weight: 600; padding: 0.75rem 1.5rem; border-radius: var(--radius-md, 6px);">
+          {cta.label}
+        </a>
+      )}
+    </div>
+    <div style="flex: 1 1 450px; background: var(--color-bg-secondary, #f8fafc); border-radius: var(--radius-lg, 12px); border: 1px solid var(--color-border-subtle, #e2e8f0); min-height: 320px; display: flex; align-items: center; justify-content: center;">
+      <span style="color: var(--color-text-muted, #94a3b8); font-weight: 500;">Visual Content</span>
+    </div>
+  </div>
+</section>
+

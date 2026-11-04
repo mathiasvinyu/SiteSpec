@@ -1,0 +1,30 @@
+---
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import BaseHead from '../components/BaseHead.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  navigation?: any;
+}
+
+const { title = 'Content Page', description = '', canonicalUrl, navigation } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} canonicalUrl={canonicalUrl} />
+  </head>
+  <body class="content-layout">
+    <Header navigation={navigation} />
+    <main id="main-content" style="max-width: var(--container-max-width, 1200px); margin: 0 auto; padding: 2rem 1rem;">
+      <slot />
+    </main>
+    <Footer navigation={navigation} />
+  </body>
+</html>
+

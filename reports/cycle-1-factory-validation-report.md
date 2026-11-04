@@ -72,3 +72,4 @@ Running real outputs exposed four concrete areas for future platform enhancement
 2. **Compiler Unit Tests**: `packages/factory-validation-engine/tests/compiler.test.ts` (22/22 tests passing).
 3. **Canonical Specifications**: 10 standalone YAML specifications saved in `examples/validation-matrix/`.
 4. **Compiled Static Sites**: 10 fully built Astro production bundles preserved in `tmp/validation-output/`.
+
