@@ -80,18 +80,20 @@ flowchart LR
 ### 1. Expanded Component Registry (Visual Fidelity)
 - [x] **PricingTable**: Multi-tier pricing cards with featured badges, billing toggles, and feature checkmarks.
 - [x] **TeamGrid**: Leadership and expert bio grid with credentials, avatars, and role tags.
-- [ ] **Interactive Testimonial & Review Carousel**: Multi-item customer proof cards with star ratings and company avatars.
-- [ ] **Process & Timeline / Stepper**: Visual step-by-step workflow (`01 Discovery → 02 Design → 03 Delivery`).
-- [ ] **ComparisonMatrix**: Deep feature-by-feature comparison table for SaaS and services.
-- [ ] **MediaGallery / Lightbox**: High-res before/after grids and project showcases for contractors/agencies.
-- [ ] **StatsCounter & LogoTicker**: Animated metric counters and scrolling client trust ticker.
+- [x] **Interactive Testimonial & Review Carousel**: Multi-item customer proof cards with star ratings, author credentials, company avatars, pagination dots, smooth keyboard/button scrolling, and touch responsiveness.
+- [x] **Process & Timeline / Stepper**: Visual step-by-step workflow (`01 Discovery → 02 Design → 03 Delivery`).
+- [x] **ComparisonMatrix**: Deep feature-by-feature comparison table for SaaS and services.
+- [x] **MediaGallery / Lightbox**: High-res before/after grids, category filters, and interactive image modal lightbox for contractors/agencies.
+- [x] **StatsCounter & LogoTicker**: Animated metric counters and continuous seamless scrolling client trust ticker.
 
 ### 2. Semantic Intent Normalizer
-- Automatic aliasing from freeform domain section names to the best-matching registry component:
-  - `emergency-banner` ➔ `cta-banner[variant=alert]`
+- [x] Automatic aliasing from freeform domain section names to the best-matching registry component:
+  - `emergency-banner` ➔ `cta-banner`
   - `settlement-list` / `case-results` ➔ `stats-band`
   - `equipment-fleet` / `surgical-suite-tour` ➔ `media-gallery`
   - `curriculum-catalog` ➔ `feature-grid`
+  - `trust-badges` / `client-logos` / `logo-ticker` ➔ `logo-cloud`
+  - `reviews` / `social-proof` ➔ `testimonial-showcase`
 
 ### 3. Title & SEO Polish
 - [x] Automatic title tag deduplication (preventing `Page | Brand | Brand`).

@@ -118,7 +118,11 @@ export async function generateAstroSite(
     'ContactForm.astro',
     'RichText.astro',
     'PricingTable.astro',
-    'TeamGrid.astro'
+    'ComparisonMatrix.astro',
+    'MediaGallery.astro',
+    'LogoTicker.astro',
+    'TeamGrid.astro',
+    'ProcessSteps.astro'
   ];
   for (const regFile of registryFiles) {
     files.push({
