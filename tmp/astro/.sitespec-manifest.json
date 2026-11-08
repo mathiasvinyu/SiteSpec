@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-04T17:45:30.871Z",
+  "generatedAt": "2026-11-08T20:58:10.817Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -88,6 +88,14 @@
     "src/components/registry/RichText.astro": {
       "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
       "byteSize": 690
+    },
+    "src/components/registry/PricingTable.astro": {
+      "hash": "5c1a596a288cf10add447f00d077f4a3198ab2196f69c3a4ac0b70463e8a44b0",
+      "byteSize": 5173
+    },
+    "src/components/registry/TeamGrid.astro": {
+      "hash": "d5417a2d01cf833207c97c7aabf5d3a6c694b75955fb521c2f324adcec5b76ee",
+      "byteSize": 3485
     },
     "src/data/navigation.json": {
       "hash": "0e4d8244875b2c5d5f1a8ef9879e520b36e137436fb48737bbea89ca82810b4b",
