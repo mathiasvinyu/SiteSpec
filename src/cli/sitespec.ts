@@ -26,7 +26,10 @@ import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { handleReviewCli } from "@sitespec/review-workflow";
 import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visualizer";
 import { handleAnalystCli } from "@sitespec/cli-analyst";
+import { initializeSiteSpec, ARCHETYPES } from "./init-command.js";
+import { runGenerateCommand } from "./generate-command.js";
 import http from "node:http";
+
 
 // Register all modular blueprint visualizer views
 globalRegistry.register("sitemap", renderSitemapViewer);
@@ -41,6 +44,8 @@ globalRegistry.register("timeline", renderTimelineViewer);
 
 function printUsage(): void {
   console.log(`Usage:
+  sitespec init [--name "Site Name"] [--template professional-services|local-business|saas|enterprise] [--out <dir>]
+  sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean]
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
@@ -60,6 +65,7 @@ function printUsage(): void {
 `);
 }
 
+
 function main(): void {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -69,7 +75,72 @@ function main(): void {
     process.exit(0);
   }
 
+  if (command === "init") {
+    let name = "My New Website";
+    let template = "professional-services";
+    let outDir = ".";
+
+    for (let i = 1; i < args.length; i++) {
+      if (args[i] === "--name" && args[i + 1]) {
+        name = args[i + 1];
+        i++;
+      } else if (args[i] === "--template" && args[i + 1]) {
+        template = args[i + 1];
+        i++;
+      } else if (args[i] === "--out" && args[i + 1]) {
+        outDir = args[i + 1];
+        i++;
+      }
+    }
+
+    try {
+      const res = initializeSiteSpec({ name, template, outDir });
+      console.log(`✓ Created new SiteSpec blueprint at ${res.outPath} using "${template}" template.`);
+      console.log(`\nNext steps:`);
+      console.log(`  1. Review & customize your spec: ${res.outPath}`);
+      console.log(`  2. Validate: sitespec validate ${res.outPath}`);
+      console.log(`  3. Generate website: sitespec generate ${res.outPath}`);
+      process.exit(0);
+    } catch (err: any) {
+      console.error(`Error initializing SiteSpec: ${err.message}`);
+      process.exit(1);
+    }
+  }
+
+  if (command === "generate") {
+    const fileArg = args[1];
+    if (!fileArg) {
+      console.error("Error: Missing specification file path.");
+      process.exit(1);
+    }
+
+    let outDir = "dist-site";
+    let clean = false;
+
+    for (let i = 2; i < args.length; i++) {
+      if (args[i] === "--out" && args[i + 1]) {
+        outDir = args[i + 1];
+        i++;
+      } else if (args[i] === "--clean") {
+        clean = true;
+      }
+    }
+
+    runGenerateCommand({ specFile: fileArg, outDir, clean })
+      .then((res) => {
+        console.log(`✓ Successfully compiled website to ${res.outDir}`);
+        console.log(`  Generated ${res.filesCount} production files.`);
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error(`Error compiling SiteSpec: ${err.message}`);
+        process.exit(1);
+      });
+    return;
+  }
+
   if (command === "validate") {
+
     const fileArg = args[1];
     if (!fileArg) {
       console.error("Error: Missing specification file path.");
