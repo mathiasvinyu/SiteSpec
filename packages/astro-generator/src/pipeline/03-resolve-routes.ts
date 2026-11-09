@@ -73,12 +73,16 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
     for (const sec of page.sections || []) {
       const regMeta = lookupRegistryComponent(sec.componentType);
       if (regMeta) {
+        const secProps = { ...(sec.props || {}) };
+        if (sec.variant && !secProps.variant) {
+          secProps.variant = sec.variant;
+        }
         sections.push({
           id: sec.id,
           componentType: sec.componentType,
           componentName: regMeta.componentName,
           importPath: `${registryPrefix}${regMeta.templateFileName}`,
-          props: sec.props || {}
+          props: secProps
         });
       }
     }

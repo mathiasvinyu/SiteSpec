@@ -1099,18 +1099,15 @@ navigation:
     name: Primary Header Navigation
     placement: primaryHeader
     items:
-      - &a1
-        id: nav-item-solutions
+      - id: nav-item-solutions
         label: Global Freight Solutions
         targetType: page
         pageId: page-solutions
-      - &a2
-        id: nav-item-network
+      - id: nav-item-network
         label: Global Hubs Directory
         targetType: page
         pageId: page-network
-      - &a3
-        id: nav-item-network-americas
+      - id: nav-item-network-americas
         label: Americas Hub Network
         targetType: page
         pageId: page-network-americas
@@ -1130,9 +1127,18 @@ navigation:
         label: Company
         targetType: group
         children:
-          - *a1
-          - *a2
-          - *a3
+          - id: nav-item-solutions
+            label: Global Freight Solutions
+            targetType: page
+            pageId: page-solutions
+          - id: nav-item-network
+            label: Global Hubs Directory
+            targetType: page
+            pageId: page-network
+          - id: nav-item-network-americas
+            label: Americas Hub Network
+            targetType: page
+            pageId: page-network-americas
       - id: nav-footer-col-legal
         label: Legal
         targetType: group

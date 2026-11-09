@@ -686,18 +686,15 @@ navigation:
     name: Primary Header Navigation
     placement: primaryHeader
     items:
-      - &a1
-        id: nav-item-projects
+      - id: nav-item-projects
         label: Project Portfolio
         targetType: page
         pageId: page-projects
-      - &a2
-        id: nav-item-capabilities
+      - id: nav-item-capabilities
         label: Equipment & Safety
         targetType: page
         pageId: page-capabilities
-      - &a3
-        id: nav-item-about
+      - id: nav-item-about
         label: Leadership
         targetType: page
         pageId: page-about
@@ -718,9 +715,18 @@ navigation:
         label: Company
         targetType: group
         children:
-          - *a1
-          - *a2
-          - *a3
+          - id: nav-item-projects
+            label: Project Portfolio
+            targetType: page
+            pageId: page-projects
+          - id: nav-item-capabilities
+            label: Equipment & Safety
+            targetType: page
+            pageId: page-capabilities
+          - id: nav-item-about
+            label: Leadership
+            targetType: page
+            pageId: page-about
       - id: nav-footer-col-legal
         label: Legal
         targetType: group

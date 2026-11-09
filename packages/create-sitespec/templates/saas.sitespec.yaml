@@ -743,18 +743,15 @@ navigation:
     name: Primary Header Navigation
     placement: primaryHeader
     items:
-      - &a1
-        id: nav-item-product
+      - id: nav-item-product
         label: Platform Capabilities
         targetType: page
         pageId: page-product
-      - &a2
-        id: nav-item-pricing
+      - id: nav-item-pricing
         label: Transparent Pricing
         targetType: page
         pageId: page-pricing
-      - &a3
-        id: nav-item-docs
+      - id: nav-item-docs
         label: Developer Quickstart
         targetType: page
         pageId: page-docs
@@ -775,9 +772,18 @@ navigation:
         label: Company
         targetType: group
         children:
-          - *a1
-          - *a2
-          - *a3
+          - id: nav-item-product
+            label: Platform Capabilities
+            targetType: page
+            pageId: page-product
+          - id: nav-item-pricing
+            label: Transparent Pricing
+            targetType: page
+            pageId: page-pricing
+          - id: nav-item-docs
+            label: Developer Quickstart
+            targetType: page
+            pageId: page-docs
       - id: nav-footer-col-legal
         label: Legal
         targetType: group

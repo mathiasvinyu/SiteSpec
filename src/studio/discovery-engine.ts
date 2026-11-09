@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSiteSpec } from "../canonical/serializer.js";
+import { INDUSTRY_RECIPES } from "@sitespec/accelerator-engine";
 
 export interface StudioWizardData {
   businessName: string;
@@ -63,6 +64,20 @@ export function generateSiteSpecFromDiscovery(data: StudioWizardData): any {
   // Customize Hero copy
   const homePage = baseSpec.pages?.find((p: any) => p.isHome || p.path === "/");
   if (homePage) {
+    // If we have an industry recipe for this archetype, apply its distinct section wireframe
+    const recipe = data.archetype ? INDUSTRY_RECIPES[data.archetype] : undefined;
+    if (recipe && recipe.homeSections?.length) {
+      homePage.sections = recipe.homeSections.map((sec: any) => ({
+        id: sec.id,
+        componentType: sec.componentType,
+        variant: sec.variant,
+        intent: sec.intent,
+        region: sec.region || 'main',
+        emptyState: sec.emptyState || 'renderStaticPropsOnly',
+        props: { ...sec.props }
+      }));
+    }
+
     const heroSection = homePage.sections?.find((s: any) => s.componentType === "Hero" || s.id?.includes("hero"));
     if (heroSection?.props) {
       if (data.headline) heroSection.props.headline = data.headline;

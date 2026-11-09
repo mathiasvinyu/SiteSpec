@@ -665,18 +665,15 @@ navigation:
     name: Primary Header Navigation
     placement: primaryHeader
     items:
-      - &a1
-        id: nav-item-services
+      - id: nav-item-services
         label: Pet Services
         targetType: page
         pageId: page-services
-      - &a2
-        id: nav-item-team
+      - id: nav-item-team
         label: Our Vets & Staff
         targetType: page
         pageId: page-team
-      - &a3
-        id: nav-item-patient-portal
+      - id: nav-item-patient-portal
         label: New Pet Registration
         targetType: page
         pageId: page-patient-portal
@@ -692,9 +689,18 @@ navigation:
         label: Company
         targetType: group
         children:
-          - *a1
-          - *a2
-          - *a3
+          - id: nav-item-services
+            label: Pet Services
+            targetType: page
+            pageId: page-services
+          - id: nav-item-team
+            label: Our Vets & Staff
+            targetType: page
+            pageId: page-team
+          - id: nav-item-patient-portal
+            label: New Pet Registration
+            targetType: page
+            pageId: page-patient-portal
       - id: nav-footer-col-legal
         label: Legal
         targetType: group
