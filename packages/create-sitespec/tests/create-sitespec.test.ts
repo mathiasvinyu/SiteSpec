@@ -32,3 +32,4 @@ describe("createSiteSpecProject Scaffolder", () => {
     expect(specContent).toContain("Horizon Digital Partners");
   });
 });
+

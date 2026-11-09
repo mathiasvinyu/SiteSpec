@@ -1,0 +1,753 @@
+$schema: https://schemas.sitespec.org/v1/sitespec.schema.json
+specVersion: 1.0.0
+metadata:
+  id: sitespec-vet-paws-care
+  version: 1.0.0
+  status: approved
+  createdAt: 2026-10-28T09:00:00Z
+  updatedAt: 2026-10-28T10:30:00Z
+  contentHash: sha256:a4f8f2b79a5cb9d1c502297c28e5192e47921b12d14c30331122ab7c1db69c95
+  authors:
+    - name: Platform Architecture Team
+      role: Specification Architect
+  approval:
+    approvedBy: Elena Rostova, Managing Partner
+    approvedAt: 2026-10-28T10:30:00Z
+  description: Canonical production website specification for Compassionate Paws
+    Veterinary Hospital.
+site:
+  id: vet-paws-care-web
+  name: Compassionate Paws Veterinary Hospital
+  tagline: Comprehensive wellness, dental, and emergency care for pets of all sizes
+  primaryDomain: https://www.vet-paws-care.example.com
+  locales:
+    default: en-GB
+    supported:
+      - en-GB
+  audiences:
+    - id: industrial-executives
+      name: VP of Operations & Chief Sustainability Officers
+      needs:
+        - Quantifiable decarbonization roadmaps with positive ROI
+        - Regulatory compliance across UK and EU industrial mandates
+    - id: facility-directors
+      name: Manufacturing Plant & Grid Infrastructure Directors
+      needs:
+        - Turnkey microgrid and thermal recovery engineering
+  goals:
+    - id: primary-conversion
+      name: Schedule Discovery with Compassionate Paws Veterinary Hospital
+      priority: primary
+      targetPageId: page-contact
+  seo:
+    titleTemplate: "{page.title} | Veridian Peak Advisory"
+    defaultDescription: Veridian Peak Advisory partners with industrial
+      manufacturers to engineer profitable decarbonization, thermal recovery,
+      and microgrid systems.
+    defaultOpenGraphImageAssetId: asset-og-default
+    robotsDefault:
+      index: true
+      follow: true
+    structuredDataTypes:
+      - Organization
+      - ProfessionalService
+  compliance:
+    privacyPolicyPageId: page-privacy
+    cookieConsentRequired: true
+    accessibilityTarget: WCAG-2.1-AA
+business:
+  legalName: Compassionate Paws Veterinary Hospital
+  brandName: Compassionate
+  industry: Veterinary Practice
+  foundedYear: 2016
+  summary: Comprehensive wellness, dental, and emergency care for pets of all sizes
+  valueProposition: Fear Free certified clinic. 24/7 on-call triage hotline
+  brandVoice:
+    tone:
+      - authoritative
+      - evidence-driven
+      - pragmatic
+    styleGuidelines:
+      - Lead with quantified engineering metrics (MWh saved, tonnage reduced,
+        payback period).
+      - Avoid vague greenwashing buzzwords; use precise technical terminology.
+  contacts:
+    primaryEmail: enquiries@vet-paws-care.example.com
+    primaryPhone: +1 (555) 234-5678
+    pressEmail: press@vet-paws-care.example.com
+  socialProfiles:
+    - platform: linkedin
+      url: https://www.linkedin.com/company/veridian-peak-example
+  trustSignals:
+    - id: trust-iso-14001
+      label: ISO 14001 & ISO 50001 Lead Auditors
+      category: certification
+    - id: trust-chartered-engineers
+      label: Chartered Energy Institute Practice
+      category: accreditation
+    - id: trust-abated-carbon
+      label: 1.4M+ Tonnes CO2e Abated Across 85 Industrial Sites
+      category: metric
+assets:
+  - id: asset-logo-primary
+    kind: vector
+    logicalPath: brand/veridian-logo-primary.svg
+    altText: Veridian Peak Advisory crest and wordmark
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-logo-inverse
+    kind: vector
+    logicalPath: brand/veridian-logo-inverse.svg
+    altText: Veridian Peak Advisory white wordmark
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-hero-turbine
+    kind: image
+    logicalPath: media/industrial-thermal-grid.jpg
+    altText: High-efficiency industrial heat recovery exchangers inside a modern
+      manufacturing facility
+    dimensions:
+      width: 1920
+      height: 1080
+  - id: asset-og-default
+    kind: image
+    logicalPath: media/veridian-og-card.jpg
+    altText: Veridian Peak Advisory — Engineering Net-Zero Industrial Resilience
+    dimensions:
+      width: 1200
+      height: 630
+designSystem:
+  brand:
+    personality:
+      - authoritative
+      - precision-engineered
+      - sustainable
+    visualDensity: spacious
+    surfaceStyle: bordered
+    cornerStyle: rounded
+    logos:
+      primaryAssetId: asset-logo-primary
+      inverseAssetId: asset-logo-inverse
+  colors:
+    contrastTarget: WCAG-AA
+    palette:
+      forest:
+        "100": "#E3F5EE"
+        "600": "#248267"
+        "700": "#1B6650"
+        "800": "#144D3C"
+        "900": "#0D3328"
+        "950": "#071F18"
+      amber:
+        "100": "#FDF3E1"
+        "500": "#E5921F"
+        "600": "#C97A10"
+      slate:
+        "50": "#F8FAFC"
+        "100": "#EEF3F6"
+        "200": "#D5DEE4"
+        "400": "#7B8C98"
+        "600": "#4A5A65"
+        "800": "#233038"
+        "950": "#0B1114"
+      white: "#FFFFFF"
+    semantic:
+      light:
+        backgroundPrimary: "#F8FAFC"
+        backgroundSecondary: "#EEF3F6"
+        backgroundMuted: "#E3F5EE"
+        backgroundInverse: "#071F18"
+        surfaceCard: "#FFFFFF"
+        surfaceOverlay: "#0B1114"
+        textPrimary: "#0B1114"
+        textSecondary: "#233038"
+        textMuted: "#4A5A65"
+        textInverse: "#F8FAFC"
+        textOnBrand: "#FFFFFF"
+        actionPrimary: "#2B6CB0"
+        actionPrimaryHover: "#144D3C"
+        actionSecondary: "#38A169"
+        linkDefault: "#0D3328"
+        focusRing: "#248267"
+        borderSubtle: "#D5DEE4"
+        borderStrong: "#7B8C98"
+        statusSuccess: "#1B6650"
+        statusWarning: "#C97A10"
+        statusError: "#B42318"
+        statusInfo: "#1D4ED8"
+  typography:
+    fontFamilies:
+      heading:
+        name: Plus Jakarta Sans
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 600
+          - 700
+      body:
+        name: Inter
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 400
+          - 500
+          - 600
+      mono:
+        name: JetBrains Mono
+        fallbackStack: monospace
+        source: webFont
+        weights:
+          - 500
+    scale:
+      display:
+        fontSize: 3.5rem
+        lineHeight: "1.1"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h1:
+        fontSize: 2.75rem
+        lineHeight: "1.15"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h2:
+        fontSize: 2.125rem
+        lineHeight: "1.2"
+        letterSpacing: -0.015em
+        fontWeight: 700
+      h3:
+        fontSize: 1.5rem
+        lineHeight: "1.3"
+        letterSpacing: -0.01em
+        fontWeight: 600
+      h4:
+        fontSize: 1.25rem
+        lineHeight: "1.4"
+        letterSpacing: 0em
+        fontWeight: 600
+      lead:
+        fontSize: 1.25rem
+        lineHeight: "1.6"
+        letterSpacing: 0em
+        fontWeight: 400
+      body:
+        fontSize: 1.0rem
+        lineHeight: "1.65"
+        letterSpacing: 0em
+        fontWeight: 400
+      bodySmall:
+        fontSize: 0.875rem
+        lineHeight: "1.5"
+        letterSpacing: 0em
+        fontWeight: 400
+      caption:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.02em
+        fontWeight: 500
+      overline:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.08em
+        fontWeight: 600
+      button:
+        fontSize: 0.9375rem
+        lineHeight: "1.2"
+        letterSpacing: 0.01em
+        fontWeight: 600
+  spacing:
+    baseUnit: 0.25rem
+    tokens:
+      none: 0rem
+      xs: 0.5rem
+      sm: 0.75rem
+      md: 1.25rem
+      lg: 2.0rem
+      xl: 3.0rem
+      2xl: 4.5rem
+      sectionY: 5.5rem
+      sectionYLarge: 7.5rem
+  layout:
+    maxContainerWidth: 1280px
+    columns: 12
+    gutter: 1.5rem
+    breakpoints:
+      sm: 640
+      md: 768
+      lg: 1024
+      xl: 1280
+      2xl: 1536
+  effects:
+    radii:
+      none: 0px
+      sm: 4px
+      md: 8px
+      lg: 12px
+      full: 9999px
+    elevation:
+      none:
+        offsetY: 0px
+        blur: 0px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0
+      sm:
+        offsetY: 1px
+        blur: 3px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.08
+      md:
+        offsetY: 6px
+        blur: 16px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.1
+      lg:
+        offsetY: 16px
+        blur: 32px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.12
+    motion:
+      durations:
+        fast: 150ms
+        normal: 250ms
+        slow: 400ms
+      easingProfile: standard
+      respectReducedMotion: true
+contentModel:
+  taxonomies: []
+  contentTypes:
+    - id: care-plan
+      name: Care Plan
+      pluralName: Care Plans
+      kind: collection
+      routeable: false
+      identifierField: petType
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: petType
+          direction: asc
+      fields:
+        - id: petType
+          label: Pet Type
+          type: shortText
+          required: true
+        - id: monthlyCost
+          label: Monthly Cost
+          type: integer
+          required: true
+        - id: includedTreatments
+          label: Included Treatments
+          type: shortText
+          required: true
+    - id: veterinarian
+      name: Veterinarian
+      pluralName: Veterinarians
+      kind: collection
+      routeable: false
+      identifierField: name
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: name
+          direction: asc
+      fields:
+        - id: name
+          label: Name
+          type: shortText
+          required: true
+        - id: degrees
+          label: Degrees
+          type: shortText
+          required: true
+        - id: specialties
+          label: Specialties
+          type: shortText
+          required: true
+  relationships: []
+  seedEntries: {}
+pageTemplates:
+  - id: tpl-standard-marketing
+    name: Standard Marketing Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: fullBleed
+      - id: main
+        disposition: contained
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+  - id: tpl-collection-detail
+    name: Collection Detail Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: contained
+      - id: main
+        disposition: twoColumnAsymmetric
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+pages:
+  - id: page-home
+    slug: home
+    path: /
+    isHome: true
+    kind: static
+    title: Home
+    templateId: tpl-standard-marketing
+    seo:
+      title: Home | Compassionate Paws Veterinary Hospital
+      description: Official Home page for Compassionate Paws Veterinary Hospital.
+        Comprehensive wellness, dental, and emergency care for pets of all sizes
+      canonicalStrategy: self
+    sections:
+      - id: sec-0-0-cta
+        componentType: cta-banner
+        intent: conversionAction
+        variant: default
+        region: beforeFooter
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Connect with our Veterinary Practice team
+          subheadline: Fear Free certified clinic. 24/7 on-call triage hotline
+          primaryCta:
+            label: Schedule Consultation
+            targetPageId: page-contact
+      - id: sec-0-1-hero
+        componentType: hero-banner
+        intent: brandIntroduction
+        variant: default
+        region: hero
+        emptyState: renderStaticPropsOnly
+        props:
+          overline: COMPASSIONATE PAWS VETERINARY HOSPITAL
+          headline: Comprehensive wellness, dental, and emergency care for pets of all
+            sizes
+          subheadline: Specialized Veterinary Practice solutions delivered with industry
+            rigor and proven outcomes.
+          primaryCta:
+            label: Get in Touch
+            targetPageId: page-contact
+      - id: sec-0-2-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: PET CARE SERVICES
+          content: In-depth specifications and operational procedures for
+            pet-care-services at Compassionate Paws Veterinary Hospital.
+            Tailored to meet Pet Owners, Canine & Feline Caregivers standards.
+      - id: sec-0-3-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: REVIEWS
+          content: In-depth specifications and operational procedures for reviews at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+      - id: sec-0-4-cta
+        componentType: cta-banner
+        intent: conversionAction
+        variant: default
+        region: beforeFooter
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Connect with our Veterinary Practice team
+          subheadline: Fear Free certified clinic. 24/7 on-call triage hotline
+          primaryCta:
+            label: Schedule Consultation
+            targetPageId: page-contact
+  - id: page-services
+    slug: services
+    path: /services
+    isHome: false
+    kind: static
+    title: Pet Services
+    templateId: tpl-standard-marketing
+    seo:
+      title: Pet Services | Compassionate Paws Veterinary Hospital
+      description: Official Pet Services page for Compassionate Paws Veterinary
+        Hospital. Comprehensive wellness, dental, and emergency care for pets of
+        all sizes
+      canonicalStrategy: self
+    sections:
+      - id: sec-1-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: WELLNESS PLANS
+          content: In-depth specifications and operational procedures for wellness-plans
+            at Compassionate Paws Veterinary Hospital. Tailored to meet Pet
+            Owners, Canine & Feline Caregivers standards.
+      - id: sec-1-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: SURGICAL SUITE TOUR
+          content: In-depth specifications and operational procedures for
+            surgical-suite-tour at Compassionate Paws Veterinary Hospital.
+            Tailored to meet Pet Owners, Canine & Feline Caregivers standards.
+  - id: page-team
+    slug: team
+    path: /team
+    isHome: false
+    kind: static
+    title: Our Vets & Staff
+    templateId: tpl-standard-marketing
+    seo:
+      title: Our Vets & Staff | Compassionate Paws Veterinary Hospital
+      description: Official Our Vets & Staff page for Compassionate Paws Veterinary
+        Hospital. Comprehensive wellness, dental, and emergency care for pets of
+        all sizes
+      canonicalStrategy: self
+    sections:
+      - id: sec-2-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: VET BIOS
+          content: In-depth specifications and operational procedures for vet-bios at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+      - id: sec-2-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: CLINIC PETS
+          content: In-depth specifications and operational procedures for clinic-pets at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+  - id: page-patient-portal
+    slug: patient-portal
+    path: /patient-portal
+    isHome: false
+    kind: static
+    title: New Pet Registration
+    templateId: tpl-standard-marketing
+    seo:
+      title: New Pet Registration | Compassionate Paws Veterinary Hospital
+      description: Official New Pet Registration page for Compassionate Paws
+        Veterinary Hospital. Comprehensive wellness, dental, and emergency care
+        for pets of all sizes
+      canonicalStrategy: self
+    sections:
+      - id: sec-3-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: INTAKE FORM
+          content: In-depth specifications and operational procedures for intake-form at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+      - id: sec-3-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: VACCINE UPLOAD
+          content: In-depth specifications and operational procedures for vaccine-upload
+            at Compassionate Paws Veterinary Hospital. Tailored to meet Pet
+            Owners, Canine & Feline Caregivers standards.
+  - id: page-contact
+    slug: contact
+    path: /contact
+    isHome: false
+    kind: static
+    title: Hours & Location
+    templateId: tpl-standard-marketing
+    seo:
+      title: Hours & Location | Compassionate Paws Veterinary Hospital
+      description: Official Hours & Location page for Compassionate Paws Veterinary
+        Hospital. Comprehensive wellness, dental, and emergency care for pets of
+        all sizes
+      canonicalStrategy: self
+    sections:
+      - id: sec-4-0-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: INTERACTIVE MAP
+          content: In-depth specifications and operational procedures for interactive-map
+            at Compassionate Paws Veterinary Hospital. Tailored to meet Pet
+            Owners, Canine & Feline Caregivers standards.
+      - id: sec-4-1-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: PARKING INFO
+          content: In-depth specifications and operational procedures for parking-info at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+      - id: sec-4-2-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: HOURS TABLE
+          content: In-depth specifications and operational procedures for hours-table at
+            Compassionate Paws Veterinary Hospital. Tailored to meet Pet Owners,
+            Canine & Feline Caregivers standards.
+  - id: page-privacy
+    slug: privacy-policy
+    path: /privacy-policy
+    isHome: false
+    kind: static
+    title: Privacy Policy
+    templateId: tpl-standard-marketing
+    seo:
+      title: Privacy Policy | Compassionate Paws Veterinary Hospital
+      description: Privacy policy and data governance disclosure for Compassionate
+        Paws Veterinary Hospital.
+      canonicalStrategy: self
+    sections:
+      - id: sec-privacy-body
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Data Governance & Privacy Statement
+          content: Compassionate Paws Veterinary Hospital respects your personal data in
+            compliance with standard global privacy regulations.
+navigation:
+  - id: nav-primary-header
+    name: Primary Header Navigation
+    placement: primaryHeader
+    items:
+      - &a1
+        id: nav-item-services
+        label: Pet Services
+        targetType: page
+        pageId: page-services
+      - &a2
+        id: nav-item-team
+        label: Our Vets & Staff
+        targetType: page
+        pageId: page-team
+      - &a3
+        id: nav-item-patient-portal
+        label: New Pet Registration
+        targetType: page
+        pageId: page-patient-portal
+      - id: nav-item-contact
+        label: Hours & Location
+        targetType: page
+        pageId: page-contact
+  - id: nav-footer
+    name: Footer Navigation
+    placement: footerColumns
+    items:
+      - id: nav-footer-col-main
+        label: Company
+        targetType: group
+        children:
+          - *a1
+          - *a2
+          - *a3
+      - id: nav-footer-col-legal
+        label: Legal
+        targetType: group
+        children:
+          - id: nav-footer-privacy
+            label: Privacy Policy
+            targetType: page
+            pageId: page-privacy
+          - id: nav-footer-contact
+            label: Contact
+            targetType: page
+            pageId: page-contact
+forms:
+  - id: form-general-inquiry
+    name: Compassionate Paws Veterinary Hospital Inquiry Form
+    intent: leadCapture
+    fields:
+      - id: fullName
+        label: Full Name
+        type: shortText
+        required: true
+      - id: email
+        label: Email Address
+        type: email
+        required: true
+      - id: message
+        label: Message
+        type: longText
+        required: false
+    consent:
+      required: true
+      label: I consent to data processing in accordance with the Privacy Policy.
+      privacyPageId: page-privacy
+    submissionPolicy:
+      submitButtonLabel: Submit Inquiry
+      successMessage: Thank you for reaching out. We will respond shortly.
+      spamProtectionLevel: standard
+deploymentProfiles:
+  - id: profile-default-production
+    name: Production Edge-Cached Hybrid Delivery
+    renderingMode: staticWithIncrementalRebuild
+    requiredCapabilities:
+      - staticPreRendering
+      - webhookTriggeredRebuild
+      - formSubmissionHandler
+      - httpSecurityHeaders
+    redirects:
+      - sourcePath: /capabilities
+        destinationPath: /services
+        permanent: true
+    securityPosture:
+      enforceHttps: true
+      contentSecurityPolicyMode: strict
+extensions:
+  x-sitespec-studio:
+    blueprintThemePreview: industrial-forest

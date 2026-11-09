@@ -1,5 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export interface InitOptions {
   name: string;
@@ -10,37 +13,50 @@ export interface InitOptions {
 export const ARCHETYPES: Record<string, { label: string; file: string }> = {
   "professional-services": {
     label: "Professional Services (Accounting & Advisory)",
-    file: "examples/veridian-peak-advisory.sitespec.yaml"
+    file: "professional-services.sitespec.yaml"
   },
   "local-business": {
     label: "Local Business & Healthcare (Medical & Veterinary)",
-    file: "examples/validation-matrix/vet-paws-care.sitespec.yaml"
+    file: "local-business.sitespec.yaml"
   },
-
   "saas": {
     label: "Digital & SaaS Platform (Cloud & Analytics)",
-    file: "examples/validation-matrix/saas-cloudpulse.sitespec.yaml"
+    file: "saas.sitespec.yaml"
   },
   "enterprise": {
     label: "Complex Enterprise (OmniCorp Logistics)",
-    file: "examples/validation-matrix/enterprise-omnicorp.sitespec.yaml"
+    file: "enterprise.sitespec.yaml"
   },
   "contractor": {
     label: "Construction & Services (Apex Contractors)",
-    file: "examples/validation-matrix/build-apex-contractors.sitespec.yaml"
+    file: "contractor.sitespec.yaml"
   }
 };
+
+function resolveTemplatePath(filename: string): string {
+  // 1. Search relative to package install directory (__dirname)
+  const candidatePaths = [
+    path.resolve(__dirname, "../templates", filename),
+    path.resolve(__dirname, "../../templates", filename),
+    path.resolve(__dirname, "../../../packages/create-sitespec/templates", filename),
+    path.resolve(__dirname, "../../examples", filename === "professional-services.sitespec.yaml" ? "veridian-peak-advisory.sitespec.yaml" : `validation-matrix/${filename}`),
+    path.resolve(process.cwd(), "examples", filename === "professional-services.sitespec.yaml" ? "veridian-peak-advisory.sitespec.yaml" : `validation-matrix/${filename}`)
+  ];
+
+  for (const p of candidatePaths) {
+    if (fs.existsSync(p)) return p;
+  }
+
+  throw new Error(`Archetype template "${filename}" could not be located in any of: \n${candidatePaths.join("\n")}`);
+}
 
 export function initializeSiteSpec(options: InitOptions): { outPath: string; content: string } {
   const templateKey = options.template || "professional-services";
   const archetype = ARCHETYPES[templateKey] || ARCHETYPES["professional-services"];
-  const templatePath = path.resolve(process.cwd(), archetype.file);
-
-  if (!fs.existsSync(templatePath)) {
-    throw new Error(`Archetype template file not found at ${templatePath}`);
-  }
+  const templatePath = resolveTemplatePath(archetype.file);
 
   let yaml = fs.readFileSync(templatePath, "utf8");
+
 
   // Customize site identity
   if (options.name) {
