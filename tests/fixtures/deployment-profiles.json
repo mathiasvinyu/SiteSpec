@@ -1,0 +1,61 @@
+{
+  "deploymentProfiles": [
+    {
+      "id": "cloudflare-prod",
+      "provider": "cloudflare-pages",
+      "environment": "production",
+      "outputDir": "dist",
+      "customDomains": ["acmecorp.com"],
+      "headers": [
+        {
+          "path": "/*",
+          "headers": {
+            "X-Frame-Options": "DENY",
+            "X-Content-Type-Options": "nosniff"
+          }
+        }
+      ],
+      "secretBindings": [
+        {
+          "key": "ZAPIER_WEBHOOK",
+          "source": "env",
+          "required": true
+        }
+      ],
+      "qualityBudget": {
+        "performance": 95,
+        "accessibility": 100,
+        "bestPractices": 95,
+        "seo": 100
+      }
+    },
+    {
+      "id": "vercel-preview",
+      "provider": "vercel",
+      "environment": "preview",
+      "outputDir": "dist",
+      "headers": [
+        {
+          "path": "/(.*)",
+          "headers": {
+            "Referrer-Policy": "strict-origin-when-cross-origin"
+          }
+        }
+      ],
+      "redirects": [
+        {
+          "from": "/old-pricing",
+          "to": "/pricing",
+          "status": 301
+        }
+      ]
+    },
+    {
+      "id": "netlify-prod",
+      "provider": "netlify",
+      "environment": "production",
+      "outputDir": "dist"
+    }
+  ]
+}
+

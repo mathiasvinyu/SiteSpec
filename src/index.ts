@@ -27,5 +27,7 @@ export * from "./interactive/types.js";
 export * from "./interactive/form-schema.js";
 export * from "./interactive/search-filter-schema.js";
 export * from "./interactive/portal-schema.js";
+export * from "./deployment/index.js";
+
 
 

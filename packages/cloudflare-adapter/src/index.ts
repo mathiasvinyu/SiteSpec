@@ -1,3 +1,2 @@
-export * from '../dist/index.js';
 export * from './adapter.js';
-
+export * from './cloudflare-pages-adapter.js';
