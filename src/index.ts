@@ -30,6 +30,8 @@ export * from "./interactive/portal-schema.js";
 export * from "./deployment/index.js";
 export * from "./cli/init-command.js";
 export * from "./cli/generate-command.js";
+export * from "./studio/index.js";
+
 
 
 

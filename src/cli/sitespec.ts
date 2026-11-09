@@ -28,7 +28,9 @@ import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visu
 import { handleAnalystCli } from "@sitespec/cli-analyst";
 import { initializeSiteSpec, ARCHETYPES } from "./init-command.js";
 import { runGenerateCommand } from "./generate-command.js";
+import { startStudioServer } from "../studio/server.js";
 import http from "node:http";
+
 
 
 // Register all modular blueprint visualizer views
@@ -44,8 +46,10 @@ globalRegistry.register("timeline", renderTimelineViewer);
 
 function printUsage(): void {
   console.log(`Usage:
+  sitespec studio [--port 3456] [--out <dir>]
   sitespec init [--name "Site Name"] [--template professional-services|local-business|saas|enterprise] [--out <dir>]
   sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean]
+
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
@@ -75,7 +79,26 @@ function main(): void {
     process.exit(0);
   }
 
+  if (command === "studio") {
+    let port = 3456;
+    let outDir = path.resolve(process.cwd(), "studio-site");
+
+    for (let i = 1; i < args.length; i++) {
+      if (args[i] === "--port" && args[i + 1]) {
+        port = parseInt(args[i + 1], 10) || 3456;
+        i++;
+      } else if (args[i] === "--out" && args[i + 1]) {
+        outDir = path.resolve(process.cwd(), args[i + 1]);
+        i++;
+      }
+    }
+
+    startStudioServer({ port, outDir });
+    return;
+  }
+
   if (command === "init") {
+
     let name = "My New Website";
     let template = "professional-services";
     let outDir = ".";
