@@ -19,3 +19,8 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Test Artifacts & Studio builds
+playwright-report/
+test-results/
+studio-site/
+

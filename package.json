@@ -11,6 +11,9 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
+    "test:browser": "playwright test",
+    "test:browser:ui": "playwright test --ui",
+    "test:browser:headed": "playwright test --headed",
     "preview": "node ./dist/cli/sitespec.js preview examples/veridian-peak-advisory.sitespec.yaml",
     "validate:example": "node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
     "export:schema": "node ./dist/cli/sitespec.js export-schema --out schemas/v1/sitespec.schema.json"
@@ -21,6 +24,7 @@
     "zod-to-json-schema": "^3.23.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@types/node": "^20.14.0",
     "typescript": "^5.5.4",
     "vitest": "^2.1.0"
@@ -29,4 +33,3 @@
     "node": ">=20.0.0"
   }
 }
-
