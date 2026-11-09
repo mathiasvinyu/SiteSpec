@@ -1,0 +1,95 @@
+{
+  "interactiveForms": [
+    {
+      "id": "contractor-project-estimator",
+      "title": "Contractor Project Cost Estimator",
+      "layout": "multi-step-wizard",
+      "steps": [
+        {
+          "id": "step-details",
+          "title": "Project Scope",
+          "fields": [
+            {
+              "id": "projectType",
+              "label": "Project Type",
+              "type": "select",
+              "required": true,
+              "options": [
+                { "value": "residential", "label": "Residential Renovation" },
+                { "value": "commercial", "label": "Commercial Buildout" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step-contact",
+          "title": "Contact Details",
+          "fields": [
+            {
+              "id": "clientEmail",
+              "label": "Email Address",
+              "type": "email",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "submission": {
+        "target": "webhook",
+        "endpoint": "$ZAPIER_ESTIMATOR_WEBHOOK",
+        "successMessage": "Thank you! We have received your project details."
+      },
+      "draftPersistence": true
+    }
+  ],
+  "searchFilters": [
+    {
+      "id": "knowledge-search",
+      "targetCollection": "resources",
+      "searchableFields": ["title", "summary", "category"],
+      "facets": [
+        {
+          "key": "category",
+          "label": "Resource Type",
+          "type": "pill-toggle",
+          "allowMultiple": false
+        }
+      ],
+      "emptyState": {
+        "title": "No resources match your search",
+        "message": "Please try different keywords.",
+        "resetLabel": "Clear Search"
+      }
+    }
+  ],
+  "portals": [
+    {
+      "id": "client-portal",
+      "baseRoute": "/portal",
+      "authGuard": {
+        "required": true,
+        "loginPath": "/login",
+        "unauthorizedRedirect": "/login?redirect=/portal"
+      },
+      "navigation": [
+        { "id": "dash", "label": "Dashboard", "route": "/portal" },
+        { "id": "files", "label": "Documents", "route": "/portal/files" }
+      ],
+      "views": [
+        {
+          "route": "/",
+          "title": "Client Overview",
+          "widgets": [
+            {
+              "id": "active-intakes",
+              "type": "metric-card",
+              "title": "Active Intake Submissions",
+              "config": { "count": 2 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+

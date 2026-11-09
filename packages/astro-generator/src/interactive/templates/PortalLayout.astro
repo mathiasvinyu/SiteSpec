@@ -1,0 +1,144 @@
+---
+interface NavItem {
+  id: string;
+  label: string;
+  route: string;
+}
+
+interface Widget {
+  id: string;
+  type: string;
+  title: string;
+  config: any;
+}
+
+interface Props {
+  title: string;
+  navigation: NavItem[];
+  widgets: Widget[];
+}
+
+const { title, navigation, widgets } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} - Client Portal</title>
+  </head>
+  <body class="portal-body">
+    <div class="portal-container">
+      <aside class="portal-sidebar" aria-label="Portal Navigation">
+        <div class="portal-brand">
+          <h2>Client Portal</h2>
+        </div>
+        <nav class="portal-nav">
+          <ul>
+            {navigation.map((item) => (
+              <li>
+                <a href={item.route} class="portal-nav-link">{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <main class="portal-main">
+        <header class="portal-topbar">
+          <h1>{title}</h1>
+          <div class="user-profile">
+            <span>Signed In</span>
+          </div>
+        </header>
+
+        <section class="portal-content">
+          <div class="widgets-grid">
+            {widgets.map((w) => (
+              <div class="widget-card" data-widget-type={w.type}>
+                <h3 class="widget-title">{w.title}</h3>
+                {w.type === 'metric-card' ? (
+                  <div class="metric-value">{w.config?.count ?? w.config?.value ?? '0'}</div>
+                ) : (
+                  <div class="widget-body">
+                    <p>{w.config?.description || 'Active widget'}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  .portal-body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+  }
+  .portal-container {
+    display: flex;
+    min-height: 100vh;
+  }
+  .portal-sidebar {
+    width: 260px;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 1.5rem;
+  }
+  .portal-nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 0 0;
+  }
+  .portal-nav-link {
+    display: block;
+    padding: 0.75rem 1rem;
+    color: #94a3b8;
+    text-decoration: none;
+    border-radius: 0.375rem;
+  }
+  .portal-nav-link:hover {
+    background: #1e293b;
+    color: #fff;
+  }
+  .portal-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .portal-topbar {
+    padding: 1.5rem 2rem;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .portal-content {
+    padding: 2rem;
+  }
+  .widgets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+  .widget-card {
+    background: #fff;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+  }
+  .metric-value {
+    font-size: 2.25rem;
+    font-weight: 700;
+    color: var(--color-primary, #2563eb);
+    margin-top: 0.5rem;
+  }
+</style>
+

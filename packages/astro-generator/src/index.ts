@@ -3,7 +3,13 @@ import type { GenerateOptions, GenerationResult } from './types.js';
 import { generateAstroSite } from './generator.js';
 import { AstroFrontendAdapter } from './adapter.js';
 
+export * from './interactive/interactive-form-generator.js';
+export * from './interactive/search-filter-generator.js';
+export * from './interactive/search-index-builder.js';
+export * from './interactive/portal-generator.js';
+
 export { generateAstroSite, AstroFrontendAdapter };
+
 export type {
   GenerateOptions,
   GenerationResult,

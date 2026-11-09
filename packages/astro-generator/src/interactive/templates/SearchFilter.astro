@@ -1,0 +1,159 @@
+---
+interface FacetOption {
+  key: string;
+  label: string;
+}
+
+interface Props {
+  targetCollection: string;
+  facets: FacetOption[];
+  emptyStateTitle?: string;
+  emptyStateMessage?: string;
+}
+
+const {
+  targetCollection,
+  facets,
+  emptyStateTitle = "No results found",
+  emptyStateMessage = "Try clearing selected filters."
+} = Astro.props;
+---
+
+<div class="sitespec-search-filter" data-collection={targetCollection}>
+  <div class="search-bar-row">
+    <label for="sitespec-search-input" class="sr-only">Search</label>
+    <input
+      id="sitespec-search-input"
+      type="search"
+      placeholder={`Search ${targetCollection}...`}
+      class="search-input"
+    />
+  </div>
+
+  {facets && facets.length > 0 && (
+    <div class="facets-group" role="group" aria-label="Filters">
+      <span class="facet-label">Filter:</span>
+      <div class="pill-list">
+        <button type="button" class="facet-pill active" data-category="all">All</button>
+        {facets.map((f) => (
+          <button type="button" class="facet-pill" data-category={f.key}>{f.label}</button>
+        ))}
+      </div>
+    </div>
+  )}
+
+  <div class="search-empty-state hidden" role="status" aria-live="polite">
+    <h3>{emptyStateTitle}</h3>
+    <p>{emptyStateMessage}</p>
+    <button type="button" class="btn-reset-filters">Reset filters</button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.sitespec-search-filter').forEach((container) => {
+    const input = container.querySelector('#sitespec-search-input');
+    const pills = container.querySelectorAll('.facet-pill');
+    const emptyState = container.querySelector('.search-empty-state');
+    const resetBtn = container.querySelector('.btn-reset-filters');
+    const cards = document.querySelectorAll('.entity-grid .entity-card');
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    function applyFilter() {
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const title = (card.getAttribute('data-title') || '').toLowerCase();
+        const category = (card.getAttribute('data-category') || '').toLowerCase();
+
+        const matchesQuery = !searchQuery || title.includes(searchQuery);
+        const matchesCat = activeCategory === 'all' || category === activeCategory;
+
+        if (matchesQuery && matchesCat) {
+          card.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+      }
+    }
+
+    if (input) {
+      input.addEventListener('input', (e) => {
+        searchQuery = (e.target.value || '').toLowerCase().trim();
+        applyFilter();
+      });
+    }
+
+    pills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        pills.forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeCategory = pill.getAttribute('data-category') || 'all';
+        applyFilter();
+      });
+    });
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        searchQuery = '';
+        activeCategory = 'all';
+        if (input) input.value = '';
+        pills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-category') === 'all'));
+        applyFilter();
+      });
+    }
+  });
+</script>
+
+<style>
+  .sitespec-search-filter {
+    margin-bottom: 2rem;
+  }
+  .search-input {
+    width: 100%;
+    max-width: 500px;
+    padding: 0.75rem 1rem;
+    border: 1px solid #cbd5e0;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .facets-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .pill-list {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .facet-pill {
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e0;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  .facet-pill.active {
+    background: var(--color-primary, #3182ce);
+    color: #fff;
+    border-color: var(--color-primary, #3182ce);
+  }
+  .search-empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    background: #f7fafc;
+    border-radius: 0.5rem;
+  }
+  .hidden {
+    display: none !important;
+  }
+</style>
+

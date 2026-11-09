@@ -15,8 +15,12 @@ import {
 } from "./pages-navigation.js";
 import { ExtensionsEnvelopeSchema, SpecVersionSchema } from "./primitives.js";
 import { BusinessSchema, SiteSchema } from "./site-business.js";
+import { InteractiveFormSpecSchema } from "../interactive/form-schema.js";
+import { SearchFilterSpecSchema } from "../interactive/search-filter-schema.js";
+import { PortalBlueprintSpecSchema } from "../interactive/portal-schema.js";
 
 export const MANDATORY_ROOT_SECTIONS = [
+
   "specVersion",
   "metadata",
   "site",
@@ -41,6 +45,9 @@ export const SiteSpecV1Schema = z
     pages: z.array(PageSchema).min(1),
     navigation: z.array(NavigationSchema).min(1),
     forms: z.array(FormSchema).optional(),
+    interactiveForms: z.array(InteractiveFormSpecSchema).optional(),
+    searchFilters: z.array(SearchFilterSpecSchema).optional(),
+    portals: z.array(PortalBlueprintSpecSchema).optional(),
     assets: z.array(AssetDescriptorSchema).optional(),
     deploymentProfiles: z.array(DeploymentProfileSchema).optional(),
     extensions: ExtensionsEnvelopeSchema.optional()
