@@ -1,0 +1,35 @@
+{
+  "name": "create-sitespec",
+  "version": "1.0.0",
+  "description": "Scaffold and generate production-grade websites from specification in seconds",
+  "bin": {
+    "create-sitespec": "./bin/create-sitespec.js"
+  },
+  "main": "./dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "sitespec",
+    "scaffolder",
+    "generator",
+    "astro",
+    "cms",
+    "cli"
+  ],
+  "author": "SiteSpec Team",
+  "license": "MIT",
+  "dependencies": {
+    "@sitespec/core": "workspace:*",
+    "@sitespec/astro-generator": "workspace:*",
+    "prompts": "^2.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/prompts": "^2.4.9",
+    "typescript": "^5.3.0",
+    "vitest": "^2.1.0"
+  }
+}
