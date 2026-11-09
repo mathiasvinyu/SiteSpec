@@ -42,6 +42,8 @@ export interface ResolvedRoute {
   layoutFile: string;
   seo: ResolvedPageSEO;
   sections: ResolvedSection[];
+  collectionSlug?: string;
+  mockRecords?: Array<{ params: Record<string, string>; props?: Record<string, any> }>;
 }
 
 export interface ResolvedPageSEO {

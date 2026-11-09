@@ -141,6 +141,21 @@ export async function generateAstroSite(
     content: JSON.stringify(navigation, null, 2)
   });
 
+  // Emit mock hydrated collection dataset
+  const mockDataset: Record<string, any[]> = {};
+  for (const route of routes) {
+    if (route.collectionSlug && route.mockRecords) {
+      mockDataset[route.collectionSlug] = route.mockRecords.map(r => ({
+        ...r.params,
+        ...(r.props || {})
+      }));
+    }
+  }
+  files.push({
+    filePath: 'src/data/mock-content.json',
+    content: JSON.stringify(mockDataset, null, 2)
+  });
+
   const routesGenerated: string[] = [];
 
   for (const route of routes) {

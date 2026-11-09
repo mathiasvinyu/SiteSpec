@@ -6,9 +6,8 @@ export function renderAstroPage(route: ResolvedRoute): string {
   // In Astro static mode, parameterized routes need getStaticPaths()
   const staticPathsSnippet = isDynamicRoute
     ? `export async function getStaticPaths() {
-  return [
-    { params: { slug: 'sample-entry' } }
-  ];
+  const records = ${JSON.stringify(route.mockRecords || [{ params: { slug: 'sample-entry' } }], null, 2)};
+  return records;
 }\n`
     : '';
 

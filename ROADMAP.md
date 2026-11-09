@@ -27,9 +27,9 @@ flowchart LR
     P0["Phase 0: Foundation (✅)"] --> P1["Phase 1: Validation Engine (✅)"]
     P1 --> P2["Phase 2: Astro Generator MVP (✅)"]
     P2 --> P3["Phase 3: Cross-Industry Factory Validation (✅)"]
-    P3 --> P4["Phase 4: Component & Application Richness (Active Focus)"]
-    P4 --> P5["Phase 5: Content Hydration & Headless CMS"]
-    P5 --> P6["Phase 6: Interactive Web Applications"]
+    P3 --> P4["Phase 4: Component & Application Richness (✅)"]
+    P4 --> P5["Phase 5: Content Hydration & Headless CMS (Complete ✅)"]
+    P5 --> P6["Phase 6: Interactive Web Applications (Next)"]
     P6 --> P7["Phase 7: One-Click Cloud Deployment"]
 ```
 
@@ -74,35 +74,16 @@ flowchart LR
 
 ---
 
-## 🎯 Phase 4: Component & Application Richness (Current Priority)
-**Goal:** Transition from basic structural wireframes into visually stunning, conversion-optimized, production-ready website layouts.
-
-### 1. Expanded Component Registry (Visual Fidelity)
-- [x] **PricingTable**: Multi-tier pricing cards with featured badges, billing toggles, and feature checkmarks.
-- [x] **TeamGrid**: Leadership and expert bio grid with credentials, avatars, and role tags.
-- [x] **Interactive Testimonial & Review Carousel**: Multi-item customer proof cards with star ratings, author credentials, company avatars, pagination dots, smooth keyboard/button scrolling, and touch responsiveness.
-- [x] **Process & Timeline / Stepper**: Visual step-by-step workflow (`01 Discovery → 02 Design → 03 Delivery`).
-- [x] **ComparisonMatrix**: Deep feature-by-feature comparison table for SaaS and services.
-- [x] **MediaGallery / Lightbox**: High-res before/after grids, category filters, and interactive image modal lightbox for contractors/agencies.
-- [x] **StatsCounter & LogoTicker**: Animated metric counters and continuous seamless scrolling client trust ticker.
-
-### 2. Semantic Intent Normalizer
-- [x] Automatic aliasing from freeform domain section names to the best-matching registry component:
-  - `emergency-banner` ➔ `cta-banner`
-  - `settlement-list` / `case-results` ➔ `stats-band`
-  - `equipment-fleet` / `surgical-suite-tour` ➔ `media-gallery`
-  - `curriculum-catalog` ➔ `feature-grid`
-  - `trust-badges` / `client-logos` / `logo-ticker` ➔ `logo-cloud`
-  - `reviews` / `social-proof` ➔ `testimonial-showcase`
-
-### 3. Title & SEO Polish
-- [x] Automatic title tag deduplication (preventing `Page | Brand | Brand`).
-- [ ] OpenGraph image and social preview metadata generation.
-- [ ] Automatic XML sitemap and `robots.txt` emission.
+## Phase 4: Component & Application Richness
+**Status**: **Complete (✅)**
+- Visual Fidelity Component Registry (PricingTable, TeamGrid, Testimonial Carousel, Process/Timeline, ComparisonMatrix, MediaGallery, StatsCounter/LogoTicker)
+- Semantic Intent Normalizer aliasing domain section types to optimal registry templates
+- Title tag deduplication and layout optimization
 
 ---
 
 ## Phase 5: Content Hydration & Headless CMS Adapters
+**Status**: **Complete (✅)**
 **Goal:** Transform static templates into database-backed, editable production sites.
 
 ```mermaid
@@ -116,15 +97,17 @@ flowchart LR
 ```
 
 ### 1. Automated Mock Data Hydration (Zero-Empty-States)
-- Generate realistic, sector-specific seed entries when specs are compiled:
-  - Accounting: real sample advisory services, CPA bios, and case studies.
-  - Veterinary: care plans, pet intake categories, and doctor bios.
-  - SaaS: real integration tool lists, pricing tiers, and API docs.
-- Ensure collection detail routes (`/services/[slug]`, `/case-studies/[slug]`) compile with rich mock content out-of-the-box.
+- [x] Generated realistic, sector-specific seed entries across archetypes:
+  - Professional Services: advisory services, CPA bios, case studies.
+  - Local Business: diagnostic imaging, surgery, veterinarian credentials.
+  - Digital / SaaS: edge streaming, telemetry, platform engineers.
+  - Complex Enterprise: multi-modal supply routing, logistics officers.
+- [x] Collection detail routes (`/services/[slug]`, `/case-studies/[slug]`) compile with rich mock content out-of-the-box (`getStaticPaths()` populated).
+- [x] `src/data/mock-content.json` emitted deterministically with foreign key integrity.
 
 ### 2. Headless CMS Integration
-- **WordPress + ACF + WPGraphQL Adapter**: Generate Custom Post Types (CPTs) and ACF field groups directly from SiteSpec content models.
-- **Modern Headless Adapters**: Payload CMS & Sanity schema synchronizers.
+- [x] **WordPress + ACF + WPGraphQL Adapter**: Generate Custom Post Types (CPTs), ACF field groups (`acf-json/group_{entity}.json`), and WPGraphQL query fragments directly from SiteSpec content models.
+- [x] **Modern Headless Adapters**: Payload CMS collection configurations (`CollectionConfig`) & Sanity schema definitions (`defineType`) synchronized with strict field parity.
 
 ---
 

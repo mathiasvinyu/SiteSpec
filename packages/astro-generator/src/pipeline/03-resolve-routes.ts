@@ -1,10 +1,17 @@
 import type { SiteSpec, ResolvedRoute, ResolvedSection } from '../types.js';
 import { resolveLayoutForTemplate } from './05-resolve-layout.js';
 import { lookupRegistryComponent } from '../registry/index.js';
+import { MockDataGenerator } from '@sitespec/core';
 
 export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
   const routes: ResolvedRoute[] = [];
   const siteTitle = spec.site?.name || 'SiteSpec Website';
+
+  // Generate deterministic mock datasets for collections
+  const hydration = MockDataGenerator.hydrate(spec as any, {
+    seed: spec.metadata?.id || 'sitespec-mock-seed',
+    archetype: (spec.site as any)?.archetype || 'professional-services'
+  });
 
   // Build a lookup of pages by id
   const pageMap = new Map<string, any>();
@@ -76,6 +83,21 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
       }
     }
 
+    // Match dynamic collection slug e.g. "services/[slug]" -> "services"
+    let collectionSlug: string | undefined;
+    let mockRecords: Array<{ params: Record<string, string>; props?: Record<string, any> }> | undefined;
+
+    const dynamicMatch = canonicalPath.match(/\/([a-zA-Z0-9_-]+)\/\[([a-zA-Z0-9_-]+)\]/);
+    if (dynamicMatch) {
+      collectionSlug = dynamicMatch[1];
+      const paramName = dynamicMatch[2];
+      const collItems = hydration.collections[collectionSlug] || hydration.collections['services'] || [];
+      mockRecords = collItems.map((item) => ({
+        params: { [paramName]: item.slug },
+        props: { item: item.data, title: item.title, id: item.id }
+      }));
+    }
+
     routes.push({
       pageId: page.id,
       slug: page.slug,
@@ -88,7 +110,9 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
         description,
         canonicalUrl: canonicalPath
       },
-      sections
+      sections,
+      collectionSlug,
+      mockRecords
     });
   }
 

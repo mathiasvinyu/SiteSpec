@@ -1,0 +1,157 @@
+{
+  "generator": "@sitespec/astro-generator",
+  "generatorVersion": "1.0.0",
+  "specId": "sitespec-veridian-peak-advisory",
+  "specRevision": "1.0.0",
+  "generatedAt": "2026-11-08T22:15:53.541Z",
+  "files": {
+    "astro.config.mjs": {
+      "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
+      "byteSize": 170
+    },
+    "package.json": {
+      "hash": "7a2707dbc50422ee065cf0441a00870dea4bfea5034ea0fe5a0ddd0a76e6bba2",
+      "byteSize": 276
+    },
+    "tsconfig.json": {
+      "hash": "9e08450cfd7374f041f7de63a423f374acf40e490a4b0975691509ed9dd1109c",
+      "byteSize": 110
+    },
+    "src/styles/reset.css": {
+      "hash": "8ee5c8b38bbe27879cf963443d4277757da5ce86a45cd9c949cc187e5d31c3c2",
+      "byteSize": 662
+    },
+    "src/styles/tokens.css": {
+      "hash": "11afc1817e754c75793c03f6d4605fccd44a9e49cd33a64d029b6e7250ad5df2",
+      "byteSize": 942
+    },
+    "src/styles/global.css": {
+      "hash": "1899b82c311a9c91b55713c06c2142cd08cbcd0fa686ceff063c410e8354427a",
+      "byteSize": 332
+    },
+    "src/layouts/DefaultLayout.astro": {
+      "hash": "c97d551d5c11e755490569180971df67db449882859bf93b555cfa48b7ae73ee",
+      "byteSize": 708
+    },
+    "src/layouts/LandingLayout.astro": {
+      "hash": "5a092a2443805c032008f023ca407aaef563ce05d7817adb9d8838945e99d90f",
+      "byteSize": 736
+    },
+    "src/layouts/ContentLayout.astro": {
+      "hash": "e9024225ebc96fc808f5d35021fd2cd0536c07a0c843c234cca85f9fa3bbe567",
+      "byteSize": 827
+    },
+    "src/components/BaseHead.astro": {
+      "hash": "eeddd298dfee9188ca01b0151ea1cb1660e89cb62c1bcc9569e45b402f4ebf6a",
+      "byteSize": 543
+    },
+    "src/components/navigation/Header.astro": {
+      "hash": "493fd98cc10f2372e4048aa1317ae217735f008fe79237783666507426631492",
+      "byteSize": 1184
+    },
+    "src/components/navigation/Footer.astro": {
+      "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
+      "byteSize": 2122
+    },
+    "src/components/registry/Hero.astro": {
+      "hash": "434d340f9fca16fd4472be1673c9492e4340da1a14936d190ecbc6e15d32b44a",
+      "byteSize": 2167
+    },
+    "src/components/registry/FeatureGrid.astro": {
+      "hash": "c2d940e62d9f3918386c414763a211e418b415cb321ca03573388271acfe2dd9",
+      "byteSize": 1951
+    },
+    "src/components/registry/SplitContent.astro": {
+      "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
+      "byteSize": 1929
+    },
+    "src/components/registry/Stats.astro": {
+      "hash": "8eb9a48cfd275841fc52b5e5efcd091429ffabb1c2d2972f3aa518b8185d462e",
+      "byteSize": 1294
+    },
+    "src/components/registry/Testimonials.astro": {
+      "hash": "c52b600d84edc09e0c04397b94706681e07663965c199c6a579bca16f3aac47b",
+      "byteSize": 11831
+    },
+    "src/components/registry/FAQ.astro": {
+      "hash": "697fa5071a67e7790a8cdd788056e2a6655f27d5eedf9208431f37d6aa9355da",
+      "byteSize": 1718
+    },
+    "src/components/registry/CTA.astro": {
+      "hash": "c5c6ad218effdc346eb59088472ff8c38de4a6baed9357cf50455c234c38d307",
+      "byteSize": 1853
+    },
+    "src/components/registry/ContactForm.astro": {
+      "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",
+      "byteSize": 2399
+    },
+    "src/components/registry/RichText.astro": {
+      "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
+      "byteSize": 690
+    },
+    "src/components/registry/PricingTable.astro": {
+      "hash": "5c1a596a288cf10add447f00d077f4a3198ab2196f69c3a4ac0b70463e8a44b0",
+      "byteSize": 5173
+    },
+    "src/components/registry/ComparisonMatrix.astro": {
+      "hash": "0217f6f86c7f32a465636b7813de11d3274cfb50a29d0523223d552ce8ab0044",
+      "byteSize": 11450
+    },
+    "src/components/registry/MediaGallery.astro": {
+      "hash": "0498fb6d2658b7e07780459b8cf80a6828f3700884a1df6c1dafcfc5c0d200d7",
+      "byteSize": 12541
+    },
+    "src/components/registry/LogoTicker.astro": {
+      "hash": "d97c880bfe329d19ed2e4011aef36474eb5c2917b5d0f64b1c67837de672a62e",
+      "byteSize": 5409
+    },
+    "src/components/registry/TeamGrid.astro": {
+      "hash": "d5417a2d01cf833207c97c7aabf5d3a6c694b75955fb521c2f324adcec5b76ee",
+      "byteSize": 3485
+    },
+    "src/components/registry/ProcessSteps.astro": {
+      "hash": "01b2a802396c1c751d92bcb99e9295ea2f2a837465dbf3f7850d158445c05b83",
+      "byteSize": 5842
+    },
+    "src/data/navigation.json": {
+      "hash": "0e4d8244875b2c5d5f1a8ef9879e520b36e137436fb48737bbea89ca82810b4b",
+      "byteSize": 1754
+    },
+    "src/data/mock-content.json": {
+      "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "byteSize": 2
+    },
+    "src/pages/index.astro": {
+      "hash": "4e3f1ae453e0577cc44ea0fd6cde05a37705c48bc348ca6d37d8e021f8c2e82f",
+      "byteSize": 1753
+    },
+    "src/pages/services.astro": {
+      "hash": "c347f817f76fae8490f4606abb25ef81bce53891f995cb991be0fb0ec6c89d62",
+      "byteSize": 589
+    },
+    "src/pages/services/[slug].astro": {
+      "hash": "56d4ebd91cdad3448c69717163d52eb5e780fb8eff8e49d83e4fcc48dc5851a4",
+      "byteSize": 598
+    },
+    "src/pages/case-studies.astro": {
+      "hash": "5d84e80d0b4ad4ed9b2e76658813e4f9c7efe78d3c4edd94761484f75ce74c2c",
+      "byteSize": 562
+    },
+    "src/pages/case-studies/[slug].astro": {
+      "hash": "20b4a0ad76d9a66113a7383662dd680f9edfe22ccd2ccbe4e25ccfc8ee1aef93",
+      "byteSize": 645
+    },
+    "src/pages/about.astro": {
+      "hash": "65fb5c2a4d6eab85c3b939be5ae16a877f2137274bdbae59d33af815be5ddbf8",
+      "byteSize": 568
+    },
+    "src/pages/contact.astro": {
+      "hash": "85ab9bbaefd57046baa14cf01ac2c92163ff59f79219553514d3aeb5f31654a4",
+      "byteSize": 789
+    },
+    "src/pages/privacy-policy.astro": {
+      "hash": "6d92ac5f9e5a19b37cb82408fc325fb562d876a96a56ac96348cce86133c3498",
+      "byteSize": 678
+    }
+  }
+}

@@ -11,7 +11,7 @@ export interface AdapterValidationResult {
     valid: boolean;
     diagnostics: DiagnosticItem[];
 }
-export interface BaseAdapter<TCapabilities extends Record<string, unknown> = Record<string, unknown>> {
+export interface BaseAdapter<TCapabilities extends object = object> {
     readonly id: string;
     readonly name: string;
     readonly version: string;
@@ -127,5 +127,39 @@ export interface DeploymentAdapter extends BaseAdapter<DeploymentCapabilities> {
         manifest: unknown;
     }>;
     deploy(input: DeploymentInput): Promise<DeploymentResult>;
+}
+export type ContentFieldType = 'string' | 'text' | 'markdown' | 'richText' | 'number' | 'boolean' | 'date' | 'dateTime' | 'image' | 'media' | 'reference' | 'repeater' | 'select' | 'enum';
+export interface HydratedRecord {
+    id: string;
+    entityId: string;
+    slug: string;
+    title: string;
+    data: Record<string, unknown>;
+    metadata: {
+        createdAt: string;
+        updatedAt: string;
+        author?: string;
+        status: 'published' | 'draft';
+    };
+}
+export interface HydratedDataset {
+    archetype: string;
+    generatedAt: string;
+    collections: Record<string, HydratedRecord[]>;
+}
+export interface CMSExportOptions {
+    outDir: string;
+    prefix?: string;
+    enableGraphQL?: boolean;
+    target?: 'wordpress' | 'payload' | 'sanity';
+}
+export interface CMSExportResult {
+    adapterId: string;
+    outDir: string;
+    filesEmitted: string[];
+    schemasEmitted: string[];
+    collectionsEmitted: string[];
+    queriesEmitted?: string[];
+    diagnostics: DiagnosticItem[];
 }
 //# sourceMappingURL=types.d.ts.map

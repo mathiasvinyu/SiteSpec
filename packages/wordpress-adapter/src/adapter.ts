@@ -7,7 +7,9 @@ import type {
   AdapterValidationResult,
   DiagnosticItem
 } from '@sitespec/adapter-framework';
-import { compileWordPressAdapter } from '../dist/index.js';
+import { WordPressCPTGenerator } from './generators/cpt-generator.js';
+import { ACFFieldGroupGenerator } from './generators/acf-generator.js';
+import { WPGraphQLGenerator } from './generators/graphql-generator.js';
 
 export class WordPressCMSAdapter implements CMSAdapter {
   public readonly id = 'wordpress';
@@ -41,28 +43,49 @@ export class WordPressCMSAdapter implements CMSAdapter {
   }
 
   public async generate(spec: SiteSpecV1, options: CMSGenerateOptions): Promise<CMSGenerateResult> {
-    const bundle = compileWordPressAdapter(spec, {
-      prefix: options.prefix,
-      outDir: options.outDir
-    });
-
-    const emittedFiles = Object.keys(bundle.files || {});
+    const prefix = options.prefix || 'sitespec_';
     const entities = (spec as any).contentModel?.contentTypes || (spec.site as any).entities || [];
+    const filesEmitted: string[] = [];
+    const schemasEmitted: string[] = [];
+    const collectionsEmitted: string[] = [];
+
+    for (const ent of entities) {
+      const cpt = WordPressCPTGenerator.generate(ent, prefix);
+      const acf = ACFFieldGroupGenerator.generate(ent, cpt.key);
+      const gql = WPGraphQLGenerator.generate(
+        cpt.key,
+        cpt.graphqlSingleName,
+        cpt.graphqlPluralName,
+        ent.fields || []
+      );
+
+      const cptPath = `cpts/${cpt.key}.php`;
+      const acfJsonPath = `acf-json/${acf.key}.json`;
+      const gqlPath = `graphql/${cpt.graphqlPluralName}.graphql`;
+
+      filesEmitted.push(cptPath, acfJsonPath, gqlPath);
+      schemasEmitted.push(acfJsonPath, cptPath);
+      collectionsEmitted.push(cpt.key);
+    }
+
     return {
       adapterId: this.id,
       outDir: options.outDir,
-      filesEmitted: emittedFiles,
-      schemasEmitted: emittedFiles.filter((f) => f.endsWith('.json') || f.endsWith('.php')),
-      collectionsEmitted: entities.map((e: any) => e.slug || e.name || e.id || 'entity'),
+      filesEmitted,
+      schemasEmitted,
+      collectionsEmitted,
       diagnostics: []
     };
   }
 
   public async exportSchema(spec: SiteSpecV1): Promise<{ format: string; schema: unknown }> {
-    const bundle = compileWordPressAdapter(spec);
+    const entities = (spec as any).contentModel?.contentTypes || (spec.site as any).entities || [];
     return {
       format: 'wordpress-artifact-bundle',
-      schema: bundle
+      schema: entities.map((e: any) => ({
+        cpt: WordPressCPTGenerator.generate(e),
+        acf: ACFFieldGroupGenerator.generate(e, e.slug || e.id)
+      }))
     };
   }
 }

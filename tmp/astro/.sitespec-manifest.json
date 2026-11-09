@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-08T21:21:37.066Z",
+  "generatedAt": "2026-11-08T22:15:52.422Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -98,12 +98,12 @@
       "byteSize": 11450
     },
     "src/components/registry/MediaGallery.astro": {
-      "hash": "90d5071b668c0236b708b559f9cc42abc5c6a40ebd8b415ba4b8b40985cdd94e",
-      "byteSize": 12540
+      "hash": "0498fb6d2658b7e07780459b8cf80a6828f3700884a1df6c1dafcfc5c0d200d7",
+      "byteSize": 12541
     },
     "src/components/registry/LogoTicker.astro": {
-      "hash": "ef0a5cf58223ddb1365db6fb8c6a3f3dcd328151afadeb9996f94ae296230dd6",
-      "byteSize": 5408
+      "hash": "d97c880bfe329d19ed2e4011aef36474eb5c2917b5d0f64b1c67837de672a62e",
+      "byteSize": 5409
     },
     "src/components/registry/TeamGrid.astro": {
       "hash": "d5417a2d01cf833207c97c7aabf5d3a6c694b75955fb521c2f324adcec5b76ee",
@@ -117,6 +117,10 @@
       "hash": "0e4d8244875b2c5d5f1a8ef9879e520b36e137436fb48737bbea89ca82810b4b",
       "byteSize": 1754
     },
+    "src/data/mock-content.json": {
+      "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "byteSize": 2
+    },
     "src/pages/index.astro": {
       "hash": "4e3f1ae453e0577cc44ea0fd6cde05a37705c48bc348ca6d37d8e021f8c2e82f",
       "byteSize": 1753
@@ -126,16 +130,16 @@
       "byteSize": 589
     },
     "src/pages/services/[slug].astro": {
-      "hash": "338d07394dee9f5f19dd114d95eca5eb05eea074c0542ad23ec277d97173c0d3",
-      "byteSize": 555
+      "hash": "56d4ebd91cdad3448c69717163d52eb5e780fb8eff8e49d83e4fcc48dc5851a4",
+      "byteSize": 598
     },
     "src/pages/case-studies.astro": {
       "hash": "5d84e80d0b4ad4ed9b2e76658813e4f9c7efe78d3c4edd94761484f75ce74c2c",
       "byteSize": 562
     },
     "src/pages/case-studies/[slug].astro": {
-      "hash": "d40a7ec93d35c7b96635191cc1055ae0cedf6c2da06b23980d74207ef382978e",
-      "byteSize": 602
+      "hash": "20b4a0ad76d9a66113a7383662dd680f9edfe22ccd2ccbe4e25ccfc8ee1aef93",
+      "byteSize": 645
     },
     "src/pages/about.astro": {
       "hash": "65fb5c2a4d6eab85c3b939be5ae16a877f2137274bdbae59d33af815be5ddbf8",

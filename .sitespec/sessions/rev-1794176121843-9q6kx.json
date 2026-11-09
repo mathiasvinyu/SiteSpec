@@ -1,0 +1,21 @@
+{
+  "sessionId": "rev-1794176121843-9q6kx",
+  "title": "Global Storefront Launch Review",
+  "description": "Multi-stakeholder review of payment and catalog specifications",
+  "status": "completed",
+  "target": {
+    "targetType": "sitespec",
+    "targetId": "sitespec-v1",
+    "title": "Storefront Master Spec"
+  },
+  "hostUserId": "lead-arch-1",
+  "hostDisplayName": "Alice (Architect)",
+  "participantIds": [
+    "lead-arch-1",
+    "rev-bob",
+    "app-carol"
+  ],
+  "createdAt": "2026-11-08T22:15:21.842Z",
+  "updatedAt": "2026-11-08T22:15:21.872Z",
+  "completedAt": "2026-11-08T22:15:21.872Z"
+}

@@ -16,7 +16,7 @@
     "baseUrl": ".",
     "paths": {
       "@sitespec/core": ["../../dist/index.d.ts"],
-      "@sitespec/adapter-framework": ["../adapter-framework/src/index.ts"]
+      "@sitespec/adapter-framework": ["../adapter-framework/src/index.d.ts"]
     }
   },
   "include": ["src/**/*"]

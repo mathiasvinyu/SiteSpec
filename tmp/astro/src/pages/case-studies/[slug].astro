@@ -3,9 +3,14 @@
 import Layout from '../../layouts/DefaultLayout.astro';
 
 export async function getStaticPaths() {
-  return [
-    { params: { slug: 'sample-entry' } }
-  ];
+  const records = [
+  {
+    "params": {
+      "slug": "sample-entry"
+    }
+  }
+];
+  return records;
 }
 const title = "Detail | Case Study | Veridian Peak Advisory";
 const description = "How Veridian Peak delivered verified energy savings for .";

@@ -1,14 +1,17 @@
+import { ContractMapper } from '@sitespec/adapter-framework';
+
 export function compileSanitySchema(entity: any): string {
   const name = entity.slug || entity.id || entity.name || 'documentType';
   const title = entity.title || entity.name || name;
   const fields = entity.fields || [];
 
   const fieldDefs = fields.map((f: any) => {
-    const fieldType = f.type === 'reference' ? 'reference' : f.type === 'image' ? 'image' : f.type === 'number' ? 'number' : 'string';
+    const rawType = f.type || 'string';
+    const fieldType = ContractMapper.mapToSanity(rawType);
     const refTarget = f.target ? `, to: [{ type: '${f.target}' }]` : '';
     return `    defineField({
-      name: '${f.name}',
-      title: '${f.title || f.name}',
+      name: '${f.name || f.id}',
+      title: '${f.title || f.label || f.name || f.id}',
       type: '${fieldType}'${refTarget}
     })`;
   }).join(',\n');
@@ -25,4 +28,3 @@ ${fieldDefs}
 });
 `;
 }
-
