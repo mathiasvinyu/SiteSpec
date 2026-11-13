@@ -21,11 +21,11 @@ export function generatePayloadConfig(options: PayloadConfigOptions): string {
   ].join(', ');
 
   const seedHook = options.enableSeeder
-    ? `  onInit: async (payload) => {
+    ? `  onInit: async (payload: any) => {
     try {
       const { seedDatabase } = await import('./src/seed.js');
       await seedDatabase(payload);
-    } catch (err) {
+    } catch (err: any) {
       payload.logger.error({ err }, 'Error running initial database seed');
     }
   },`
