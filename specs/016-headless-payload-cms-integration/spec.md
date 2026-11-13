@@ -109,3 +109,4 @@ So that unpublished drafts can be reviewed visually in real time before publishi
 - Target CMS is **Payload CMS 3.0** (Next.js-based / REST / GraphQL).
 - Default query protocol is Payload's standard REST API (`/api/{collection}?where[slug][equals]={slug}`).
 - Astro runs in hybrid/static mode (SSG for standard routes with optional SSR for live preview endpoints).
+
