@@ -3,13 +3,37 @@ import type { ResolvedRoute } from '../types.js';
 export function renderAstroPage(route: ResolvedRoute): string {
   const isDynamicRoute = route.filePath.includes('[') || route.filePath.includes('{');
 
-  // In Astro static mode, parameterized routes need getStaticPaths()
-  const staticPathsSnippet = isDynamicRoute
-    ? `export async function getStaticPaths() {
-  const records = ${JSON.stringify(route.mockRecords || [{ params: { slug: 'sample-entry' } }], null, 2)};
-  return records;
-}\n`
-    : '';
+  // In Astro static mode, parameterized routes query Payload CMS dynamically with fallback to seed mock records
+  let staticPathsSnippet = '';
+  if (isDynamicRoute) {
+    const fallbackRecords = JSON.stringify(route.mockRecords || [{ params: { slug: 'sample-entry' } }], null, 2);
+    const collectionSlug = route.collectionSlug;
+
+    if (collectionSlug) {
+      staticPathsSnippet = `export async function getStaticPaths() {
+  const fallback = ${fallbackRecords};
+  try {
+    const { payloadClient } = await import('../../lib/payload-client');
+    if (payloadClient.isConfigured()) {
+      const docs = await payloadClient.find('${collectionSlug}');
+      if (docs && docs.length > 0) {
+        return docs.map((doc: any) => ({
+          params: { slug: doc.slug || doc.id },
+          props: { item: doc, title: doc.title || doc.name, id: doc.id }
+        }));
+      }
+    }
+  } catch (err) {
+    console.warn('[SiteSpec] Payload CMS fetch failed, using local mock data:', err);
+  }
+  return fallback;
+}\n`;
+    } else {
+      staticPathsSnippet = `export async function getStaticPaths() {
+  return ${fallbackRecords};
+}\n`;
+    }
+  }
 
   const sectionsMarkup = route.sections.length > 0
     ? route.sections.map(s => `  <${s.componentName} {...${JSON.stringify(s.props)}} />`).join('\n')

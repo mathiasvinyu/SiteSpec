@@ -7,6 +7,7 @@ import { resolveTokensToCss } from './pipeline/02-resolve-tokens.js';
 import { resolveRoutes } from './pipeline/03-resolve-routes.js';
 import { resolveNavigation } from './pipeline/04-resolve-nav.js';
 import { renderAstroPage } from './pipeline/06-resolve-comps.js';
+import { generatePayloadClientModule } from './pipeline/07-payload-client.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -155,6 +156,25 @@ export async function generateAstroSite(
     filePath: 'src/data/mock-content.json',
     content: JSON.stringify(mockDataset, null, 2)
   });
+
+  // 3b. Headless CMS Client & Environment configuration
+  const hasCollections = Object.keys(mockDataset).length > 0 || ((spec as any).contentModel?.contentTypes?.length > 0);
+  const shouldEmitPayloadClient = options.cms === 'payload' || (options.cms !== 'none' && hasCollections);
+
+  if (shouldEmitPayloadClient) {
+    files.push({
+      filePath: 'src/lib/payload-client.ts',
+      content: generatePayloadClientModule()
+    });
+
+    files.push({
+      filePath: '.env.example',
+      content: `# Payload CMS API Configuration
+PAYLOAD_PUBLIC_SERVER_URL=http://localhost:3000
+PAYLOAD_API_KEY=
+`
+    });
+  }
 
   const routesGenerated: string[] = [];
 

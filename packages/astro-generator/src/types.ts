@@ -14,6 +14,9 @@ export interface GenerateOptions {
 
   /** Include debug comments and unminified formatting */
   debug?: boolean;
+
+  /** Headless CMS client integration to emit ('payload' | 'none', default: 'payload' when collections exist) */
+  cms?: 'payload' | 'none';
 }
 
 export interface GenerationDiagnostic {

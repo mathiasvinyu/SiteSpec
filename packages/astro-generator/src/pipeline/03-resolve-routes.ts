@@ -87,11 +87,11 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
       }
     }
 
-    // Match dynamic collection slug e.g. "services/[slug]" -> "services"
+    // Match dynamic collection slug e.g. "services/[slug]" or "services/{slug}" -> "services"
     let collectionSlug: string | undefined;
     let mockRecords: Array<{ params: Record<string, string>; props?: Record<string, any> }> | undefined;
 
-    const dynamicMatch = canonicalPath.match(/\/([a-zA-Z0-9_-]+)\/\[([a-zA-Z0-9_-]+)\]/);
+    const dynamicMatch = canonicalPath.match(/\/([a-zA-Z0-9_-]+)\/(?:\[|\{)([a-zA-Z0-9_-]+)(?:\]|\})/);
     if (dynamicMatch) {
       collectionSlug = dynamicMatch[1];
       const paramName = dynamicMatch[2];

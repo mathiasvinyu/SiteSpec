@@ -58,3 +58,4 @@ export class PayloadClient {
 
 - **Decision 1: Use native `fetch` with `AbortSignal`**: No external client dependencies (e.g., `axios`, `@payloadcms/sdk`) are injected into the generated Astro project. Standard fetch keeps the generated Astro site lightweight and portable.
 - **Decision 2: Strict Fallback Integrity**: `mock-content.json` remains the local source of truth for seed data. Live CMS queries are an additive, graceful layer.
+

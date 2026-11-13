@@ -44,3 +44,4 @@ const post = await payloadClient.findBySlug('posts', 'real-time-cloud-telemetry'
 ## 4. Offline / SSG Fallback
 
 If `PAYLOAD_PUBLIC_SERVER_URL` is omitted, offline, or times out, the client automatically falls back to deterministic data from `src/data/mock-content.json`. Static site builds (`astro build`) will always succeed.
+
