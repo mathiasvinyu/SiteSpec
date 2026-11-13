@@ -105,3 +105,4 @@ So that local development requires zero external database dependencies while clo
 
 - Emitted Payload app targets **Payload CMS v3** running on Next.js 15 App Router.
 - Local database default is SQLite via `@payloadcms/db-sqlite` to eliminate local Docker/database prerequisites.
+
