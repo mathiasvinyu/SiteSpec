@@ -1,0 +1,13 @@
+{
+  "name": "my-demo-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Headless Website workspace for My Demo Site",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:web": "pnpm --filter \"./apps/web\" dev",
+    "dev:cms": "pnpm --filter \"./apps/cms\" dev",
+    "build": "pnpm -r build",
+    "start": "pnpm -r --parallel start"
+  }
+}

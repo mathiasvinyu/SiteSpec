@@ -1,0 +1,161 @@
+{
+  "generator": "@sitespec/astro-generator",
+  "generatorVersion": "1.0.0",
+  "specId": "sitespec-saas-cloudpulse",
+  "specRevision": "1.0.0",
+  "generatedAt": "2026-11-13T11:52:25.208Z",
+  "files": {
+    "astro.config.mjs": {
+      "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
+      "byteSize": 170
+    },
+    "package.json": {
+      "hash": "ca6fb8bd56d553d9bfccf419c53ad3d5b70f9a30d016177337cf1fecb37789c9",
+      "byteSize": 262
+    },
+    "tsconfig.json": {
+      "hash": "9e08450cfd7374f041f7de63a423f374acf40e490a4b0975691509ed9dd1109c",
+      "byteSize": 110
+    },
+    "src/styles/reset.css": {
+      "hash": "8ee5c8b38bbe27879cf963443d4277757da5ce86a45cd9c949cc187e5d31c3c2",
+      "byteSize": 662
+    },
+    "src/styles/tokens.css": {
+      "hash": "a7aa94732141ec51c25eeb9802e75306f81983576413db2e4738e65983e1a269",
+      "byteSize": 942
+    },
+    "src/styles/global.css": {
+      "hash": "1899b82c311a9c91b55713c06c2142cd08cbcd0fa686ceff063c410e8354427a",
+      "byteSize": 332
+    },
+    "src/layouts/DefaultLayout.astro": {
+      "hash": "c97d551d5c11e755490569180971df67db449882859bf93b555cfa48b7ae73ee",
+      "byteSize": 708
+    },
+    "src/layouts/LandingLayout.astro": {
+      "hash": "5a092a2443805c032008f023ca407aaef563ce05d7817adb9d8838945e99d90f",
+      "byteSize": 736
+    },
+    "src/layouts/ContentLayout.astro": {
+      "hash": "e9024225ebc96fc808f5d35021fd2cd0536c07a0c843c234cca85f9fa3bbe567",
+      "byteSize": 827
+    },
+    "src/components/BaseHead.astro": {
+      "hash": "eeddd298dfee9188ca01b0151ea1cb1660e89cb62c1bcc9569e45b402f4ebf6a",
+      "byteSize": 543
+    },
+    "src/components/navigation/Header.astro": {
+      "hash": "493fd98cc10f2372e4048aa1317ae217735f008fe79237783666507426631492",
+      "byteSize": 1184
+    },
+    "src/components/navigation/Footer.astro": {
+      "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
+      "byteSize": 2122
+    },
+    "src/components/registry/Hero.astro": {
+      "hash": "7e31efc41d55ed2bb604317c2f886e5391a865c9d1e11756194f952015c09013",
+      "byteSize": 12265
+    },
+    "src/components/registry/FeatureGrid.astro": {
+      "hash": "aa8c521187a13d8d6e4217e665cc70e2da6afee4802627f8d0f39bd896415b45",
+      "byteSize": 5172
+    },
+    "src/components/registry/SplitContent.astro": {
+      "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
+      "byteSize": 1929
+    },
+    "src/components/registry/Stats.astro": {
+      "hash": "8eb9a48cfd275841fc52b5e5efcd091429ffabb1c2d2972f3aa518b8185d462e",
+      "byteSize": 1294
+    },
+    "src/components/registry/Testimonials.astro": {
+      "hash": "c52b600d84edc09e0c04397b94706681e07663965c199c6a579bca16f3aac47b",
+      "byteSize": 11831
+    },
+    "src/components/registry/FAQ.astro": {
+      "hash": "697fa5071a67e7790a8cdd788056e2a6655f27d5eedf9208431f37d6aa9355da",
+      "byteSize": 1718
+    },
+    "src/components/registry/CTA.astro": {
+      "hash": "c5c6ad218effdc346eb59088472ff8c38de4a6baed9357cf50455c234c38d307",
+      "byteSize": 1853
+    },
+    "src/components/registry/ContactForm.astro": {
+      "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",
+      "byteSize": 2399
+    },
+    "src/components/registry/RichText.astro": {
+      "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
+      "byteSize": 690
+    },
+    "src/components/registry/PricingTable.astro": {
+      "hash": "5c1a596a288cf10add447f00d077f4a3198ab2196f69c3a4ac0b70463e8a44b0",
+      "byteSize": 5173
+    },
+    "src/components/registry/ComparisonMatrix.astro": {
+      "hash": "0217f6f86c7f32a465636b7813de11d3274cfb50a29d0523223d552ce8ab0044",
+      "byteSize": 11450
+    },
+    "src/components/registry/MediaGallery.astro": {
+      "hash": "0498fb6d2658b7e07780459b8cf80a6828f3700884a1df6c1dafcfc5c0d200d7",
+      "byteSize": 12541
+    },
+    "src/components/registry/LogoTicker.astro": {
+      "hash": "d97c880bfe329d19ed2e4011aef36474eb5c2917b5d0f64b1c67837de672a62e",
+      "byteSize": 5409
+    },
+    "src/components/registry/TeamGrid.astro": {
+      "hash": "d5417a2d01cf833207c97c7aabf5d3a6c694b75955fb521c2f324adcec5b76ee",
+      "byteSize": 3485
+    },
+    "src/components/registry/ProcessSteps.astro": {
+      "hash": "01b2a802396c1c751d92bcb99e9295ea2f2a837465dbf3f7850d158445c05b83",
+      "byteSize": 5842
+    },
+    "src/data/navigation.json": {
+      "hash": "00539ca83cccdb9c1bf96f486d1a6d97e0e543cb15d7f20779474547cfe81783",
+      "byteSize": 1875
+    },
+    "src/data/mock-content.json": {
+      "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "byteSize": 2
+    },
+    "src/lib/payload-client.ts": {
+      "hash": "34de4abda251b9ffa43b8be0574961723f829bb305bf1ba55c679ba80caabf06",
+      "byteSize": 4515
+    },
+    ".env.example": {
+      "hash": "07ecbd411573d2f77c7350a5dc53f3a18265cd76c2e3f019f7d021ca162cec74",
+      "byteSize": 97
+    },
+    "src/pages/index.astro": {
+      "hash": "75e3649511ceabe74d0ed100ba5cdc43f80a3a72522c89012aaac52aa44e29c9",
+      "byteSize": 3708
+    },
+    "src/pages/product.astro": {
+      "hash": "168b7631ffc52854a2a50a993ce2f3a2877c72c09df6d3879f75e7e1fa77794d",
+      "byteSize": 1418
+    },
+    "src/pages/pricing.astro": {
+      "hash": "f0dbc463bb613b305d29862a7125719e81b17bcf33e5b3464fed8f6c660f5437",
+      "byteSize": 1412
+    },
+    "src/pages/docs.astro": {
+      "hash": "781a336b04591a053d81b69d2a3e2855abc848cdaecb5e6cd744ed26eb310184",
+      "byteSize": 1130
+    },
+    "src/pages/company.astro": {
+      "hash": "9f29ff28b8ceb6b0285eb8acfe9a45bccf325053f19183fe5f95760af0f7a34b",
+      "byteSize": 1364
+    },
+    "src/pages/contact.astro": {
+      "hash": "f2d737452cc32e92fa9dc35565987b7ff5b3ef8827b13ffeee6a6be788c0d293",
+      "byteSize": 836
+    },
+    "src/pages/privacy-policy.astro": {
+      "hash": "ec6a4a68b6c990540b2cd48e87808eae29fba75eec41b16b55e67087400b9cef",
+      "byteSize": 700
+    }
+  }
+}
