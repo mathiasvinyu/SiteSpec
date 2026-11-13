@@ -106,3 +106,4 @@ describe('PayloadCMSAdapter Full App Scaffolding', () => {
     expect(seedContent).toContain("export async function seedDatabase(payload: Payload)");
   });
 });
+

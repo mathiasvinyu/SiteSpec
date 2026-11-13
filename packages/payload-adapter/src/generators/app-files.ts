@@ -89,3 +89,4 @@ PAYLOAD_SECRET=sitespec-payload-secret-replace-in-production
 FRONTEND_URL=http://localhost:4321
 `;
 }
+

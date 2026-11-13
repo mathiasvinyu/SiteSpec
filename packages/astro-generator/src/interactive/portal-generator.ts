@@ -1,4 +1,4 @@
-import type { GeneratedFile } from "./interactive-form-generator";
+import type { GeneratedFile } from "./interactive-form-generator.js";
 
 export class PortalBlueprintGenerator {
   generate(portalSpec: any): GeneratedFile[] {

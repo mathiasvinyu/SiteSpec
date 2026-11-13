@@ -29,6 +29,8 @@ import { handleAnalystCli } from "@sitespec/cli-analyst";
 import { initializeSiteSpec, ARCHETYPES } from "./init-command.js";
 import { runGenerateCommand } from "./generate-command.js";
 import { startStudioServer } from "../studio/server.js";
+import { spinHeadlessWorkspace } from "./spin-orchestrator.js";
+import { generateSiteSpecFromDiscovery } from "../studio/discovery-engine.js";
 import http from "node:http";
 
 
@@ -47,8 +49,9 @@ globalRegistry.register("timeline", renderTimelineViewer);
 function printUsage(): void {
   console.log(`Usage:
   sitespec studio [--port 3456] [--out <dir>]
+  sitespec spin <project-name> [--archetype professional-services|local-business|saas|contractor] [--cms payload|none] [--out <dir>]
   sitespec init [--name "Site Name"] [--template professional-services|local-business|saas|enterprise] [--out <dir>]
-  sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean]
+  sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean] [--cms payload|none]
 
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
@@ -77,6 +80,66 @@ function main(): void {
   if (!command || command === "--help" || command === "-h") {
     printUsage();
     process.exit(0);
+  }
+
+  if (command === "spin") {
+    const projectName = args[1] || "my-sitespec-site";
+    let archetype = "saas";
+    let cms: "payload" | "none" = "payload";
+    let outDir = projectName;
+
+    for (let i = 2; i < args.length; i++) {
+      if (args[i] === "--archetype" && args[i + 1]) {
+        archetype = args[i + 1];
+        i++;
+      } else if (args[i] === "--cms" && args[i + 1]) {
+        cms = args[i + 1] === "none" ? "none" : "payload";
+        i++;
+      } else if (args[i] === "--out" && args[i + 1]) {
+        outDir = args[i + 1];
+        i++;
+      }
+    }
+
+    const spec = generateSiteSpecFromDiscovery({
+      businessName: projectName
+        .split(/[-_]/)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" "),
+      archetype: archetype as any
+    });
+
+    console.log(`\n🚀 Spinning up ${cms === "payload" ? "Headless Monorepo" : "Static Website"} for "${projectName}"...`);
+    spinHeadlessWorkspace(spec, {
+      outDir,
+      cms,
+      projectName,
+      clean: true
+    })
+      .then((res) => {
+        console.log(`✓ Workspace created at: ${res.outDir}`);
+        console.log(`  Emitted apps: ${res.appsEmitted.join(", ")}`);
+        console.log(`  Generated ${res.filesWritten.length} files.`);
+        if (res.isMonorepo) {
+          console.log(`\nNext steps:`);
+          console.log(`  cd ${outDir}`);
+          console.log(`  pnpm install`);
+          console.log(`  pnpm dev`);
+          console.log(`\n  • Astro Frontend:    http://localhost:4321`);
+          console.log(`  • Payload CMS Admin: http://localhost:3000/admin\n`);
+        } else {
+          console.log(`\nNext steps:`);
+          console.log(`  cd ${outDir}`);
+          console.log(`  pnpm install`);
+          console.log(`  pnpm dev\n`);
+        }
+        process.exit(0);
+      })
+      .catch((err: any) => {
+        console.error(`Error spinning workspace: ${err.message}`);
+        process.exit(1);
+      });
+    return;
   }
 
   if (command === "studio") {

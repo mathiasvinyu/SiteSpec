@@ -1,7 +1,7 @@
-import type { MiddlewareResponseHandler } from "astro";
+import type { MiddlewareHandler } from "astro";
 
 export function createAuthGuard(loginPath: string = "/login") {
-  return async ({ url, cookies, redirect }: any, next: () => Promise<Response>) => {
+  return (async ({ url, cookies, redirect }: any, next: () => Promise<Response>) => {
     // Intercept protected paths
     if (url.pathname.startsWith("/portal")) {
       const session = cookies.get("sitespec_session");
@@ -10,6 +10,6 @@ export function createAuthGuard(loginPath: string = "/login") {
       }
     }
     return next();
-  };
+  }) as MiddlewareHandler;
 }
 

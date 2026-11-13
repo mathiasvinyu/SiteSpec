@@ -39,3 +39,4 @@ export async function seedDatabase(payload: Payload): Promise<void> {
 }
 `;
 }
+
