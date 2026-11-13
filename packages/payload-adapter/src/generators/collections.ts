@@ -1,7 +1,14 @@
 import { ContractMapper } from '@sitespec/adapter-framework';
 
+function toPascalCase(str: string): string {
+  return str
+    .replace(/[-_](\w)/g, (_, c) => c.toUpperCase())
+    .replace(/^(\w)/, (_, c) => c.toUpperCase());
+}
+
 export function compilePayloadCollection(entity: any): string {
   const slug = entity.slug || entity.id || 'collection';
+  const name = toPascalCase(slug);
   const fields = entity.fields || [];
 
   const fieldDefs = fields.map((f: any) => {
@@ -15,15 +22,59 @@ export function compilePayloadCollection(entity: any): string {
     }`;
   }).join(',\n');
 
-  return `import type { CollectionConfig } from 'payload/types';
+  return `import type { CollectionConfig } from 'payload';
 
-export const ${slug}Collection: CollectionConfig = {
+export const ${name}Collection: CollectionConfig = {
   slug: '${slug}',
   admin: {
-    useAsTitle: 'title'
+    useAsTitle: '${fields.find((f: any) => f.id === 'title' || f.name === 'title' || f.id === 'name' || f.name === 'name')?.id || 'id'}'
+  },
+  access: {
+    read: () => true
   },
   fields: [
 ${fieldDefs}
+  ]
+};
+`;
+}
+
+export function compileUsersCollection(): string {
+  return `import type { CollectionConfig } from 'payload';
+
+export const UsersCollection: CollectionConfig = {
+  slug: 'users',
+  auth: true,
+  admin: {
+    useAsTitle: 'email'
+  },
+  fields: [
+    {
+      name: 'name',
+      type: 'text'
+    }
+  ]
+};
+`;
+}
+
+export function compileMediaCollection(): string {
+  return `import type { CollectionConfig } from 'payload';
+
+export const MediaCollection: CollectionConfig = {
+  slug: 'media',
+  upload: {
+    staticDir: 'media'
+  },
+  access: {
+    read: () => true
+  },
+  fields: [
+    {
+      name: 'alt',
+      type: 'text',
+      required: true
+    }
   ]
 };
 `;

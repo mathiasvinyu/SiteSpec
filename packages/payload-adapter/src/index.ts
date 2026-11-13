@@ -1,3 +1,2 @@
 export * from './adapter.js';
-export * from './generators/collections.js';
-
+export * from './generators/index.js';

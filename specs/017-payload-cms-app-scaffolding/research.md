@@ -78,3 +78,4 @@ cms/
 - **Decision 1**: Scaffold standard Payload 3.x with Next.js 15 App Router conventions.
 - **Decision 2**: Include default `Users` collection with authentication enabled, and a default `Media` collection for uploads.
 - **Decision 3**: Automatically inject the seed loader in `onInit` so the user does not need to run an extra manual CLI script before testing.
+
