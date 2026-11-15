@@ -1,0 +1,81 @@
+{
+  "key": "group_case_study",
+  "title": "Case Study Fields",
+  "fields": [
+    {
+      "key": "field_group_case_study_title",
+      "label": "Project Title",
+      "name": "title",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_slug",
+      "label": "URL Slug",
+      "name": "slug",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_clientName",
+      "label": "Client Descriptor",
+      "name": "clientName",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_publishedDate",
+      "label": "Completion Date",
+      "name": "publishedDate",
+      "type": "date_time_picker",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_challenge",
+      "label": "Operational Challenge",
+      "name": "challenge",
+      "type": "wysiwyg",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_solution",
+      "label": "Engineered Solution",
+      "name": "solution",
+      "type": "wysiwyg",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_featured",
+      "label": "Featured Case Study",
+      "name": "featured",
+      "type": "true_false",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_case_study_impactMetrics",
+      "label": "Verified Impact Metrics",
+      "name": "impactMetrics",
+      "type": "repeater",
+      "required": true,
+      "show_in_graphql": 1
+    }
+  ],
+  "location": [
+    [
+      {
+        "param": "post_type",
+        "operator": "==",
+        "value": "sitespec_case_study"
+      }
+    ]
+  ],
+  "show_in_graphql": 1,
+  "graphql_field_name": "case-study"
+}

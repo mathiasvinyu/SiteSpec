@@ -10,6 +10,10 @@ import type {
 import { WordPressCPTGenerator } from './generators/cpt-generator.js';
 import { ACFFieldGroupGenerator } from './generators/acf-generator.js';
 import { WPGraphQLGenerator } from './generators/graphql-generator.js';
+import { generateWordPressAdminTheme } from './generators/admin-theme.js';
+import { CMSThemeCompiler } from '@sitespec/adapter-framework';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 export class WordPressCMSAdapter implements CMSAdapter {
   public readonly id = 'wordpress';
@@ -48,7 +52,25 @@ export class WordPressCMSAdapter implements CMSAdapter {
     const filesEmitted: string[] = [];
     const schemasEmitted: string[] = [];
     const collectionsEmitted: string[] = [];
+    const outDir = options.outDir;
 
+    const writeFile = (relPath: string, content: string) => {
+      filesEmitted.push(relPath);
+      if (outDir) {
+        const fullPath = path.join(outDir, relPath);
+        fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+        fs.writeFileSync(fullPath, content, 'utf8');
+      }
+    };
+
+    // 1. Admin Theme & Login Branding
+    const themeCompiler = new CMSThemeCompiler();
+    const tokens = themeCompiler.resolveTokens(spec);
+    const identity = themeCompiler.resolveIdentity(spec);
+
+    writeFile('admin-theme.php', generateWordPressAdminTheme(identity, tokens));
+
+    // 2. Custom Post Types & Schemas
     for (const ent of entities) {
       const cpt = WordPressCPTGenerator.generate(ent, prefix);
       const acf = ACFFieldGroupGenerator.generate(ent, cpt.key);
@@ -63,7 +85,10 @@ export class WordPressCMSAdapter implements CMSAdapter {
       const acfJsonPath = `acf-json/${acf.key}.json`;
       const gqlPath = `graphql/${cpt.graphqlPluralName}.graphql`;
 
-      filesEmitted.push(cptPath, acfJsonPath, gqlPath);
+      writeFile(cptPath, cpt.phpCode);
+      writeFile(acfJsonPath, JSON.stringify(acf.jsonDefinition, null, 2));
+      writeFile(gqlPath, gql.queryDocument);
+
       schemasEmitted.push(acfJsonPath, cptPath);
       collectionsEmitted.push(cpt.key);
     }

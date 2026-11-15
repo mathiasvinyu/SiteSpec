@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "payload generate:importmap && next build",
     "start": "next start",
     "seed": "node dist/seed.js",
-    "generate:importmap": "payload generate:importmap"
+    "generate:importmap": "payload generate:importmap",
+    "postinstall": "payload generate:importmap"
   },
   "dependencies": {
     "next": "^15.0.0",

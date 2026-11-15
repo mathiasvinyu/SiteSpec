@@ -1,0 +1,22 @@
+query GetTeamMembers($first: Int = 10, $after: String) {
+  teamMembers(first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...TeamMemberFields
+    }
+  }
+}
+fragment TeamMemberFields on TeamMember {
+  id
+  title
+  slug
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+}

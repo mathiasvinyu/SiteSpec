@@ -1,0 +1,24 @@
+query GetCaseStudies($first: Int = 10, $after: String) {
+  caseStudies(first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...CaseStudyFields
+    }
+  }
+}
+fragment CaseStudyFields on CaseStudy {
+  id
+  title
+  slug
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+    undefined
+}

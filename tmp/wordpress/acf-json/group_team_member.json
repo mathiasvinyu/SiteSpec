@@ -1,0 +1,65 @@
+{
+  "key": "group_team_member",
+  "title": "Team Member Fields",
+  "fields": [
+    {
+      "key": "field_group_team_member_fullName",
+      "label": "Full Name",
+      "name": "fullName",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_team_member_roleTitle",
+      "label": "Role / Partner Title",
+      "name": "roleTitle",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_team_member_credentials",
+      "label": "Chartered Credentials",
+      "name": "credentials",
+      "type": "text",
+      "required": false,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_team_member_bio",
+      "label": "Professional Biography",
+      "name": "bio",
+      "type": "textarea",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_team_member_linkedinUrl",
+      "label": "LinkedIn Profile URL",
+      "name": "linkedinUrl",
+      "type": "text",
+      "required": false,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_team_member_seniorityOrder",
+      "label": "Display Order",
+      "name": "seniorityOrder",
+      "type": "number",
+      "required": true,
+      "show_in_graphql": 1
+    }
+  ],
+  "location": [
+    [
+      {
+        "param": "post_type",
+        "operator": "==",
+        "value": "sitespec_team_member"
+      }
+    ]
+  ],
+  "show_in_graphql": 1,
+  "graphql_field_name": "team-member"
+}

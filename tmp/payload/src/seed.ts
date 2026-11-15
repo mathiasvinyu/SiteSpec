@@ -17,8 +17,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-14T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -37,8 +37,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-13T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -57,8 +57,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-12T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -77,8 +77,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-11T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     }
@@ -99,8 +99,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-14T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -119,8 +119,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-13T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -139,8 +139,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-12T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -159,8 +159,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-11T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     }
@@ -181,8 +181,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-14T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -201,8 +201,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-13T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -221,8 +221,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-12T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     },
@@ -241,8 +241,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T14:44:25.673Z",
-        "updatedAt": "2026-11-15T14:44:25.673Z",
+        "createdAt": "2026-11-11T15:20:34.562Z",
+        "updatedAt": "2026-11-15T15:20:34.562Z",
         "status": "published"
       }
     }

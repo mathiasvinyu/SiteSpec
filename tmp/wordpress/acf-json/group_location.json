@@ -1,0 +1,57 @@
+{
+  "key": "group_location",
+  "title": "Office Location Fields",
+  "fields": [
+    {
+      "key": "field_group_location_city",
+      "label": "City Name",
+      "name": "city",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_location_country",
+      "label": "Country",
+      "name": "country",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_location_address",
+      "label": "Street Address & Coordinates",
+      "name": "address",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_location_phone",
+      "label": "Direct Office Phone",
+      "name": "phone",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    },
+    {
+      "key": "field_group_location_email",
+      "label": "Regional Email",
+      "name": "email",
+      "type": "text",
+      "required": true,
+      "show_in_graphql": 1
+    }
+  ],
+  "location": [
+    [
+      {
+        "param": "post_type",
+        "operator": "==",
+        "value": "sitespec_location"
+      }
+    ]
+  ],
+  "show_in_graphql": 1,
+  "graphql_field_name": "location"
+}
