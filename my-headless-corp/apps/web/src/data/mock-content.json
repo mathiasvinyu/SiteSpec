@@ -1,0 +1,118 @@
+{
+  "services": [
+    {
+      "slug": "tax-advisory-compliance",
+      "item": {
+        "title": "Tax Advisory & Compliance",
+        "slug": "tax-advisory-compliance",
+        "excerpt": "Comprehensive international and corporate tax minimization strategies.",
+        "description": "Strategic corporate tax planning and multi-jurisdictional compliance designed for scaling enterprises.",
+        "rating": 4,
+        "featured": true,
+        "order": 1
+      },
+      "title": "Tax Advisory & Compliance",
+      "id": "services-1"
+    },
+    {
+      "slug": "forensic-financial-audit",
+      "item": {
+        "title": "Forensic Financial Audit",
+        "slug": "forensic-financial-audit",
+        "excerpt": "Independent investigative accounting and transaction verification.",
+        "description": "Rigorous forensic investigation and capital verification supporting mergers, acquisitions, and compliance.",
+        "rating": 5,
+        "featured": false,
+        "order": 2
+      },
+      "title": "Forensic Financial Audit",
+      "id": "services-2"
+    },
+    {
+      "slug": "wealth-capital-structuring",
+      "item": {
+        "title": "Wealth & Capital Structuring",
+        "slug": "wealth-capital-structuring",
+        "excerpt": "Private client fiduciary consulting and generational wealth preservation.",
+        "description": "Fiduciary wealth preservation frameworks safeguarding institutional and private capital assets.",
+        "rating": 4,
+        "featured": false,
+        "order": 3
+      },
+      "title": "Wealth & Capital Structuring",
+      "id": "services-3"
+    },
+    {
+      "slug": "cross-border-ma-advisory",
+      "item": {
+        "title": "Cross-Border M&A Advisory",
+        "slug": "cross-border-ma-advisory",
+        "excerpt": "Transaction advisory from financial due diligence to post-merger integration.",
+        "description": "End-to-end transaction leadership delivering maximized valuation and seamless operational integration.",
+        "rating": 4,
+        "featured": false,
+        "order": 4
+      },
+      "title": "Cross-Border M&A Advisory",
+      "id": "services-4"
+    }
+  ],
+  "case-studies": [
+    {
+      "slug": "nordic-tech-restructuring",
+      "item": {
+        "title": "Multi-Jurisdiction Capital Restructuring for Nordic Tech Conglomerate",
+        "slug": "nordic-tech-restructuring",
+        "client": "Vanguard Dynamics Oy",
+        "result": "Achieved 22% effective tax rate optimization while ensuring 100% statutory compliance across 7 EU jurisdictions.",
+        "rating": 4,
+        "featured": true,
+        "order": 1
+      },
+      "title": "Multi-Jurisdiction Capital Restructuring for Nordic Tech Conglomerate",
+      "id": "case-studies-1"
+    },
+    {
+      "slug": "energy-infrastructure-due-diligence",
+      "item": {
+        "title": "Fiduciary Due Diligence on $420M Energy Infrastructure Acquisition",
+        "slug": "energy-infrastructure-due-diligence",
+        "client": "Apex Renewable Capital",
+        "result": "Uncovered critical unrecognized pension liabilities, enabling $35M in pre-closing contract renegotiations.",
+        "rating": 5,
+        "featured": false,
+        "order": 2
+      },
+      "title": "Fiduciary Due Diligence on $420M Energy Infrastructure Acquisition",
+      "id": "case-studies-2"
+    },
+    {
+      "slug": "nordic-tech-restructuring",
+      "item": {
+        "title": "Multi-Jurisdiction Capital Restructuring for Nordic Tech Conglomerate",
+        "slug": "nordic-tech-restructuring",
+        "client": "Vanguard Dynamics Oy",
+        "result": "Achieved 22% effective tax rate optimization while ensuring 100% statutory compliance across 7 EU jurisdictions.",
+        "rating": 5,
+        "featured": false,
+        "order": 3
+      },
+      "title": "Multi-Jurisdiction Capital Restructuring for Nordic Tech Conglomerate",
+      "id": "case-studies-3"
+    },
+    {
+      "slug": "energy-infrastructure-due-diligence",
+      "item": {
+        "title": "Fiduciary Due Diligence on $420M Energy Infrastructure Acquisition",
+        "slug": "energy-infrastructure-due-diligence",
+        "client": "Apex Renewable Capital",
+        "result": "Uncovered critical unrecognized pension liabilities, enabling $35M in pre-closing contract renegotiations.",
+        "rating": 4,
+        "featured": false,
+        "order": 4
+      },
+      "title": "Fiduciary Due Diligence on $420M Energy Infrastructure Acquisition",
+      "id": "case-studies-4"
+    }
+  ]
+}

@@ -5,13 +5,15 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite';
 import { postgresAdapter } from '@payloadcms/db-postgres';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 
-import { UsersCollection } from './src/collections/Users.js';
-import { MediaCollection } from './src/collections/Media.js';
-import { ServiceCollection } from './src/collections/service.js';
-import { CaseStudyCollection } from './src/collections/case-study.js';
-import { TeamMemberCollection } from './src/collections/team-member.js';
-import { TestimonialCollection } from './src/collections/testimonial.js';
-import { LocationCollection } from './src/collections/location.js';
+import { UsersCollection } from './src/collections/Users';
+import { MediaCollection } from './src/collections/Media';
+import { ServiceCollection } from './src/collections/service';
+import { CaseStudyCollection } from './src/collections/case-study';
+import { TeamMemberCollection } from './src/collections/team-member';
+import { TestimonialCollection } from './src/collections/testimonial';
+import { LocationCollection } from './src/collections/location';
+import { SiteSettingsGlobal } from './src/globals/SiteSettings';
+import { NavigationGlobal } from './src/globals/Navigation';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -21,9 +23,19 @@ const isPostgres = databaseUri.startsWith('postgres');
 
 export default buildConfig({
   admin: {
-    user: UsersCollection.slug
+    user: UsersCollection.slug,
+    meta: {
+      titleSuffix: ' - Veridian Peak Advisory',
+    },
+    components: {
+      graphics: {
+        Logo: '@/app/(payload)/components/BrandLogo',
+        Icon: '@/app/(payload)/components/BrandIcon',
+      },
+    },
   },
   collections: [UsersCollection, MediaCollection, ServiceCollection, CaseStudyCollection, TeamMemberCollection, TestimonialCollection, LocationCollection],
+  globals: [SiteSettingsGlobal, NavigationGlobal],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'sitespec-payload-secret-replace-in-production',
   typescript: {
@@ -36,7 +48,7 @@ export default buildConfig({
   csrf: [process.env.FRONTEND_URL || 'http://localhost:4321', 'http://localhost:3000'],
   onInit: async (payload: any) => {
     try {
-      const { seedDatabase } = await import('./src/seed.js');
+      const { seedDatabase } = await import('./src/seed');
       await seedDatabase(payload);
     } catch (err: any) {
       payload.logger.error({ err }, 'Error running initial database seed');

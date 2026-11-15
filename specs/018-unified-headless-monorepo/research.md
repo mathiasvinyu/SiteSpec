@@ -37,11 +37,11 @@ To provide an intuitive, modern developer experience, the generated monorepo sho
      "name": "my-headless-site",
      "private": true,
      "scripts": {
-       "dev": "pnpm --parallel --filter ./apps/* dev",
+       "dev": "pnpm -r --parallel dev",
        "dev:web": "pnpm --filter web dev",
        "dev:cms": "pnpm --filter cms dev",
-       "build": "pnpm --recursive build",
-       "start": "pnpm --parallel --filter ./apps/* start"
+       "build": "pnpm -r build",
+       "start": "pnpm -r --parallel start"
      }
    }
    ```

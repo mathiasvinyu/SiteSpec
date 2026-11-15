@@ -8,7 +8,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "node dist/seed.js"
+    "seed": "node dist/seed.js",
+    "generate:importmap": "payload generate:importmap"
   },
   "dependencies": {
     "next": "^15.0.0",

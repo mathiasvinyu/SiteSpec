@@ -47,6 +47,12 @@ export const CaseStudyCollection: CollectionConfig = {
     {
       name: 'impactMetrics',
       type: 'array',
+      fields: [
+        {
+          name: 'value',
+          type: 'text'
+        }
+      ],
       required: true
     }
   ]

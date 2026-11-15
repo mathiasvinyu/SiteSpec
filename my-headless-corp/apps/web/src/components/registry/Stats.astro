@@ -1,0 +1,36 @@
+---
+interface Props {
+  heading?: string;
+  items?: Array<{ value: string; label: string; subtext?: string }>;
+}
+
+const { heading = '', items = [] } = Astro.props;
+---
+
+<section style="padding: 4rem 1.5rem; background: var(--color-bg-inverse, #0f172a); color: var(--color-text-inverse, #ffffff);">
+  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
+    {heading && (
+      <h2 style="text-align: center; font-size: var(--text-2xl, 1.75rem); margin-bottom: 3rem; color: #fff;">
+        {heading}
+      </h2>
+    )}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2.5rem; text-align: center;">
+      {items.map((stat) => (
+        <div>
+          <div style="font-size: var(--text-4xl, 3rem); font-weight: 800; color: var(--color-action-primary, #60a5fa); margin-bottom: 0.5rem; letter-spacing: -0.02em;">
+            {stat.value}
+          </div>
+          <div style="font-size: var(--text-lg, 1.125rem); font-weight: 600; margin-bottom: 0.25rem;">
+            {stat.label}
+          </div>
+          {stat.subtext && (
+            <div style="font-size: var(--text-sm, 0.875rem); color: #94a3b8;">
+              {stat.subtext}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+

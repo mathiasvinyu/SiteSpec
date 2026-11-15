@@ -1,0 +1,30 @@
+---
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import BaseHead from '../components/BaseHead.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  navigation?: any;
+}
+
+const { title = 'Landing Page', description = '', canonicalUrl, navigation } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} canonicalUrl={canonicalUrl} />
+  </head>
+  <body class="landing-layout">
+    <Header navigation={navigation} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <Footer navigation={navigation} />
+  </body>
+</html>
+

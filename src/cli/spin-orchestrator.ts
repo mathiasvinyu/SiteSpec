@@ -82,7 +82,7 @@ export async function spinHeadlessWorkspace(
     private: true,
     description: `Headless Website workspace for ${spec.site?.name || 'SiteSpec'}`,
     scripts: {
-      dev: 'pnpm --parallel --filter ./apps/* dev',
+      dev: 'pnpm -r --parallel dev',
       'dev:web': 'pnpm --filter web dev',
       'dev:cms': 'pnpm --filter cms dev',
       build: 'pnpm -r build',

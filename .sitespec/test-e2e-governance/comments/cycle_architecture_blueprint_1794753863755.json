@@ -1,7 +1,7 @@
 [
   {
-    "id": "comment_1794725526200_4s4xn",
-    "reviewCycleId": "cycle_architecture_blueprint_1794725526192",
+    "id": "comment_1794753863765_gwa33",
+    "reviewCycleId": "cycle_architecture_blueprint_1794753863755",
     "targetType": "Architecture Blueprint",
     "targetId": "arch-blueprint-v1",
     "targetVersion": "1.0.0",
@@ -12,9 +12,9 @@
     "type": "Change Request",
     "status": "Resolved",
     "content": "Route should use kebab-case.",
-    "createdAt": "2026-11-15T06:52:06.200Z",
-    "updatedAt": "2026-11-15T06:52:06.202Z",
-    "resolvedAt": "2026-11-15T06:52:06.202Z",
+    "createdAt": "2026-11-15T14:44:23.765Z",
+    "updatedAt": "2026-11-15T14:44:23.768Z",
+    "resolvedAt": "2026-11-15T14:44:23.768Z",
     "resolvedBy": "user_author_1"
   }
 ]

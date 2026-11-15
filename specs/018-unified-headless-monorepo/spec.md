@@ -92,10 +92,11 @@ So that existing static workflows remain lightweight and completely unaffected.
 - **FR-003**: Root `package.json` scripts MUST include:
   ```json
   {
-    "dev": "pnpm --parallel --filter ./apps/* dev",
+    "dev": "pnpm -r --parallel dev",
     "dev:web": "pnpm --filter web dev",
     "dev:cms": "pnpm --filter cms dev",
-    "build": "pnpm --recursive build"
+    "build": "pnpm -r build",
+    "start": "pnpm -r --parallel start"
   }
   ```
 - **FR-004**: The orchestrator MUST automatically create `apps/web/.env` pre-populated from `.env.example`.

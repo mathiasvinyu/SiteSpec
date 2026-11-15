@@ -21,8 +21,23 @@ import {
   generatePackageJson,
   generateTsConfig,
   generateNextConfig,
-  generateEnvExample
+  generateEnvExample,
+  generateAdminPage,
+  generateAdminNotFound,
+  generateAdminLayout,
+  generateApiRoute,
+  generateImportMap
 } from './generators/app-files.js';
+import {
+  generateCustomScss,
+  generateBrandLogo,
+  generateBrandIcon,
+} from './generators/styling.js';
+import {
+  compileSiteSettingsGlobal,
+  compileNavigationGlobal,
+} from './generators/globals.js';
+import { CMSThemeCompiler } from '@sitespec/adapter-framework';
 
 export class PayloadCMSAdapter implements CMSAdapter {
   public readonly id = 'payload';
@@ -76,7 +91,23 @@ export class PayloadCMSAdapter implements CMSAdapter {
     writeFile('next.config.mjs', generateNextConfig());
     writeFile('.env.example', generateEnvExample());
 
-    // 2. Default System Collections
+    // Next.js App Router endpoints for Payload v3
+    writeFile('src/app/(payload)/admin/[[...segments]]/page.tsx', generateAdminPage());
+    writeFile('src/app/(payload)/admin/[[...segments]]/not-found.tsx', generateAdminNotFound());
+    writeFile('src/app/(payload)/admin/importMap.js', generateImportMap());
+    writeFile('src/app/(payload)/layout.tsx', generateAdminLayout());
+    writeFile('src/app/(payload)/api/[...slug]/route.ts', generateApiRoute());
+
+    // 2. CMS Theme & Brand Styling
+    const themeCompiler = new CMSThemeCompiler();
+    const tokens = themeCompiler.resolveTokens(spec);
+    const identity = themeCompiler.resolveIdentity(spec);
+
+    writeFile('src/app/(payload)/custom.scss', generateCustomScss(tokens));
+    writeFile('src/app/(payload)/components/BrandLogo.tsx', generateBrandLogo(identity, tokens));
+    writeFile('src/app/(payload)/components/BrandIcon.tsx', generateBrandIcon(identity, tokens));
+
+    // 3. Default System Collections
     writeFile('src/collections/Users.ts', compileUsersCollection());
     writeFile('src/collections/Media.ts', compileMediaCollection());
 
@@ -100,7 +131,26 @@ export class PayloadCMSAdapter implements CMSAdapter {
       collectionsEmitted.push(slug);
     }
 
-    // 4. Seed Data Generator (Hydrate Mock Data)
+    // 4. CMS Globals (Site Settings & Navigation)
+    const siteSettings = {
+      businessName: spec.site?.name || 'SiteSpec',
+      tagline: (spec.site as any)?.tagline,
+      contactEmail: (spec.site as any)?.contact?.email,
+      phone: (spec.site as any)?.contact?.phone,
+      address: (spec.site as any)?.contact?.address
+    };
+
+    writeFile('src/globals/SiteSettings.ts', compileSiteSettingsGlobal(siteSettings));
+    writeFile('src/globals/Navigation.ts', compileNavigationGlobal({
+      copyrightText: `© ${new Date().getFullYear()} ${spec.site?.name || 'SiteSpec'}. All rights reserved.`
+    }));
+
+    const registeredGlobals = [
+      { slug: 'site-settings', varName: 'SiteSettingsGlobal', importFile: 'SiteSettings' },
+      { slug: 'navigation', varName: 'NavigationGlobal', importFile: 'Navigation' }
+    ];
+
+    // 5. Seed Data Generator (Hydrate Mock Data)
     let mockData: Record<string, any[]> = {};
     try {
       const hydration = MockDataGenerator.hydrate(spec as any, {
@@ -115,10 +165,12 @@ export class PayloadCMSAdapter implements CMSAdapter {
 
     writeFile('src/seed.ts', generateSeedScript(mockData));
 
-    // 5. Central Payload Config
+    // 6. Central Payload Config
     writeFile('payload.config.ts', generatePayloadConfig({
       collections: registeredCollections,
-      enableSeeder: true
+      globals: registeredGlobals,
+      enableSeeder: true,
+      brandName: identity.brandName,
     }));
 
     return {

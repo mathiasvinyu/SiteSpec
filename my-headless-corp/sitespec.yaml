@@ -1,0 +1,1260 @@
+$schema: https://schemas.sitespec.org/v1/sitespec.schema.json
+assets:
+  - altText: Veridian Peak Advisory crest and wordmark
+    dimensions:
+      height: 48
+      width: 220
+    id: asset-logo-primary
+    kind: vector
+    logicalPath: brand/veridian-logo-primary.svg
+  - altText: Veridian Peak Advisory white wordmark
+    dimensions:
+      height: 48
+      width: 220
+    id: asset-logo-inverse
+    kind: vector
+    logicalPath: brand/veridian-logo-inverse.svg
+  - altText: High-efficiency industrial heat recovery exchangers inside a modern manufacturing facility
+    dimensions:
+      height: 1080
+      width: 1920
+    id: asset-hero-turbine
+    kind: image
+    logicalPath: media/industrial-thermal-grid.jpg
+  - altText: Veridian Peak Advisory — Engineering Net-Zero Industrial Resilience
+    dimensions:
+      height: 630
+      width: 1200
+    id: asset-og-default
+    kind: image
+    logicalPath: media/veridian-og-card.jpg
+business:
+  brandName: My Headless Corp
+  brandVoice:
+    styleGuidelines:
+      - Lead with quantified engineering metrics (MWh saved, tonnage reduced, payback period).
+      - Avoid vague greenwashing buzzwords; use precise technical terminology.
+    tone:
+      - authoritative
+      - evidence-driven
+      - pragmatic
+  contacts:
+    pressEmail: media@veridianpeak.example.com
+    primaryEmail: enquiries@veridianpeak.example.com
+    primaryPhone: +44 20 7946 0192
+  foundedYear: 2016
+  industry: professional-services
+  legalName: My Headless Corp LLC
+  socialProfiles:
+    - platform: linkedin
+      url: https://www.linkedin.com/company/veridian-peak-example
+  summary: Specialist engineering consultancy delivering industrial decarbonization, waste-heat recovery, and resilient
+    microgrid architecture across Europe.
+  trustSignals:
+    - category: certification
+      id: trust-iso-14001
+      label: ISO 14001 & ISO 50001 Lead Auditors
+    - category: accreditation
+      id: trust-chartered-engineers
+      label: Chartered Energy Institute Practice
+    - category: metric
+      id: trust-abated-carbon
+      label: 1.4M+ Tonnes CO2e Abated Across 85 Industrial Sites
+  valueProposition: We cut industrial energy intensity by 25–42% within 18 months through capital-grade engineering rather
+    than slide-deck theory.
+contentModel:
+  contentTypes:
+    - fields:
+        - id: title
+          label: Service Title
+          required: true
+          type: shortText
+          validation:
+            maxLength: 90
+            minLength: 5
+        - id: slug
+          label: URL Slug
+          required: true
+          type: slug
+          validation:
+            unique: true
+        - id: shortSummary
+          label: Executive Summary
+          required: true
+          type: longText
+          validation:
+            maxLength: 220
+        - id: body
+          label: Technical Overview
+          required: true
+          type: richText
+        - id: typicalPaybackMonths
+          label: Typical Payback (Months)
+          required: true
+          type: integer
+          validation:
+            max: 120
+            min: 1
+        - defaultValue: false
+          id: featured
+          label: Featured on Homepage
+          required: true
+          type: boolean
+        - defaultValue: 10
+          id: displayOrder
+          label: Display Order
+          required: true
+          type: integer
+        - id: deliverables
+          label: Key Engineering Deliverables
+          required: true
+          subFields:
+            - id: title
+              label: Deliverable Name
+              required: true
+              type: shortText
+            - id: description
+              label: Deliverable Scope
+              required: true
+              type: longText
+          type: repeater
+          validation:
+            max: 8
+            min: 2
+      id: service
+      identifierField: title
+      kind: collection
+      name: Service
+      pluralName: Services
+      publishingPolicy:
+        defaultSort:
+          direction: asc
+          field: displayOrder
+        supportsDrafts: true
+      routeable: true
+      slugField: slug
+      taxonomies:
+        - practice-area
+        - industry-sector
+    - fields:
+        - id: title
+          label: Project Title
+          required: true
+          type: shortText
+        - id: slug
+          label: URL Slug
+          required: true
+          type: slug
+          validation:
+            unique: true
+        - id: clientName
+          label: Client Descriptor
+          required: true
+          type: shortText
+        - id: publishedDate
+          label: Completion Date
+          required: true
+          type: date
+        - id: challenge
+          label: Operational Challenge
+          required: true
+          type: richText
+        - id: solution
+          label: Engineered Solution
+          required: true
+          type: richText
+        - defaultValue: false
+          id: featured
+          label: Featured Case Study
+          required: true
+          type: boolean
+        - id: impactMetrics
+          label: Verified Impact Metrics
+          required: true
+          subFields:
+            - id: metricValue
+              label: Metric Value
+              required: true
+              type: shortText
+            - id: metricLabel
+              label: Metric Label
+              required: true
+              type: shortText
+          type: repeater
+          validation:
+            max: 4
+            min: 2
+      id: case-study
+      identifierField: title
+      kind: collection
+      name: Case Study
+      pluralName: Case Studies
+      publishingPolicy:
+        defaultSort:
+          direction: desc
+          field: publishedDate
+        supportsDrafts: true
+      routeable: true
+      slugField: slug
+      taxonomies:
+        - industry-sector
+    - fields:
+        - id: fullName
+          label: Full Name
+          required: true
+          type: shortText
+        - id: roleTitle
+          label: Role / Partner Title
+          required: true
+          type: shortText
+        - id: credentials
+          label: Chartered Credentials
+          required: false
+          type: shortText
+        - id: bio
+          label: Professional Biography
+          required: true
+          type: longText
+          validation:
+            maxLength: 600
+        - id: linkedinUrl
+          label: LinkedIn Profile URL
+          required: false
+          type: url
+        - defaultValue: 10
+          id: seniorityOrder
+          label: Display Order
+          required: true
+          type: integer
+      id: team-member
+      identifierField: fullName
+      kind: collection
+      name: Team Member
+      pluralName: Team Members
+      publishingPolicy:
+        defaultSort:
+          direction: asc
+          field: seniorityOrder
+        supportsDrafts: false
+      routeable: false
+      taxonomies:
+        - practice-area
+    - fields:
+        - id: quote
+          label: Client Quote
+          required: true
+          type: longText
+          validation:
+            maxLength: 500
+            minLength: 30
+        - id: authorName
+          label: Author Name
+          required: true
+          type: shortText
+        - id: authorRole
+          label: Author Role
+          required: true
+          type: shortText
+        - id: companyName
+          label: Company Name
+          required: true
+          type: shortText
+        - id: verifiedDate
+          label: Verification Date
+          required: true
+          type: date
+        - defaultValue: true
+          id: featured
+          label: Featured Quote
+          required: true
+          type: boolean
+      id: testimonial
+      identifierField: authorName
+      kind: collection
+      name: Testimonial
+      pluralName: Testimonials
+      publishingPolicy:
+        defaultSort:
+          direction: desc
+          field: verifiedDate
+        supportsDrafts: false
+      routeable: false
+    - fields:
+        - id: city
+          label: City Name
+          required: true
+          type: shortText
+        - id: country
+          label: Country
+          required: true
+          type: shortText
+        - id: address
+          label: Street Address & Coordinates
+          required: true
+          type: locationPoint
+        - id: phone
+          label: Direct Office Phone
+          required: true
+          type: phone
+        - id: email
+          label: Regional Email
+          required: true
+          type: email
+      id: location
+      identifierField: city
+      kind: collection
+      name: Office Location
+      pluralName: Office Locations
+      publishingPolicy:
+        defaultSort:
+          direction: asc
+          field: city
+        supportsDrafts: false
+      routeable: false
+  relationships:
+    - cardinality: manyToMany
+      id: rel-case-study-services
+      inverseFieldId: caseStudies
+      minItems: 1
+      onDelete: restrict
+      required: true
+      sourceContentTypeId: case-study
+      sourceFieldId: relatedServices
+      targetContentTypeId: service
+    - cardinality: oneToOne
+      id: rel-case-study-testimonial
+      inverseFieldId: caseStudy
+      onDelete: setNull
+      required: false
+      sourceContentTypeId: case-study
+      sourceFieldId: clientTestimonial
+      targetContentTypeId: testimonial
+    - cardinality: manyToOne
+      id: rel-service-lead-partner
+      inverseFieldId: ledServices
+      onDelete: restrict
+      required: true
+      sourceContentTypeId: service
+      sourceFieldId: leadPartner
+      targetContentTypeId: team-member
+    - cardinality: manyToOne
+      id: rel-team-member-location
+      inverseFieldId: teamMembers
+      onDelete: restrict
+      required: true
+      sourceContentTypeId: team-member
+      sourceFieldId: officeLocation
+      targetContentTypeId: location
+  seedEntries:
+    case-study:
+      - challenge: High flue-gas exhaust temperatures (620°C) were vented directly to stack during 24/7 strip annealing.
+        clientName: NordStahl Precision Metals GmbH
+        clientTestimonial: test-nordstahl
+        featured: true
+        id: cs-nordstahl-heat-recovery
+        impactMetrics:
+          - metricLabel: Reduction in Natural Gas Consumption
+            metricValue: 34%
+          - metricLabel: Simple Capital Payback Period
+            metricValue: 14 Mos
+          - metricLabel: Annual CO2e Emissions Abated
+            metricValue: 18,400 t
+        publishedDate: 2026-07-01
+        relatedServices:
+          - srv-waste-heat-recovery
+        slug: nordstahl-annealing-heat-recovery
+        solution: Engineered a two-stage recuperative heat exchanger feeding pre-heated combustion air and district hot water.
+        taxonomies:
+          industry-sector:
+            - term-steel-metals
+        title: 34% Gas Reduction at NordStahl Continuous Annealing Plant
+    location:
+      - address:
+          lat: 51.5155
+          lng: -0.0815
+          postalCode: EC2N 4AH
+          street: 42 Bishopsgate, Level 18
+        city: London
+        country: United Kingdom
+        email: london@veridianpeak.example.com
+        id: loc-london
+        phone: +44 20 7946 0192
+      - address:
+          lat: 48.1391
+          lng: 11.5802
+          postalCode: "80539"
+          street: Maximilianstraße 35
+        city: Munich
+        country: Germany
+        email: munich@veridianpeak.example.com
+        id: loc-munich
+        phone: +49 89 1234 5678
+    service:
+      - body: We engineer closed-loop thermal capture systems for continuous-process kilns, furnaces, and boilers.
+        deliverables:
+          - description: Full thermodynamic instrumentation and hourly heat-flux modelling.
+            title: Pinch Analysis & Mass-Energy Balance
+          - description: Vendor-neutral tender documentation and commissioning supervision.
+            title: Turnkey EPC Specification
+        displayOrder: 1
+        featured: true
+        id: srv-waste-heat-recovery
+        leadPartner: tm-elena-rostova
+        shortSummary: Capture and valorize flue-gas and furnace exhaust streams into process steam or on-site Organic Rankine
+          Cycle power.
+        slug: waste-heat-recovery
+        taxonomies:
+          industry-sector:
+            - term-steel-metals
+            - term-chemicals
+          practice-area: term-thermal
+        title: High-Temperature Waste Heat Recovery
+        typicalPaybackMonths: 16
+    team-member:
+      - bio: 20 years leading industrial heat-recovery and steam-network optimization across European steel and chemical plants.
+        credentials: CEng, FEI, PhD Thermodynamics
+        fullName: Dr. Elena Rostova
+        id: tm-elena-rostova
+        officeLocation: loc-london
+        roleTitle: Managing Partner & Head of Thermal Systems
+        seniorityOrder: 1
+        taxonomies:
+          practice-area: term-thermal
+    testimonial:
+      - authorName: Markus Vance
+        authorRole: VP of Manufacturing Operations
+        companyName: NordStahl Precision Metals GmbH
+        featured: true
+        id: test-nordstahl
+        quote: Veridian Peak reduced our annealing line natural gas consumption by 34% with a verified 14-month capital payback.
+        verifiedDate: 2026-06-15
+  taxonomies:
+    - applicableContentTypes:
+        - case-study
+        - service
+      hierarchical: false
+      id: industry-sector
+      name: Industry Sector
+      pluralName: Industry Sectors
+      selectionCardinality: multiple
+      terms:
+        - id: term-steel-metals
+          label: Steel & Specialty Metals
+          slug: steel-and-metals
+        - id: term-food-beverage
+          label: Food & Beverage Processing
+          slug: food-and-beverage
+        - id: term-chemicals
+          label: Specialty Chemicals
+          slug: specialty-chemicals
+    - applicableContentTypes:
+        - service
+        - team-member
+      hierarchical: true
+      id: practice-area
+      name: Practice Area
+      pluralName: Practice Areas
+      selectionCardinality: single
+      terms:
+        - id: term-thermal
+          label: Thermal Recovery Systems
+          slug: thermal-systems
+        - id: term-microgrids
+          label: Industrial Microgrids
+          slug: industrial-microgrids
+        - id: term-compliance
+          label: Carbon Strategy & Compliance
+          slug: carbon-strategy
+deploymentProfiles:
+  - id: profile-default-production
+    name: Production Edge-Cached Hybrid Delivery
+    redirects:
+      - destinationPath: /services
+        permanent: true
+        sourcePath: /capabilities
+    renderingMode: staticWithIncrementalRebuild
+    requiredCapabilities:
+      - staticPreRendering
+      - webhookTriggeredRebuild
+      - formSubmissionHandler
+      - httpSecurityHeaders
+    securityPosture:
+      contentSecurityPolicyMode: strict
+      enforceHttps: true
+designSystem:
+  brand:
+    cornerStyle: rounded
+    logos:
+      inverseAssetId: asset-logo-inverse
+      primaryAssetId: asset-logo-primary
+    personality:
+      - authoritative
+      - precision-engineered
+      - sustainable
+    surfaceStyle: bordered
+    visualDensity: spacious
+  colors:
+    contrastTarget: WCAG-AA
+    palette:
+      amber:
+        "100": "#FDF3E1"
+        "500": "#E5921F"
+        "600": "#C97A10"
+      forest:
+        "100": "#E3F5EE"
+        "600": "#248267"
+        "700": "#1B6650"
+        "800": "#144D3C"
+        "900": "#0D3328"
+        "950": "#071F18"
+      slate:
+        "50": "#F8FAFC"
+        "100": "#EEF3F6"
+        "200": "#D5DEE4"
+        "400": "#7B8C98"
+        "600": "#4A5A65"
+        "800": "#233038"
+        "950": "#0B1114"
+      white: "#FFFFFF"
+    semantic:
+      light:
+        actionPrimary: "#1e3a8a"
+        actionPrimaryHover: "#144D3C"
+        actionSecondary: "#0284c7"
+        backgroundInverse: "#071F18"
+        backgroundMuted: "#E3F5EE"
+        backgroundPrimary: "#F8FAFC"
+        backgroundSecondary: "#EEF3F6"
+        borderStrong: "#7B8C98"
+        borderSubtle: "#D5DEE4"
+        focusRing: "#248267"
+        linkDefault: "#1e3a8a"
+        statusError: "#B42318"
+        statusInfo: "#1D4ED8"
+        statusSuccess: "#1B6650"
+        statusWarning: "#C97A10"
+        surfaceCard: "#FFFFFF"
+        surfaceOverlay: "#0B1114"
+        textInverse: "#F8FAFC"
+        textMuted: "#4A5A65"
+        textOnBrand: "#FFFFFF"
+        textPrimary: "#0B1114"
+        textSecondary: "#233038"
+  effects:
+    elevation:
+      lg:
+        blur: 32px
+        color: "#0B1114"
+        offsetY: 16px
+        opacity: 0.12
+        spread: 0px
+      md:
+        blur: 16px
+        color: "#0B1114"
+        offsetY: 6px
+        opacity: 0.1
+        spread: 0px
+      none:
+        blur: 0px
+        color: "#0B1114"
+        offsetY: 0px
+        opacity: 0
+        spread: 0px
+      sm:
+        blur: 3px
+        color: "#0B1114"
+        offsetY: 1px
+        opacity: 0.08
+        spread: 0px
+    motion:
+      durations:
+        fast: 150ms
+        normal: 250ms
+        slow: 400ms
+      easingProfile: standard
+      respectReducedMotion: true
+    radii:
+      full: 9999px
+      lg: 12px
+      md: 8px
+      none: 0px
+      sm: 4px
+  layout:
+    breakpoints:
+      2xl: 1536
+      lg: 1024
+      md: 768
+      sm: 640
+      xl: 1280
+    columns: 12
+    gutter: 1.5rem
+    maxContainerWidth: 1280px
+  spacing:
+    baseUnit: 0.25rem
+    tokens:
+      2xl: 4.5rem
+      lg: 2.0rem
+      md: 1.25rem
+      none: 0rem
+      sectionY: 5.5rem
+      sectionYLarge: 7.5rem
+      sm: 0.75rem
+      xl: 3.0rem
+      xs: 0.5rem
+  typography:
+    fontFamilies:
+      body:
+        fallbackStack: sans-serif
+        name: Inter
+        source: webFont
+        weights:
+          - 400
+          - 500
+          - 600
+      heading:
+        fallbackStack: sans-serif
+        name: Plus Jakarta Sans
+        source: webFont
+        weights:
+          - 600
+          - 700
+      mono:
+        fallbackStack: monospace
+        name: JetBrains Mono
+        source: webFont
+        weights:
+          - 500
+    scale:
+      body:
+        fontSize: 1.0rem
+        fontWeight: 400
+        letterSpacing: 0em
+        lineHeight: "1.65"
+      bodySmall:
+        fontSize: 0.875rem
+        fontWeight: 400
+        letterSpacing: 0em
+        lineHeight: "1.5"
+      button:
+        fontSize: 0.9375rem
+        fontWeight: 600
+        letterSpacing: 0.01em
+        lineHeight: "1.2"
+      caption:
+        fontSize: 0.75rem
+        fontWeight: 500
+        letterSpacing: 0.02em
+        lineHeight: "1.4"
+      display:
+        fontSize: 3.5rem
+        fontWeight: 700
+        letterSpacing: -0.02em
+        lineHeight: "1.1"
+      h1:
+        fontSize: 2.75rem
+        fontWeight: 700
+        letterSpacing: -0.02em
+        lineHeight: "1.15"
+      h2:
+        fontSize: 2.125rem
+        fontWeight: 700
+        letterSpacing: -0.015em
+        lineHeight: "1.2"
+      h3:
+        fontSize: 1.5rem
+        fontWeight: 600
+        letterSpacing: -0.01em
+        lineHeight: "1.3"
+      h4:
+        fontSize: 1.25rem
+        fontWeight: 600
+        letterSpacing: 0em
+        lineHeight: "1.4"
+      lead:
+        fontSize: 1.25rem
+        fontWeight: 400
+        letterSpacing: 0em
+        lineHeight: "1.6"
+      overline:
+        fontSize: 0.75rem
+        fontWeight: 600
+        letterSpacing: 0.08em
+        lineHeight: "1.4"
+extensions:
+  x-sitespec-studio:
+    blueprintThemePreview: industrial-forest
+forms:
+  - consent:
+      label: I agree to Veridian Peak Advisory processing my details in accordance with the Privacy Policy.
+      privacyPageId: page-privacy
+      required: true
+    fields:
+      - id: fullName
+        label: Your Full Name
+        required: true
+        type: shortText
+        validation:
+          maxLength: 100
+          minLength: 2
+      - id: workEmail
+        label: Corporate Email
+        required: true
+        type: email
+      - id: companyName
+        label: Organization / Plant Operator
+        required: true
+        type: shortText
+      - id: primaryObjective
+        label: Primary Engineering Objective
+        options:
+          - label: Waste Heat Recovery & Steam Optimization
+            value: waste-heat
+          - label: Industrial Microgrid & Storage
+            value: microgrid
+          - label: Multi-Site Decarbonization Roadmap
+            value: roadmap
+        required: true
+        type: enum
+      - id: facilityNotes
+        label: Facility Context & Annual Energy Spend (Optional)
+        required: false
+        type: longText
+        validation:
+          maxLength: 1000
+    id: form-discovery-request
+    intent: leadCapture
+    name: Technical Discovery Assessment Request
+    submissionPolicy:
+      spamProtectionLevel: strict
+      submitButtonLabel: Request Principal Scoping Call
+      successMessage: Thank you. Your scoping request has been routed to our Principal Engineering desk.
+metadata:
+  approval:
+    approvedAt: 2026-10-28T10:30:00Z
+    approvedBy: Elena Rostova, Managing Partner
+  authors:
+    - name: Platform Architecture Team
+      role: Specification Architect
+  contentHash: sha256:5c4b6e65c65f7780d94b9159480175a2f8e38b5edc31596fa7f3060383501399
+  createdAt: 2026-10-28T09:00:00Z
+  description: Canonical production website specification for Veridian Peak Advisory.
+  id: sitespec-veridian-peak-advisory
+  status: approved
+  updatedAt: 2026-10-28T10:30:00Z
+  version: 1.0.0
+navigation:
+  - id: nav-primary-header
+    items:
+      - id: nav-item-services
+        label: Services
+        pageId: page-services-index
+        targetType: page
+      - id: nav-item-cases
+        label: Case Studies
+        pageId: page-case-studies-index
+        targetType: page
+      - id: nav-item-about
+        label: About & Team
+        pageId: page-about
+        targetType: page
+      - emphasis: primaryButton
+        id: nav-item-contact-cta
+        label: Book Assessment
+        pageId: page-contact
+        targetType: page
+    name: Primary Header Navigation
+    placement: primaryHeader
+  - id: nav-footer
+    items:
+      - children:
+          - id: nav-f-services
+            label: Engineering Services
+            pageId: page-services-index
+            targetType: page
+          - id: nav-f-cases
+            label: Verified Case Studies
+            pageId: page-case-studies-index
+            targetType: page
+          - id: nav-f-about
+            label: Leadership & Offices
+            pageId: page-about
+            targetType: page
+        id: nav-footer-col-practice
+        label: Practice
+        targetType: group
+      - children:
+          - id: nav-f-privacy
+            label: Privacy Policy
+            pageId: page-privacy
+            targetType: page
+          - id: nav-f-contact
+            label: Contact Enquiries
+            pageId: page-contact
+            targetType: page
+        id: nav-footer-col-legal
+        label: Governance
+        targetType: group
+    name: Footer Navigation
+    placement: footerColumns
+pageTemplates:
+  - chrome:
+      showBreadcrumbs: true
+      showFooter: true
+      showPrimaryHeader: true
+      showUtilityHeader: true
+    id: tpl-standard-marketing
+    name: Standard Marketing Page
+    regions:
+      - disposition: fullBleed
+        id: header
+      - disposition: fullBleed
+        id: hero
+      - disposition: contained
+        id: main
+      - disposition: fullBleed
+        id: beforeFooter
+      - disposition: fullBleed
+        id: footer
+  - chrome:
+      showBreadcrumbs: true
+      showFooter: true
+      showPrimaryHeader: true
+      showUtilityHeader: true
+    id: tpl-collection-detail
+    name: Collection Detail Page
+    regions:
+      - disposition: fullBleed
+        id: header
+      - disposition: contained
+        id: hero
+      - disposition: twoColumnAsymmetric
+        id: main
+      - disposition: fullBleed
+        id: beforeFooter
+      - disposition: fullBleed
+        id: footer
+pages:
+  - id: page-home
+    isHome: true
+    kind: static
+    path: /
+    sections:
+      - componentType: hero-banner
+        emptyState: renderStaticPropsOnly
+        id: sec-hero
+        intent: brandIntroduction
+        props:
+          headline: Engineering Profitable Decarbonization and Energy Resilience
+          overline: Strategic Advisory & Capital Architecture
+          primaryCta:
+            label: Schedule a Strategic Consultation
+            targetPageId: page-contact
+          subheadline: We guide industrial leaders through complex sustainability mandates and capital infrastructure modernization.
+        region: hero
+        variant: editorial-asymmetric
+      - componentType: stats-band
+        emptyState: renderStaticPropsOnly
+        id: sec-stats
+        intent: trustBuilding
+        props:
+          headline: Measurable Enterprise Impact
+          items:
+            - context: Across 85 manufacturing facilities
+              label: Tonnes CO2e Abated
+              value: 1.4M+
+            - context: In high-ROI energy recovery projects
+              label: Capital Deployed
+              value: £420M
+            - context: On turnkey industrial microgrid assets
+              label: Average Payback
+              value: 3.4 yrs
+          overline: Track Record
+        region: main
+        variant: default
+      - componentType: feature-grid
+        emptyState: renderStaticPropsOnly
+        id: sec-offerings
+        intent: valueProposition
+        props:
+          columns: 3
+          headline: Specialized Advisory Practices
+          items:
+            - description: Auditing high-temperature exhaust streams and deploying organic rankine cycle recovery.
+              title: Thermal Energy Optimization
+            - description: Co-locating utility-scale battery storage and solar to mitigate peak demand grid tariffs.
+              title: Behind-the-Meter Microgrids
+            - description: Assurance and compliance reporting under UK ETS and EU Corporate Sustainability Due Diligence.
+              title: Regulatory Compliance & ESG
+          overline: Core Disciplines
+          subheadline: Comprehensive technical and financial consulting from diagnostic audit to execution.
+        region: main
+        variant: numbered-process
+      - componentType: media-gallery
+        emptyState: renderStaticPropsOnly
+        id: sec-case-studies
+        intent: socialProof
+        props:
+          columns: 2
+          headline: Featured Industrial Transformations
+          overline: Proven Engagements
+        region: main
+        variant: default
+      - componentType: cta-banner
+        emptyState: renderStaticPropsOnly
+        id: sec-cta
+        intent: conversionAction
+        props:
+          headline: Explore What Decarbonization Can Deliver for Your Bottom Line
+          overline: Confidential Strategic Discussion
+          primaryCta:
+            label: Book Discovery Session
+            targetPageId: page-contact
+          subheadline: Our senior partners provide executive-level briefings on capital incentives and technical feasibility.
+        region: main
+        variant: default
+    seo:
+      canonicalStrategy: self
+      description: Veridian Peak Advisory engineers capital-grade waste heat recovery, microgrids, and net-zero roadmaps for
+        European manufacturers.
+      structuredDataTypes:
+        - Organization
+        - WebSite
+      title: Industrial Decarbonization & Thermal Engineering
+    slug: ""
+    templateId: tpl-standard-marketing
+    title: Home
+  - contentTypeId: service
+    id: page-services-index
+    isHome: false
+    kind: collectionIndex
+    path: /services
+    sections:
+      - componentType: page-header
+        emptyState: renderStaticPropsOnly
+        id: services-header
+        intent: brandIntroduction
+        props:
+          headline: Engineering Services Built for Continuous-Process Plants
+          overline: OUR CAPABILITIES
+          subheadline: Every engagement combines thermodynamic rigour with bankable financial modelling.
+        region: hero
+        variant: centered-minimal
+      - componentType: collection-grid
+        dataBindings:
+          items:
+            contentTypeId: service
+            fieldMapping:
+              badgeText: typicalPaybackMonths
+              ctaPageId: page-service-detail
+              summary: shortSummary
+              title: title
+            limit: 12
+            mode: collection
+            sort:
+              - direction: asc
+                field: displayOrder
+            source: contentType
+        emptyState: showFallbackMessage
+        id: services-all-grid
+        intent: navigationDiscovery
+        props:
+          enableTaxonomyFilter: true
+          filterTaxonomyId: practice-area
+        region: main
+        variant: cards-3col
+    seo:
+      canonicalStrategy: self
+      description: Explore our turnkey engineering practices across waste-heat recovery, industrial microgrids, and EU/UK
+        carbon compliance.
+      structuredDataTypes:
+        - ItemList
+        - BreadcrumbList
+      title: Industrial Energy & Decarbonization Engineering Services
+    slug: services
+    templateId: tpl-standard-marketing
+    title: Engineering Services
+  - contentTypeId: service
+    id: page-service-detail
+    isHome: false
+    kind: collectionDetail
+    parentId: page-services-index
+    path: /services/{slug}
+    routePattern: /services/{slug}
+    sections:
+      - componentType: collection-detail-view
+        dataBindings:
+          item:
+            contentTypeId: service
+            fieldMapping:
+              body: body
+              deliverables: deliverables
+              leadPartner: leadPartner
+              relatedCaseStudies: caseStudies
+              summary: shortSummary
+              title: title
+            mode: single
+            source: currentPageItem
+        emptyState: showFallbackMessage
+        id: service-detail-main
+        intent: educationalContent
+        region: main
+        variant: structured-specification
+    seo:
+      canonicalStrategy: self
+      description: "{item.shortSummary}"
+      structuredDataTypes:
+        - Service
+        - BreadcrumbList
+      title: "{item.title} — Industrial Engineering"
+    slug: "{slug}"
+    templateId: tpl-collection-detail
+    title: "{item.title}"
+  - contentTypeId: case-study
+    id: page-case-studies-index
+    isHome: false
+    kind: collectionIndex
+    path: /case-studies
+    sections:
+      - componentType: page-header
+        emptyState: renderStaticPropsOnly
+        id: cs-index-header
+        intent: socialProof
+        props:
+          headline: Audited Energy & Carbon Reductions
+          overline: VERIFIED CLIENT RESULTS
+        region: hero
+        variant: centered-minimal
+      - componentType: collection-grid
+        dataBindings:
+          items:
+            contentTypeId: case-study
+            fieldMapping:
+              ctaPageId: page-case-study-detail
+              metrics: impactMetrics
+              subtitle: clientName
+              title: title
+            limit: 10
+            mode: collection
+            sort:
+              - direction: desc
+                field: publishedDate
+            source: contentType
+        emptyState: showFallbackMessage
+        id: cs-index-grid
+        intent: socialProof
+        props:
+          enableTaxonomyFilter: true
+          filterTaxonomyId: industry-sector
+        region: main
+        variant: cards-2col-detailed
+    seo:
+      canonicalStrategy: self
+      description: Read audited engineering outcomes across European steel, chemical, and food processing facilities.
+      structuredDataTypes:
+        - ItemList
+        - BreadcrumbList
+      title: Verified Industrial Decarbonization Case Studies
+    slug: case-studies
+    templateId: tpl-standard-marketing
+    title: Case Studies
+  - contentTypeId: case-study
+    id: page-case-study-detail
+    isHome: false
+    kind: collectionDetail
+    parentId: page-case-studies-index
+    path: /case-studies/{slug}
+    routePattern: /case-studies/{slug}
+    sections:
+      - componentType: collection-detail-view
+        dataBindings:
+          item:
+            contentTypeId: case-study
+            fieldMapping:
+              challenge: challenge
+              clientName: clientName
+              impactMetrics: impactMetrics
+              relatedServices: relatedServices
+              solution: solution
+              testimonial: clientTestimonial
+              title: title
+            mode: single
+            source: currentPageItem
+        emptyState: showFallbackMessage
+        id: cs-detail-view
+        intent: socialProof
+        region: main
+        variant: case-study-narrative
+    seo:
+      canonicalStrategy: self
+      description: How Veridian Peak delivered verified energy savings for {item.clientName}.
+      structuredDataTypes:
+        - Article
+        - BreadcrumbList
+      title: "{item.title} | Case Study"
+    slug: "{slug}"
+    templateId: tpl-collection-detail
+    title: "{item.title}"
+  - id: page-about
+    isHome: false
+    kind: static
+    path: /about
+    sections:
+      - componentType: page-header
+        emptyState: renderStaticPropsOnly
+        id: about-header
+        intent: brandIntroduction
+        props:
+          headline: Built by Principal Plant Engineers, Not Generalist Consultants
+          overline: ABOUT VERIDIAN PEAK
+        region: hero
+        variant: centered-minimal
+      - componentType: collection-grid
+        dataBindings:
+          items:
+            contentTypeId: team-member
+            fieldMapping:
+              badgeText: credentials
+              subtitle: roleTitle
+              summary: bio
+              title: fullName
+            limit: 12
+            mode: collection
+            sort:
+              - direction: asc
+                field: seniorityOrder
+            source: contentType
+        emptyState: showFallbackMessage
+        id: about-team-grid
+        intent: trustBuilding
+        props:
+          headline: Leadership & Principal Partners
+        region: main
+        variant: team-profiles-3col
+      - componentType: location-directory
+        dataBindings:
+          items:
+            contentTypeId: location
+            fieldMapping:
+              address: address
+              city: city
+              country: country
+              email: email
+              phone: phone
+            mode: collection
+            source: contentType
+        emptyState: showFallbackMessage
+        id: about-locations
+        intent: trustBuilding
+        props:
+          headline: Regional Engineering Hubs
+        region: main
+        variant: cards-2col
+    seo:
+      canonicalStrategy: self
+      description: Meet the principal thermodynamic and grid engineers leading Veridian Peak Advisory across London and Munich.
+      structuredDataTypes:
+        - AboutPage
+        - BreadcrumbList
+      title: About Our Chartered Engineering Practice & Partners
+    slug: about
+    templateId: tpl-standard-marketing
+    title: About & Leadership
+  - id: page-contact
+    isHome: false
+    kind: static
+    path: /contact
+    sections:
+      - componentType: form-section
+        dataBindings:
+          form:
+            formId: form-discovery-request
+            source: form
+        emptyState: renderStaticPropsOnly
+        id: contact-form-section
+        intent: leadCapture
+        props:
+          headline: Request a Facility Scoping Assessment
+          overline: DIRECT PRINCIPAL CONSULTATION
+          supportingCopy: Provide your facility profile and primary thermal or electrical objectives. A Chartered Partner will
+            respond within one business day.
+        region: main
+        variant: split-context-and-form
+    seo:
+      canonicalStrategy: self
+      description: Contact Veridian Peak Advisory in London or Munich to scope your facility's decarbonization and
+        heat-recovery potential.
+      structuredDataTypes:
+        - ContactPage
+        - BreadcrumbList
+      title: Book a Technical Discovery Assessment
+    slug: contact
+    templateId: tpl-standard-marketing
+    title: Schedule a Discovery Assessment
+  - id: page-privacy
+    isHome: false
+    kind: static
+    path: /privacy-policy
+    sections:
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: privacy-body
+        intent: educationalContent
+        props:
+          content: Veridian Peak Advisory Ltd processes corporate enquiry data solely for scoping engineering engagements.
+          headline: Privacy & GDPR Data Protection Notice
+        region: main
+        variant: narrow-prose
+    seo:
+      canonicalStrategy: self
+      description: How Veridian Peak Advisory Ltd processes business contact and enquiry data under UK and EU GDPR.
+      structuredDataTypes:
+        - WebPage
+      title: Privacy & Data Protection Policy
+    slug: privacy-policy
+    templateId: tpl-standard-marketing
+    title: Privacy Policy
+site:
+  audiences:
+    - id: industrial-executives
+      name: VP of Operations & Chief Sustainability Officers
+      needs:
+        - Quantifiable decarbonization roadmaps with positive ROI
+        - Regulatory compliance across UK and EU industrial mandates
+    - id: facility-directors
+      name: Manufacturing Plant & Grid Infrastructure Directors
+      needs:
+        - Turnkey microgrid and thermal recovery engineering
+  compliance:
+    accessibilityTarget: WCAG-2.1-AA
+    cookieConsentRequired: true
+    privacyPolicyPageId: page-privacy
+  goals:
+    - id: primary-consultation-booking
+      name: Schedule Technical Discovery Assessment
+      priority: primary
+      targetFormId: form-discovery-request
+      targetPageId: page-contact
+    - id: case-study-validation
+      name: Demonstrate Proven Industrial Decarbonization ROI
+      priority: secondary
+      targetPageId: page-case-studies-index
+  id: veridian-peak-web
+  locales:
+    default: en-GB
+    supported:
+      - en-GB
+  name: My Headless Corp
+  primaryDomain: https://my-headless-corp.com
+  seo:
+    defaultDescription: Veridian Peak Advisory partners with industrial manufacturers to engineer profitable
+      decarbonization, thermal recovery, and microgrid systems.
+    defaultOpenGraphImageAssetId: asset-og-default
+    robotsDefault:
+      follow: true
+      index: true
+    structuredDataTypes:
+      - Organization
+      - ProfessionalService
+    titleTemplate: "{page.title} | Veridian Peak Advisory"
+  tagline: My Headless Corp
+specVersion: 1.0.0

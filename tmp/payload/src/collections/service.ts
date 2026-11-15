@@ -47,6 +47,12 @@ export const ServiceCollection: CollectionConfig = {
     {
       name: 'deliverables',
       type: 'array',
+      fields: [
+        {
+          name: 'value',
+          type: 'text'
+        }
+      ],
       required: true
     }
   ]

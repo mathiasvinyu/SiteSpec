@@ -4,98 +4,142 @@ Welcome to the **SiteSpec Beta v1** testing cycle! SiteSpec is a framework-agnos
 
 ---
 
-## 1. Quick Requirements
+## 1. Prerequisites & Working Directory
 
-- **Node.js**: `v20.0.0` or higher
-- **Package Manager**: `pnpm` (preferred) or `npm` / `npx`
+> [!IMPORTANT]
+> **Working Directory**: Unless explicitly stated otherwise, **all commands in this guide must be run from the repository root directory**:
+> ```bash
+> cd /Volumes/Sandbox/SiteSpec   # or your local clone root
+> ```
+
+- **Node.js**: `v20.0.0` or higher (`node -v`)
+- **Package Manager**: `pnpm` (recommended, `pnpm -v`) or standard `npm`
+- **Initial Build Check**: Make sure workspace dependencies and types are built:
+  ```bash
+  pnpm install
+  pnpm build
+  ```
 
 ---
 
 ## 2. Testing Pathways
 
-You can test SiteSpec in three different ways depending on your focus:
+You can test SiteSpec across three distinct pathways depending on your focus:
+
+---
 
 ### Pathway A: Visual Discovery & Studio Wizard (No Code)
-If you want to create a site through an interactive guided UI:
+*Best for*: Testing the guided questionnaire UI and interactive specification builder.
 
-1. Launch SiteSpec Studio:
+1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+2. **Launch the Studio server**:
    ```bash
-   pnpm sitespec studio --port 3456
+   # Option 1 (via npm/pnpm script from root):
+   pnpm studio --port 3456
+
+   # Option 2 (direct node invocation from root):
+   node ./dist/cli/sitespec.js studio --port 3456
    ```
-2. Open your browser at `http://localhost:3456`.
-3. Answer discovery prompts:
-   - Select your industry archetype (e.g. *Professional Services*, *SaaS*, *Healthcare*).
-   - Choose your typography and color theme.
-   - Toggle interactive components (Cost Estimator Wizard, Instant Search, Client Portal).
-4. Click **"Build Website"** to export the validated `sitespec.yaml` and compiled Astro project into `./dist`.
+3. **Open in browser**:
+   Navigate to [`http://localhost:3456`](http://localhost:3456).
+4. **Step-by-step discovery walkthrough**:
+   - Enter your company name and tagline (e.g., *"Apex Advisory"*, *"Transforming Energy Systems"*).
+   - Select an **Industry Archetype** (e.g., *Professional Services*, *Digital & SaaS*, *Local Business*).
+   - Select a **Color Theme** & **Typography mood**.
+   - Check desired interactive modules (*Project Cost Estimator*, *Instant Search*, *Client Portal*).
+   - Click **"Build Website"**.
+5. **Verify output**:
+   Studio compiles the specification and emits the full Astro project into `./dist` (or `--out <dir>`), including `sitespec.yaml` and responsive `.astro` components.
 
 ---
 
 ### Pathway B: Direct Project Scaffolding (`create-sitespec`)
-To test creating a production-ready website from scratch:
+*Best for*: Testing CLI scaffolding and immediate static website compilation.
 
-```bash
-# Interactive mode
-node packages/create-sitespec/bin/create-sitespec.js my-beta-site
+1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+2. **Execute scaffolder**:
 
-# Non-interactive quickstart (SaaS archetype)
-node packages/create-sitespec/bin/create-sitespec.js my-saas-platform --template saas -y
-```
+   **Interactive mode** (prompts for project name and archetype):
+   ```bash
+   pnpm create my-beta-site
+   # or: node ./packages/create-sitespec/bin/create-sitespec.js my-beta-site
+   ```
 
-Then run your generated site:
-```bash
-cd my-saas-platform
-pnpm install
-pnpm dev
-```
+   **Non-interactive one-liner** (instant scaffolding with defaults):
+   ```bash
+   pnpm create my-saas-platform --template saas -y
+   # or: node ./packages/create-sitespec/bin/create-sitespec.js my-saas-platform --template saas -y
+   ```
+
+3. **Navigate to the created project and launch**:
+   ```bash
+   cd my-saas-platform
+   pnpm install
+   pnpm dev
+   ```
+4. **View your site**:
+   Open [`http://localhost:4321`](http://localhost:4321). Verify navigation, responsive layouts, design tokens, and hydrated mock data.
 
 ---
 
 ### Pathway C: Unified Headless Monorepo (`sitespec spin`)
-To test our dual-app monorepo generation (Astro frontend + Payload Headless CMS backend):
+*Best for*: Testing dual-app full-stack architecture (Astro frontend + Payload CMS admin backend).
 
-```bash
-node ./dist/cli/sitespec.js spin my-headless-corp --archetype professional-services --cms payload
-```
+1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+2. **Spin the monorepo**:
+   ```bash
+   # From repository root:
+   node ./dist/cli/sitespec.js spin my-headless-corp --archetype professional-services --cms payload
+   ```
 
-This creates:
-```
-my-headless-corp/
-├── sitespec.yaml              # The single canonical specification
-├── pnpm-workspace.yaml        # Monorepo configuration
-├── apps/
-│   ├── web/                   # Astro frontend pre-wired to CMS
-│   └── cms/                   # Payload CMS admin & schema
-```
+3. **Inspect the generated monorepo structure**:
+   ```text
+   my-headless-corp/
+   ├── sitespec.yaml              # The single canonical specification
+   ├── pnpm-workspace.yaml        # Monorepo configuration
+   ├── package.json               # Concurrent workspace scripts (dev, dev:web, dev:cms)
+   └── apps/
+       ├── web/                   # Astro frontend pre-configured with CMS client
+       └── cms/                   # Payload CMS backend (collections generated from spec)
+   ```
 
-Launch both applications concurrently:
-```bash
-cd my-headless-corp
-pnpm install
-pnpm dev
-```
-- Astro Frontend: `http://localhost:4321`
-- Payload CMS Admin: `http://localhost:3000/admin`
+4. **Navigate to project directory and start both servers**:
+   ```bash
+   cd my-headless-corp
+   pnpm install
+   pnpm dev
+   ```
+5. **Verify live endpoints**:
+   - **Frontend (Astro)**: [`http://localhost:4321`](http://localhost:4321)
+   - **Headless CMS Admin (Payload)**: [`http://localhost:3000/admin`](http://localhost:3000/admin)
 
 ---
 
 ## 3. Pre-Packaged Starter Specifications
 
-To inspect and test generation on pre-built enterprise specs without creating your own:
+To inspect, validate, and compile existing enterprise specifications without building one from scratch:
 
-| Sector | Example File | Description |
+**All sample commands below are run from repository root (`/Volumes/Sandbox/SiteSpec`)**:
+
+| Sector | Example File Path | Description |
 | :--- | :--- | :--- |
-| **Professional Services** | `examples/veridian-peak-advisory.sitespec.yaml` | Industrial Net-Zero engineering consultancy (7 routes, case studies, lead capture). |
+| **Professional Services** | `examples/veridian-peak-advisory.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
 | **Digital Products** | `examples/validation-matrix/saas-cloudpulse.sitespec.yaml` | Cloud observability platform (3-tier pricing, SOC2 compliance). |
 | **Local Business** | `examples/validation-matrix/vet-paws-care.sitespec.yaml` | Veterinary hospital (patient onboarding, services index). |
 | **Complex Enterprise** | `examples/validation-matrix/enterprise-omnicorp.sitespec.yaml` | Global logistics & supply chain (13 routes, multi-tier navigation). |
 
-### Validating a spec:
+### 1. Validate a spec (3-stage validation gate: syntactic, referential, contrast):
 ```bash
 node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash
 ```
 
-### Compiling a spec to Astro code:
+### 2. Preview a spec design system without compiling:
+```bash
+node ./dist/cli/sitespec.js preview examples/veridian-peak-advisory.sitespec.yaml --port 4173
+```
+Open [`http://localhost:4173`](http://localhost:4173) to preview typography, color tokens, and route trees.
+
+### 3. Compile a spec directly into clean Astro code:
 ```bash
 node ./dist/cli/sitespec.js generate examples/veridian-peak-advisory.sitespec.yaml --out ./tmp/my-compiled-site --clean
 ```

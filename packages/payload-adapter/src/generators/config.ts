@@ -4,14 +4,17 @@
 
 export interface PayloadConfigOptions {
   collections: Array<{ slug: string; varName: string; importFile: string }>;
+  globals?: Array<{ slug: string; varName: string; importFile: string }>;
   enableSeeder?: boolean;
+  brandName?: string;
 }
 
 export function generatePayloadConfig(options: PayloadConfigOptions): string {
   const collectionImports = [
-    `import { UsersCollection } from './src/collections/Users.js';`,
-    `import { MediaCollection } from './src/collections/Media.js';`,
-    ...options.collections.map(c => `import { ${c.varName} } from './src/collections/${c.importFile}.js';`)
+    `import { UsersCollection } from './src/collections/Users';`,
+    `import { MediaCollection } from './src/collections/Media';`,
+    ...options.collections.map(c => `import { ${c.varName} } from './src/collections/${c.importFile}';`),
+    ...(options.globals || []).map(g => `import { ${g.varName} } from './src/globals/${g.importFile}';`)
   ].join('\n');
 
   const collectionList = [
@@ -20,16 +23,21 @@ export function generatePayloadConfig(options: PayloadConfigOptions): string {
     ...options.collections.map(c => c.varName)
   ].join(', ');
 
+  const globalsList = (options.globals || []).map(g => g.varName).join(', ');
+  const globalsSnippet = globalsList ? `  globals: [${globalsList}],\n` : '';
+
   const seedHook = options.enableSeeder
     ? `  onInit: async (payload: any) => {
     try {
-      const { seedDatabase } = await import('./src/seed.js');
+      const { seedDatabase } = await import('./src/seed');
       await seedDatabase(payload);
     } catch (err: any) {
       payload.logger.error({ err }, 'Error running initial database seed');
     }
   },`
     : '';
+
+  const siteTitle = options.brandName ? ` - ${options.brandName}` : ' - SiteSpec';
 
   return `import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,10 +56,19 @@ const isPostgres = databaseUri.startsWith('postgres');
 
 export default buildConfig({
   admin: {
-    user: UsersCollection.slug
+    user: UsersCollection.slug,
+    meta: {
+      titleSuffix: '${siteTitle}',
+    },
+    components: {
+      graphics: {
+        Logo: '@/app/(payload)/components/BrandLogo',
+        Icon: '@/app/(payload)/components/BrandIcon',
+      },
+    },
   },
   collections: [${collectionList}],
-  editor: lexicalEditor(),
+${globalsSnippet}  editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'sitespec-payload-secret-replace-in-production',
   typescript: {
     outputFile: path.resolve(dirname, 'src/payload-types.ts')

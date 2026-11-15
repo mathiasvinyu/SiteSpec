@@ -1,0 +1,14 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+.next/
+.astro/
+build/
+
+# Environment & Local Databases
+.env
+.env.local
+payload.db
+payload.db-journal
+*.log
+.DS_Store

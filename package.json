@@ -11,6 +11,9 @@
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
+    "sitespec": "node ./dist/cli/sitespec.js",
+    "studio": "node ./dist/cli/sitespec.js studio",
+    "create": "node ./packages/create-sitespec/bin/create-sitespec.js",
     "test:browser": "playwright test",
     "test:browser:ui": "playwright test --ui",
     "test:browser:headed": "playwright test --headed",

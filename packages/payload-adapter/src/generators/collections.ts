@@ -15,9 +15,16 @@ export function compilePayloadCollection(entity: any): string {
     const rawType = f.type || 'text';
     const type = ContractMapper.mapToPayload(rawType);
     const relationTo = f.target ? `, relationTo: '${f.target}'` : type === 'upload' ? ", relationTo: 'media'" : '';
+    const arraySubfields = type === 'array' ? `,
+      fields: [
+        {
+          name: 'value',
+          type: 'text'
+        }
+      ]` : '';
     return `    {
       name: '${f.name || f.id}',
-      type: '${type}'${relationTo},
+      type: '${type}'${relationTo}${arraySubfields},
       required: ${Boolean(f.required)}
     }`;
   }).join(',\n');

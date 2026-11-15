@@ -44,7 +44,7 @@ describe('Unified Headless Monorepo Orchestration', () => {
 
     const rootPkg = JSON.parse(fs.readFileSync(path.join(tempDir, 'package.json'), 'utf8'));
     expect(rootPkg.private).toBe(true);
-    expect(rootPkg.scripts.dev).toBe('pnpm --parallel --filter ./apps/* dev');
+    expect(rootPkg.scripts.dev).toBe('pnpm -r --parallel dev');
     expect(rootPkg.scripts['dev:web']).toBe('pnpm --filter web dev');
     expect(rootPkg.scripts['dev:cms']).toBe('pnpm --filter cms dev');
 

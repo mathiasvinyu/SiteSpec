@@ -13,7 +13,8 @@ export function generatePackageJson(projectName: string = 'sitespec-payload-cms'
       dev: 'next dev',
       build: 'next build',
       start: 'next start',
-      seed: 'node dist/seed.js'
+      seed: 'node dist/seed.js',
+      'generate:importmap': 'payload generate:importmap'
     },
     dependencies: {
       next: '^15.0.0',
@@ -54,7 +55,8 @@ export function generateTsConfig(): string {
       incremental: true,
       plugins: [{ name: 'next' }],
       paths: {
-        '@/*': ['./src/*']
+        '@/*': ['./src/*'],
+        '@payload-config': ['./payload.config.ts']
       }
     },
     include: ['next-env.d.ts', '**/*.ts', '**/*.tsx', '.next/types/**/*.ts'],
@@ -87,6 +89,116 @@ PAYLOAD_SECRET=sitespec-payload-secret-replace-in-production
 
 # Frontend Origin for CORS approval
 FRONTEND_URL=http://localhost:4321
+`;
+}
+
+export function generateAdminPage(): string {
+  return `import type { Metadata } from 'next';
+import config from '@payload-config';
+import { RootPage, generatePageMetadata } from '@payloadcms/next/views';
+import { importMap } from '../importMap';
+
+type Args = {
+  params: Promise<{
+    segments: string[];
+  }>;
+  searchParams: Promise<{
+    [key: string]: string | string[];
+  }>;
+};
+
+export const generateMetadata = async ({ params, searchParams }: Args): Promise<Metadata> =>
+  generatePageMetadata({ config, params, searchParams });
+
+const Page = async ({ params, searchParams }: Args) => {
+  return RootPage({ config, params, searchParams, importMap });
+};
+
+export default Page;
+`;
+}
+
+export function generateAdminNotFound(): string {
+  return `import type { Metadata } from 'next';
+import config from '@payload-config';
+import { NotFoundPage, generatePageMetadata } from '@payloadcms/next/views';
+import { importMap } from '../importMap';
+
+type Args = {
+  params: Promise<{
+    segments: string[];
+  }>;
+  searchParams: Promise<{
+    [key: string]: string | string[];
+  }>;
+};
+
+export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
+  generatePageMetadata({ config, params, searchParams });
+
+const NotFound = ({ params, searchParams }: Args) =>
+  NotFoundPage({ config, params, searchParams, importMap });
+
+export default NotFound;
+`;
+}
+
+export function generateAdminLayout(): string {
+  return `import type { ServerFunctionClient } from 'payload';
+import config from '@payload-config';
+import '@payloadcms/next/css';
+import { RootLayout, handleServerFunctions } from '@payloadcms/next/layouts';
+import React from 'react';
+import { importMap } from './admin/importMap';
+import './custom.scss';
+
+type Args = {
+  children: React.ReactNode;
+};
+
+const serverFunction: ServerFunctionClient = async function (args) {
+  'use server';
+  return handleServerFunctions({
+    ...args,
+    config,
+    importMap,
+  });
+};
+
+const Layout = ({ children }: Args) => (
+  <RootLayout
+    config={config}
+    importMap={importMap}
+    serverFunction={serverFunction}
+  >
+    {children}
+  </RootLayout>
+);
+
+export default Layout;
+`;
+}
+
+export function generateApiRoute(): string {
+  return `import config from '@payload-config';
+import {
+  REST_DELETE,
+  REST_GET,
+  REST_PATCH,
+  REST_POST,
+  REST_PUT
+} from '@payloadcms/next/routes';
+
+export const GET = REST_GET(config);
+export const POST = REST_POST(config);
+export const PATCH = REST_PATCH(config);
+export const PUT = REST_PUT(config);
+export const DELETE = REST_DELETE(config);
+`;
+}
+
+export function generateImportMap(): string {
+  return `export const importMap = {};
 `;
 }
 
