@@ -1,25 +1,39 @@
 ---
 interface Props {
   headline?: string;
+  heading?: string;
   subheadline?: string;
+  subheading?: string;
   eyebrow?: string;
-  variant?: 'centered-authority' | 'split-visual' | 'editorial-asymmetric' | 'action-intake';
+  badge?: string;
+  variant?: 'centered-authority' | 'split-visual' | 'editorial-asymmetric' | 'action-intake' | 'split' | 'centered' | 'lead-capture';
   primaryCta?: { label: string; targetUrl?: string; [key: string]: any };
   secondaryCta?: { label: string; targetUrl?: string; [key: string]: any };
+  ctaText?: string;
+  ctaUrl?: string;
+  secondaryCtaText?: string;
+  secondaryCtaUrl?: string;
   metrics?: Array<{ label: string; value: string }>;
   badgeText?: string;
 }
 
-const {
-  headline = 'Welcome',
-  subheadline = '',
-  eyebrow = '',
-  variant = 'centered-authority',
-  primaryCta,
-  secondaryCta,
-  metrics,
-  badgeText
-} = Astro.props;
+const props = Astro.props;
+const headline = props.headline || props.heading || 'Welcome';
+const subheadline = props.subheadline || props.subheading || '';
+const eyebrow = props.eyebrow || '';
+const badgeText = props.badgeText || props.badge || '';
+
+// Normalize variant aliases
+let rawVariant = props.variant || 'split';
+if (rawVariant === 'split') rawVariant = 'split-visual';
+if (rawVariant === 'centered') rawVariant = 'centered-authority';
+if (rawVariant === 'lead-capture') rawVariant = 'action-intake';
+const variant = rawVariant;
+
+// Normalize CTA inputs
+const primaryCta = props.primaryCta || (props.ctaText ? { label: props.ctaText, targetUrl: props.ctaUrl } : undefined);
+const secondaryCta = props.secondaryCta || (props.secondaryCtaText ? { label: props.secondaryCtaText, targetUrl: props.secondaryCtaUrl } : undefined);
+const metrics = props.metrics;
 ---
 
 {variant === 'split-visual' ? (
