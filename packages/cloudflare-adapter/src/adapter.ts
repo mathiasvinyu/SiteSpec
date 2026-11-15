@@ -6,7 +6,7 @@ import type {
   AdapterValidationResult,
   DiagnosticItem
 } from '@sitespec/adapter-framework';
-import { CloudflarePagesAdapter as LegacyCloudflareAdapter } from '../dist/index.js';
+import { CloudflarePagesAdapter as LegacyCloudflareAdapter } from './cloudflare-pages-adapter.js';
 
 export class CloudflareDeploymentAdapter implements DeploymentAdapter {
   public readonly id = 'cloudflare';

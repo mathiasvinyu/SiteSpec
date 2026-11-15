@@ -61,8 +61,8 @@ export function initializeSiteSpec(options: InitOptions): { outPath: string; con
   // Customize site identity
   if (options.name) {
     const slug = options.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    yaml = yaml.replace(/name:\s*["'][^"']+["']/, `name: "${options.name}"`);
-    yaml = yaml.replace(/domain:\s*["'][^"']+["']/, `domain: "${slug}.com"`);
+    yaml = yaml.replace(/(site:\s*\n(?:\s+id:[^\n]+\n)?)(\s+name:\s*)[^\n]+/, `$1$2"${options.name}"`);
+    yaml = yaml.replace(/(primaryDomain:\s*)[^\n]+/, `$1"https://www.${slug}.com"`);
   }
 
   const targetDir = options.outDir ? path.resolve(process.cwd(), options.outDir) : process.cwd();

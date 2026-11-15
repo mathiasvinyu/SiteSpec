@@ -3,10 +3,17 @@ interface Props {
   heading?: string;
   subheading?: string;
   eyebrow?: string;
-  items?: Array<{ title: string; description: string; icon?: string }>;
+  variant?: 'grid-standard' | 'bento-box' | 'numbered-process';
+  items?: Array<{ title: string; description: string; icon?: string; badge?: string; colSpan?: number }>;
 }
 
-const { heading = 'Features', subheading = '', eyebrow = '', items = [] } = Astro.props;
+const {
+  heading = 'Capabilities & Features',
+  subheading = '',
+  eyebrow = '',
+  variant = 'grid-standard',
+  items = []
+} = Astro.props;
 ---
 
 <section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc);">
@@ -17,28 +24,75 @@ const { heading = 'Features', subheading = '', eyebrow = '', items = [] } = Astr
           {eyebrow}
         </p>
       )}
-      <h2 style="font-size: var(--text-3xl, 2.25rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 1rem;">
+      <h2 style="font-size: var(--text-3xl, 2.25rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 1rem; letter-spacing: -0.02em;">
         {heading}
       </h2>
       {subheading && (
-        <p style="font-size: var(--text-base, 1rem); color: var(--color-text-secondary, #475569); max-width: 600px; margin: 0 auto;">
+        <p style="font-size: var(--text-base, 1rem); color: var(--color-text-secondary, #475569); max-width: 600px; margin: 0 auto; line-height: 1.6;">
           {subheading}
         </p>
       )}
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem;">
-      {items.map((item) => (
-        <div style="background: var(--color-surface-card, #ffffff); padding: 2rem; border-radius: var(--radius-lg, 12px); border: 1px solid var(--color-border-subtle, #e2e8f0); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));">
-          <h3 style="font-size: var(--text-xl, 1.25rem); font-weight: 600; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem;">
-            {item.title}
-          </h3>
-          <p style="color: var(--color-text-secondary, #475569); line-height: 1.6; font-size: 0.95rem;">
-            {item.description}
-          </p>
-        </div>
-      ))}
-    </div>
+    {variant === 'bento-box' ? (
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+        {items.map((item, idx) => (
+          <div
+            style={`background: var(--color-surface-card, #ffffff); padding: 2.25rem; border-radius: var(--radius-lg, 16px); border: 1px solid var(--color-border-subtle, #e2e8f0); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05)); display: flex; flex-direction: column; justify-content: space-between; ${idx === 0 || idx === 3 ? 'grid-column: span 1;' : ''}`}
+          >
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                <span style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: rgba(37,99,235,0.08); color: var(--color-action-primary, #004aad); align-items: center; justify-content: center; font-weight: 800; font-size: 1rem;">
+                  {item.icon || (idx + 1)}
+                </span>
+                {item.badge && (
+                  <span style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; background: #e0f2fe; color: #0284c7; border-radius: 9999px;">
+                    {item.badge}
+                  </span>
+                )}
+              </div>
+              <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem;">
+                {item.title}
+              </h3>
+              <p style="color: var(--color-text-secondary, #475569); line-height: 1.6; font-size: 0.95rem;">
+                {item.description}
+              </p>
+            </div>
+            <div style="margin-top: 1.5rem; pt: 1rem; border-top: 1px dashed var(--color-border-subtle, #f1f5f9); font-size: 0.8125rem; font-weight: 600; color: var(--color-action-primary, #004aad);">
+              Learn more →
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : variant === 'numbered-process' ? (
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2rem;">
+        {items.map((item, idx) => (
+          <div style="background: var(--color-surface-card, #ffffff); padding: 2rem; border-radius: var(--radius-md, 8px); border-top: 4px solid var(--color-action-primary, #004aad); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));">
+            <span style="font-size: 2rem; font-weight: 900; color: var(--color-action-primary, #004aad); opacity: 0.4; display: block; margin-bottom: 0.5rem;">
+              0{idx + 1}
+            </span>
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem;">
+              {item.title}
+            </h3>
+            <p style="color: var(--color-text-secondary, #475569); line-height: 1.6; font-size: 0.95rem;">
+              {item.description}
+            </p>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem;">
+        {items.map((item) => (
+          <div style="background: var(--color-surface-card, #ffffff); padding: 2rem; border-radius: var(--radius-lg, 12px); border: 1px solid var(--color-border-subtle, #e2e8f0); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05));">
+            <h3 style="font-size: var(--text-xl, 1.25rem); font-weight: 600; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem;">
+              {item.title}
+            </h3>
+            <p style="color: var(--color-text-secondary, #475569); line-height: 1.6; font-size: 0.95rem;">
+              {item.description}
+            </p>
+          </div>
+        ))}
+      </div>
+    )}
   </div>
 </section>
-
