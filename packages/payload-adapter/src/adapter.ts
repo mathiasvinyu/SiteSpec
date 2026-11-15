@@ -169,6 +169,7 @@ export class PayloadCMSAdapter implements CMSAdapter {
     writeFile('payload.config.ts', generatePayloadConfig({
       collections: registeredCollections,
       globals: registeredGlobals,
+      routableCollections: collectionsEmitted,
       enableSeeder: true,
       brandName: identity.brandName,
     }));

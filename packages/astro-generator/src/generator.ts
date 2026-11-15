@@ -8,6 +8,7 @@ import { resolveRoutes } from './pipeline/03-resolve-routes.js';
 import { resolveNavigation } from './pipeline/04-resolve-nav.js';
 import { renderAstroPage } from './pipeline/06-resolve-comps.js';
 import { generatePayloadClientModule } from './pipeline/07-payload-client.js';
+import { generatePreviewEndpoint, generateExitPreviewEndpoint } from './generators/preview-api.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -172,7 +173,19 @@ export async function generateAstroSite(
       content: `# Payload CMS API Configuration
 PAYLOAD_PUBLIC_SERVER_URL=http://localhost:3000
 PAYLOAD_API_KEY=
+PREVIEW_SECRET=sitespec-preview-secret
 `
+    });
+
+    // Preview Mode API Endpoints
+    files.push({
+      filePath: 'src/pages/api/preview.ts',
+      content: generatePreviewEndpoint()
+    });
+
+    files.push({
+      filePath: 'src/pages/api/exit-preview.ts',
+      content: generateExitPreviewEndpoint()
     });
   }
 

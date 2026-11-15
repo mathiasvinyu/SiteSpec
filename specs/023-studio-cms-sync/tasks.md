@@ -58,4 +58,4 @@
 
 - [x] T009 Run `npx vitest run packages/astro-generator/tests/block-renderer.test.ts` and `packages/payload-adapter/tests/blocks.test.ts`.
 - [x] T010 Run full test suite `pnpm test` (all 150+ test files passing).
-- [ ] T011 Commit implementation to `feature/023-studio-cms-sync`.
+- [x] T011 Commit implementation to `feature/023-studio-cms-sync`.

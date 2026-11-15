@@ -5,6 +5,7 @@
 export interface PayloadConfigOptions {
   collections: Array<{ slug: string; varName: string; importFile: string }>;
   globals?: Array<{ slug: string; varName: string; importFile: string }>;
+  routableCollections?: string[];
   enableSeeder?: boolean;
   brandName?: string;
 }
@@ -39,6 +40,25 @@ export function generatePayloadConfig(options: PayloadConfigOptions): string {
 
   const siteTitle = options.brandName ? ` - ${options.brandName}` : ' - SiteSpec';
 
+  const routableList = (options.routableCollections || options.collections.map(c => c.slug))
+    .filter(s => s !== 'users' && s !== 'media');
+
+  const livePreviewSnippet = routableList.length > 0
+    ? `    livePreview: {
+      url: ({ data, collectionConfig }: any) => {
+        const frontend = process.env.FRONTEND_URL || 'http://localhost:4321';
+        const slug = data?.slug || '';
+        return \`\${frontend}/\${collectionConfig.slug}/\${slug}\`;
+      },
+      collections: [${routableList.map(s => `'${s}'`).join(', ')}],
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
+        { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
+        { label: 'Desktop', name: 'desktop', width: 1280, height: 800 }
+      ]
+    },`
+    : '';
+
   return `import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildConfig } from 'payload';
@@ -57,6 +77,7 @@ const isPostgres = databaseUri.startsWith('postgres');
 export default buildConfig({
   admin: {
     user: UsersCollection.slug,
+${livePreviewSnippet}
     meta: {
       titleSuffix: '${siteTitle}',
     },

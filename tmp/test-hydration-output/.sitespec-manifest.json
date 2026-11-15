@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-15T15:20:36.153Z",
+  "generatedAt": "2026-11-15T15:55:43.764Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -86,8 +86,8 @@
       "byteSize": 2399
     },
     "src/components/registry/RichText.astro": {
-      "hash": "f7fb4116143588acd6fd46f80c6cd3165eabfd13a1a9a49da32e5711a4ef667f",
-      "byteSize": 690
+      "hash": "c45425faa3594bbc5bf75e9e5aba725653679568ba6155f109c8d18c42d6b298",
+      "byteSize": 995
     },
     "src/components/registry/PricingTable.astro": {
       "hash": "5c1a596a288cf10add447f00d077f4a3198ab2196f69c3a4ac0b70463e8a44b0",
@@ -126,8 +126,16 @@
       "byteSize": 4515
     },
     ".env.example": {
-      "hash": "07ecbd411573d2f77c7350a5dc53f3a18265cd76c2e3f019f7d021ca162cec74",
-      "byteSize": 97
+      "hash": "e8f108a070c26f277a5ec111fa2e6adbfaca34bb2b854c2e0bb9ce9ab1a6b14b",
+      "byteSize": 136
+    },
+    "src/pages/api/preview.ts": {
+      "hash": "b6872e4e1796a297258631a03880173f9c96385fc098237abbc8c852df6fd5f3",
+      "byteSize": 895
+    },
+    "src/pages/api/exit-preview.ts": {
+      "hash": "0778dc6fc945e2a396fa8693054397b0db24d112dbccf06a737314344c1147f6",
+      "byteSize": 194
     },
     "src/pages/index.astro": {
       "hash": "ef879ebd4f39eda4a4b01b472d81e7c5df1d4e95f4a4eb99643e92a5c0c37c2a",
