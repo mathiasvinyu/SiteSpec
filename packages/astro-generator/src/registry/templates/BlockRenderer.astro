@@ -1,0 +1,75 @@
+---
+import type { SiteSpecBlock } from '@sitespec/adapter-framework';
+import Hero from './Hero.astro';
+import FeatureGrid from './FeatureGrid.astro';
+import Testimonials from './Testimonials.astro';
+import CTA from './CTA.astro';
+import RichText from './RichText.astro';
+import FAQ from './FAQ.astro';
+import PricingTable from './PricingTable.astro';
+import ProcessSteps from './ProcessSteps.astro';
+import Stats from './Stats.astro';
+import TeamGrid from './TeamGrid.astro';
+import LogoTicker from './LogoTicker.astro';
+import SplitContent from './SplitContent.astro';
+import MediaGallery from './MediaGallery.astro';
+import ContactForm from './ContactForm.astro';
+
+interface Props {
+  blocks?: SiteSpecBlock[];
+  enableStudioOverlay?: boolean;
+}
+
+const { blocks = [], enableStudioOverlay = true } = Astro.props;
+
+// Normalized block component lookup
+const COMPONENT_MAP: Record<string, any> = {
+  hero: Hero,
+  features: FeatureGrid,
+  featureGrid: FeatureGrid,
+  testimonials: Testimonials,
+  cta: CTA,
+  richText: RichText,
+  faq: FAQ,
+  pricing: PricingTable,
+  pricingTable: PricingTable,
+  processSteps: ProcessSteps,
+  steps: ProcessSteps,
+  stats: Stats,
+  team: TeamGrid,
+  teamGrid: TeamGrid,
+  logoTicker: LogoTicker,
+  logos: LogoTicker,
+  splitContent: SplitContent,
+  mediaGallery: MediaGallery,
+  contact: ContactForm,
+  contactForm: ContactForm,
+};
+---
+
+<div class="sitespec-block-layout">
+  {blocks.map((block, index) => {
+    const blockType = block.blockType || (block as any)._type || '';
+    const Component = COMPONENT_MAP[blockType];
+
+    if (!Component) {
+      return (
+        <div 
+          class="sitespec-unknown-block" 
+          data-sitespec-unknown={blockType}
+          style="display: none;"
+        />
+      );
+    }
+
+    return (
+      <div
+        class="sitespec-block-wrapper"
+        data-sitespec-block={enableStudioOverlay ? blockType : undefined}
+        data-sitespec-id={enableStudioOverlay ? (block.id || `blk-${index}`) : undefined}
+      >
+        <Component {...block} />
+      </div>
+    );
+  })}
+</div>
