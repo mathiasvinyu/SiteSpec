@@ -7,6 +7,9 @@ export * from './interactive/interactive-form-generator.js';
 export * from './interactive/search-filter-generator.js';
 export * from './interactive/search-index-builder.js';
 export * from './interactive/portal-generator.js';
+export * from './generators/cms-client.js';
+export * from './generators/preview-api.js';
+export * from './serializers/lexical-serializer.js';
 
 export { generateAstroSite, AstroFrontendAdapter };
 
