@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-15T15:55:41.918Z",
+  "generatedAt": "2026-11-15T19:36:46.032Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -54,12 +54,12 @@
       "byteSize": 2122
     },
     "src/components/registry/Hero.astro": {
-      "hash": "7e31efc41d55ed2bb604317c2f886e5391a865c9d1e11756194f952015c09013",
-      "byteSize": 12265
+      "hash": "004b40ebf001969975a10eaf12ea3e610129027db26f66314f34bfc00e042fc5",
+      "byteSize": 13154
     },
     "src/components/registry/FeatureGrid.astro": {
-      "hash": "aa8c521187a13d8d6e4217e665cc70e2da6afee4802627f8d0f39bd896415b45",
-      "byteSize": 5172
+      "hash": "56eae8058b67fb27ca522336f4ec0277a1429c37eae018e03f4bc01c0ba6f3b9",
+      "byteSize": 5530
     },
     "src/components/registry/SplitContent.astro": {
       "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
@@ -78,8 +78,8 @@
       "byteSize": 1718
     },
     "src/components/registry/CTA.astro": {
-      "hash": "c5c6ad218effdc346eb59088472ff8c38de4a6baed9357cf50455c234c38d307",
-      "byteSize": 1853
+      "hash": "680a251584bcc4b4e4107336defaaefb05dd73bb780d6c3852dd3ddb1fff1fa6",
+      "byteSize": 5577
     },
     "src/components/registry/ContactForm.astro": {
       "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",

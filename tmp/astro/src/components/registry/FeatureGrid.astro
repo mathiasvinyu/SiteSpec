@@ -3,17 +3,22 @@ interface Props {
   heading?: string;
   subheading?: string;
   eyebrow?: string;
-  variant?: 'grid-standard' | 'bento-box' | 'numbered-process';
+  variant?: 'grid-standard' | 'bento-box' | 'numbered-process' | 'grid' | 'bento' | 'list';
   items?: Array<{ title: string; description: string; icon?: string; badge?: string; colSpan?: number }>;
 }
 
-const {
-  heading = 'Capabilities & Features',
-  subheading = '',
-  eyebrow = '',
-  variant = 'grid-standard',
-  items = []
-} = Astro.props;
+const props = Astro.props;
+const heading = props.heading || 'Capabilities & Features';
+const subheading = props.subheading || '';
+const eyebrow = props.eyebrow || '';
+const items = props.items || [];
+
+// Normalize variant aliases
+let rawVariant = props.variant || 'grid';
+if (rawVariant === 'grid') rawVariant = 'grid-standard';
+if (rawVariant === 'bento') rawVariant = 'bento-box';
+if (rawVariant === 'list') rawVariant = 'numbered-process';
+const variant = rawVariant;
 ---
 
 <section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc);">
