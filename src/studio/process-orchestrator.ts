@@ -1,0 +1,314 @@
+import { ChildProcess, spawn } from "node:child_process";
+import net from "node:net";
+import path from "node:path";
+import fs from "node:fs";
+import { ProcessStatus, ProcessTarget, OrchestratorStatusResponse } from "./types.js";
+
+interface ProcessSlot {
+  target: ProcessTarget;
+  port: number;
+  url: string;
+  child?: ChildProcess;
+  state: ProcessStatus['state'];
+  startedAt?: Date;
+  error?: string;
+  logs: string[];
+}
+
+export class ProcessOrchestrator {
+  private static instance?: ProcessOrchestrator;
+  private workspaceDir: string;
+  private projectName: string = "workspace";
+  private slots: Map<ProcessTarget, ProcessSlot> = new Map();
+  private cleanupRegistered: boolean = false;
+
+  constructor(workspaceDir: string) {
+    this.workspaceDir = path.resolve(workspaceDir);
+    this.detectProjectName();
+    this.initSlots();
+    this.registerExitCleanup();
+  }
+
+  public static getInstance(workspaceDir?: string): ProcessOrchestrator {
+    if (!ProcessOrchestrator.instance || (workspaceDir && ProcessOrchestrator.instance.workspaceDir !== path.resolve(workspaceDir))) {
+      ProcessOrchestrator.instance = new ProcessOrchestrator(workspaceDir || process.cwd());
+    }
+    return ProcessOrchestrator.instance;
+  }
+
+  public setWorkspaceDir(dir: string): void {
+    const resolved = path.resolve(dir);
+    if (this.workspaceDir !== resolved) {
+      this.stopAll();
+      this.workspaceDir = resolved;
+      this.detectProjectName();
+      this.initSlots();
+    }
+  }
+
+  public getWorkspaceDir(): string {
+    return this.workspaceDir;
+  }
+
+  private detectProjectName(): void {
+    try {
+      const pkgPath = path.join(this.workspaceDir, "package.json");
+      if (fs.existsSync(pkgPath)) {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+        if (pkg.name) this.projectName = pkg.name;
+      } else {
+        this.projectName = path.basename(this.workspaceDir);
+      }
+    } catch {
+      this.projectName = path.basename(this.workspaceDir);
+    }
+  }
+
+  private initSlots(): void {
+    this.slots.set("web", {
+      target: "web",
+      port: 4321,
+      url: "http://localhost:4321",
+      state: "stopped",
+      logs: []
+    });
+
+    this.slots.set("cms", {
+      target: "cms",
+      port: 3000,
+      url: "http://localhost:3000/admin",
+      state: "stopped",
+      logs: []
+    });
+  }
+
+  private registerExitCleanup(): void {
+    if (this.cleanupRegistered) return;
+    this.cleanupRegistered = true;
+
+    const cleanup = () => {
+      this.stopAllSync();
+    };
+
+    process.once("exit", cleanup);
+    process.once("SIGINT", () => {
+      cleanup();
+      process.exit(0);
+    });
+    process.once("SIGTERM", () => {
+      cleanup();
+      process.exit(0);
+    });
+  }
+
+  public async start(target: "all" | ProcessTarget = "all"): Promise<void> {
+    if (target === "all") {
+      await Promise.all([this.startSlot("web"), this.startSlot("cms")]);
+    } else {
+      await this.startSlot(target);
+    }
+  }
+
+  public async stop(target: "all" | ProcessTarget = "all"): Promise<void> {
+    if (target === "all") {
+      await Promise.all([this.stopSlot("web"), this.stopSlot("cms")]);
+    } else {
+      await this.stopSlot(target);
+    }
+  }
+
+  public stopAll(): void {
+    this.stopSlotSync("web");
+    this.stopSlotSync("cms");
+  }
+
+  public stopAllSync(): void {
+    this.stopSlotSync("web");
+    this.stopSlotSync("cms");
+  }
+
+  public getStatus(): OrchestratorStatusResponse {
+    return {
+      workspaceDir: this.workspaceDir,
+      projectName: this.projectName,
+      web: this.formatSlotStatus("web"),
+      cms: this.formatSlotStatus("cms")
+    };
+  }
+
+  private formatSlotStatus(target: ProcessTarget): ProcessStatus {
+    const slot = this.slots.get(target)!;
+    const uptime = slot.startedAt && slot.state === "running"
+      ? Math.floor((Date.now() - slot.startedAt.getTime()) / 1000)
+      : undefined;
+
+    return {
+      target,
+      state: slot.state,
+      pid: slot.child?.pid,
+      port: slot.port,
+      url: slot.url,
+      uptimeSeconds: uptime,
+      startedAt: slot.startedAt?.toISOString(),
+      error: slot.error,
+      recentLogs: [...slot.logs]
+    };
+  }
+
+  private async isPortAvailable(port: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const tester = net.createServer()
+        .once("error", () => resolve(false))
+        .once("listening", () => {
+          tester.close(() => resolve(true));
+        })
+        .listen(port, "0.0.0.0");
+    });
+  }
+
+  private async startSlot(target: ProcessTarget): Promise<void> {
+    const slot = this.slots.get(target);
+    if (!slot) return;
+    if (slot.state === "running" || slot.state === "starting") return;
+
+    // Check directory existence
+    const targetSubdir = path.join(this.workspaceDir, "apps", target);
+    if (!fs.existsSync(targetSubdir)) {
+      slot.state = "error";
+      slot.error = `App directory not found: ${targetSubdir}`;
+      this.pushLog(slot, `[error] ${slot.error}`);
+      return;
+    }
+
+    slot.state = "starting";
+    slot.error = undefined;
+    this.pushLog(slot, `[orchestrator] Starting ${target} dev server in ${targetSubdir}...`);
+
+    try {
+      const filterArg = `./apps/${target}`;
+      const child = spawn("pnpm", ["--filter", filterArg, "dev"], {
+        cwd: this.workspaceDir,
+        env: {
+          ...process.env,
+          ASTRO_TELEMETRY_DISABLED: "1",
+          NEXT_TELEMETRY_DISABLED: "1",
+          PORT: String(slot.port)
+        },
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"]
+      });
+
+      slot.child = child;
+      slot.startedAt = new Date();
+
+      child.stdout?.on("data", (chunk: Buffer) => {
+        const text = chunk.toString("utf8");
+        this.pushLog(slot, text);
+        if (slot.state === "starting") {
+          // If we see localhost or ready indications, mark as running
+          if (text.includes("ready") || text.includes("Local") || text.includes("Ready in") || text.includes("Compiled")) {
+            slot.state = "running";
+          }
+        }
+      });
+
+      child.stderr?.on("data", (chunk: Buffer) => {
+        const text = chunk.toString("utf8");
+        this.pushLog(slot, `[stderr] ${text}`);
+      });
+
+      child.on("error", (err) => {
+        slot.state = "error";
+        slot.error = err.message;
+        this.pushLog(slot, `[error] Process failed: ${err.message}`);
+      });
+
+      child.on("close", (code, signal) => {
+        this.pushLog(slot, `[orchestrator] Process exited with code ${code} (signal: ${signal})`);
+        slot.state = "stopped";
+        slot.child = undefined;
+        slot.startedAt = undefined;
+      });
+
+      // Give 500ms startup headstart then set to running if not errored
+      setTimeout(() => {
+        if (slot.state === "starting") {
+          slot.state = "running";
+        }
+      }, 800);
+
+    } catch (err: any) {
+      slot.state = "error";
+      slot.error = err.message;
+      this.pushLog(slot, `[error] Spawn failed: ${err.message}`);
+    }
+  }
+
+  private async stopSlot(target: ProcessTarget): Promise<void> {
+    const slot = this.slots.get(target);
+    if (!slot || !slot.child || slot.state === "stopped") return;
+
+    slot.state = "stopping";
+    this.pushLog(slot, `[orchestrator] Stopping ${target} server (PID ${slot.child.pid})...`);
+
+    const pid = slot.child.pid;
+    if (pid) {
+      try {
+        // Kill process group
+        process.kill(-pid, "SIGTERM");
+      } catch {
+        try {
+          slot.child.kill("SIGTERM");
+        } catch {
+          // Ignore
+        }
+      }
+
+      // Hard kill fallback after 1.5s
+      setTimeout(() => {
+        try {
+          if (slot.child && !slot.child.killed) {
+            process.kill(-pid, "SIGKILL");
+          }
+        } catch {
+          // Ignore
+        }
+      }, 1500);
+    }
+
+    slot.state = "stopped";
+    slot.child = undefined;
+    slot.startedAt = undefined;
+  }
+
+  private stopSlotSync(target: ProcessTarget): void {
+    const slot = this.slots.get(target);
+    if (!slot || !slot.child || slot.state === "stopped") return;
+
+    const pid = slot.child.pid;
+    if (pid) {
+      try {
+        process.kill(-pid, "SIGKILL");
+      } catch {
+        try {
+          slot.child.kill("SIGKILL");
+        } catch {
+          // Ignore
+        }
+      }
+    }
+    slot.state = "stopped";
+    slot.child = undefined;
+    slot.startedAt = undefined;
+  }
+
+  private pushLog(slot: ProcessSlot, line: string): void {
+    const lines = line.split(/\r?\n/).filter(l => l.trim().length > 0);
+    for (const l of lines) {
+      slot.logs.push(l);
+      if (slot.logs.length > 100) {
+        slot.logs.shift();
+      }
+    }
+  }
+}

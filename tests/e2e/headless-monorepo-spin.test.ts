@@ -41,12 +41,17 @@ describe('Unified Headless Monorepo Orchestration', () => {
     expect(fs.existsSync(path.join(tempDir, 'package.json'))).toBe(true);
     expect(fs.existsSync(path.join(tempDir, '.gitignore'))).toBe(true);
     expect(fs.existsSync(path.join(tempDir, 'README.md'))).toBe(true);
+    expect(fs.existsSync(path.join(tempDir, 'AGENTS.md'))).toBe(true);
+    expect(fs.existsSync(path.join(tempDir, 'CLAUDE.md'))).toBe(true);
+
+    const agentDoc = fs.readFileSync(path.join(tempDir, 'AGENTS.md'), 'utf8');
+    expect(agentDoc).toContain('The Specification Is The Single Source Of Truth');
 
     const rootPkg = JSON.parse(fs.readFileSync(path.join(tempDir, 'package.json'), 'utf8'));
     expect(rootPkg.private).toBe(true);
-    expect(rootPkg.scripts.dev).toBe('pnpm -r --parallel dev');
-    expect(rootPkg.scripts['dev:web']).toBe('pnpm --filter web dev');
-    expect(rootPkg.scripts['dev:cms']).toBe('pnpm --filter cms dev');
+    expect(rootPkg.scripts.dev).toBe('pnpm -r --parallel --no-bail dev');
+    expect(rootPkg.scripts['dev:web']).toBe('pnpm --filter "./apps/web" dev');
+    expect(rootPkg.scripts['dev:cms']).toBe('pnpm --filter "./apps/cms" dev');
 
     const workspaceYaml = fs.readFileSync(path.join(tempDir, 'pnpm-workspace.yaml'), 'utf8');
     expect(workspaceYaml).toContain("apps/*");

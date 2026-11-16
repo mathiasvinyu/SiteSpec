@@ -3,16 +3,30 @@ import fs from "node:fs";
 import path from "node:path";
 import { generateSiteSpecFromDiscovery, StudioWizardData } from "./discovery-engine.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
-import { formatSiteSpec } from "../canonical/serializer.js";
+import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
+import { ProcessOrchestrator } from "./process-orchestrator.js";
+import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 
 export interface StudioServerOptions {
   port?: number;
   outDir?: string;
+  workspaceDir?: string;
 }
 
 export function startStudioServer(options: StudioServerOptions = {}): http.Server {
   const port = options.port || 3456;
   const outDir = options.outDir || path.resolve(process.cwd(), "studio-site");
+  
+  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or check my-headless-corp
+  let activeWorkspaceDir = options.workspaceDir
+    ? path.resolve(options.workspaceDir)
+    : fs.existsSync(path.resolve(process.cwd(), "sitespec.yaml"))
+      ? process.cwd()
+      : fs.existsSync(path.resolve(process.cwd(), "my-headless-corp/sitespec.yaml"))
+        ? path.resolve(process.cwd(), "my-headless-corp")
+        : process.cwd();
+
+  const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
@@ -28,51 +42,160 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       return;
     }
 
-    // API: Build / Generate from Wizard
-    if (url.pathname === "/api/build" && req.method === "POST") {
-      let body = "";
-      req.on("data", (chunk) => (body += chunk));
-      req.on("end", async () => {
-        try {
-          const wizardData: StudioWizardData = JSON.parse(body);
-          const spec = generateSiteSpecFromDiscovery(wizardData);
+    // Helper to send JSON
+    const sendJson = (status: number, data: any) => {
+      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(data));
+    };
 
-          // 1. Write canonical spec
-          if (!fs.existsSync(outDir)) {
-            fs.mkdirSync(outDir, { recursive: true });
-          }
-          const yamlContent = formatSiteSpec(spec, "yaml");
-          fs.writeFileSync(path.join(outDir, "sitespec.yaml"), yamlContent, "utf8");
-
-          // 2. Compile site directly
-          const compileResult = await generateAstroSite(spec, {
-            outDir,
-            mode: "sync"
-          });
-
-          res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(
-            JSON.stringify({
-              success: true,
-              outDir,
-              filesGenerated: compileResult.filesWritten.length,
-              spec
-            })
-          );
-        } catch (err: any) {
-          console.error("Studio /api/build error:", err);
-          res.writeHead(500, { "Content-Type": "application/json" });
-          res.end(JSON.stringify({ error: err.message, stack: err.stack }));
-        }
-
+    // Helper to read request body
+    const readBody = (): Promise<string> => {
+      return new Promise((resolve, reject) => {
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", () => resolve(body));
+        req.on("error", reject);
       });
-      return;
+    };
+
+    // 1. API: Orchestrator Status
+    if (url.pathname === "/api/orchestrator/status" && req.method === "GET") {
+      try {
+        const queryDir = url.searchParams.get("dir");
+        if (queryDir) {
+          orchestrator.setWorkspaceDir(queryDir);
+        }
+        return sendJson(200, orchestrator.getStatus());
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
     }
 
-    // Serve HTML UI
+    // 2. API: Orchestrator Start
+    if (url.pathname === "/api/orchestrator/start" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        if (body.workspaceDir) {
+          orchestrator.setWorkspaceDir(body.workspaceDir);
+        }
+        const target = body.target || "all";
+        await orchestrator.start(target);
+        return sendJson(200, { success: true, message: `Starting ${target} server(s)...`, status: orchestrator.getStatus() });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 3. API: Orchestrator Stop
+    if (url.pathname === "/api/orchestrator/stop" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        if (body.workspaceDir) {
+          orchestrator.setWorkspaceDir(body.workspaceDir);
+        }
+        const target = body.target || "all";
+        await orchestrator.stop(target);
+        return sendJson(200, { success: true, message: `Stopped ${target} server(s).`, status: orchestrator.getStatus() });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 4. API: AI Refine Prompt
+    if (url.pathname === "/api/refine" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const { prompt, workspaceDir } = JSON.parse(bodyStr);
+        const targetDir = workspaceDir ? path.resolve(workspaceDir) : orchestrator.getWorkspaceDir();
+        const specPath = path.join(targetDir, "sitespec.yaml");
+
+        if (!fs.existsSync(specPath)) {
+          return sendJson(404, { error: `sitespec.yaml not found at ${specPath}` });
+        }
+
+        const specYaml = fs.readFileSync(specPath, "utf8");
+        const currentSpec = parseSiteSpec(specYaml);
+        const assistant = new RefinementAssistantService();
+        const { proposal, impactReport } = await assistant.requestRefinement(
+          prompt,
+          currentSpec,
+          "v1.0.0",
+          "Studio User"
+        );
+
+        return sendJson(200, {
+          success: true,
+          proposalId: proposal.id,
+          title: proposal.summary || "Specification Refinement",
+          rationale: proposal.proposedOperations?.[0]?.rationale || "Proposed changes based on your prompt.",
+          impactedRoutes: ["/"],
+          impactedBlocks: proposal.proposedOperations?.map(o => o.target) || [],
+          proposedSpec: currentSpec
+        });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 5. API: AI Refine Apply
+    if (url.pathname === "/api/refine/apply" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const { proposedSpec, workspaceDir } = JSON.parse(bodyStr);
+        const targetDir = workspaceDir ? path.resolve(workspaceDir) : orchestrator.getWorkspaceDir();
+        const specPath = path.join(targetDir, "sitespec.yaml");
+
+        // Write updated spec
+        const updatedYaml = formatSiteSpec(proposedSpec, "yaml");
+        fs.writeFileSync(specPath, updatedYaml, "utf8");
+
+        return sendJson(200, {
+          success: true,
+          message: "Specification updated on disk.",
+          specPath
+        });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 6. API: Build / Generate from Wizard
+    if (url.pathname === "/api/build" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const wizardData: StudioWizardData = JSON.parse(bodyStr);
+        const spec = generateSiteSpecFromDiscovery(wizardData);
+
+        if (!fs.existsSync(outDir)) {
+          fs.mkdirSync(outDir, { recursive: true });
+        }
+        const yamlContent = formatSiteSpec(spec, "yaml");
+        fs.writeFileSync(path.join(outDir, "sitespec.yaml"), yamlContent, "utf8");
+
+        const compileResult = await generateAstroSite(spec, {
+          outDir,
+          mode: "sync"
+        });
+
+        return sendJson(200, {
+          success: true,
+          outDir,
+          filesGenerated: compileResult.filesWritten.length,
+          spec
+        });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 7. Serve HTML UI
     if (url.pathname === "/" || url.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(getStudioHtml());
+      const currentStatus = orchestrator.getStatus();
+      const hasWorkspace = fs.existsSync(path.join(orchestrator.getWorkspaceDir(), "sitespec.yaml"));
+      res.end(getStudioHtml(currentStatus, hasWorkspace));
       return;
     }
 
@@ -82,32 +205,37 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
 
   server.listen(port, () => {
     console.log(`\n✨ SiteSpec Studio running at http://localhost:${port}`);
-    console.log(`👉 Open the URL in your browser to build your website visually.\n`);
+    console.log(`👉 Open the URL in your browser to manage, preview, and build your site.\n`);
   });
 
   return server;
 }
 
-function getStudioHtml(): string {
+function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
+  const wsDir = initialStatus.workspaceDir;
+  const prjName = initialStatus.projectName;
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SiteSpec Studio — Guided Discovery</title>
+  <title>SiteSpec Studio & Project Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-light: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --bg: #0b0f19;
+      --surface: #131b2e;
+      --surface-light: #1e293b;
+      --border: #22304d;
       --text: #f8fafc;
       --text-muted: #94a3b8;
-      --border: #334155;
       --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -119,545 +247,555 @@ function getStudioHtml(): string {
       flex-direction: column;
     }
     header {
-      padding: 1.5rem 2rem;
+      padding: 1rem 1.75rem;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(15, 23, 42, 0.8);
-      backdrop-filter: blur(8px);
+      background: rgba(19, 27, 46, 0.95);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
     }
     .logo {
-      font-weight: 800;
       font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      color: #fff;
-    }
-    .logo span {
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
     }
     .badge {
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--primary);
       font-size: 0.75rem;
-      padding: 0.25rem 0.5rem;
-      background: #1e293b;
-      border: 1px solid #38bdf8;
+      padding: 0.25rem 0.6rem;
       border-radius: 9999px;
-      color: #38bdf8;
+      border: 1px solid rgba(59, 130, 246, 0.3);
       font-weight: 600;
     }
-    main {
-      flex: 1;
-      max-width: 900px;
-      width: 100%;
-      margin: 2rem auto;
-      padding: 0 1.5rem;
-    }
-    .stepper {
+    .workspace-indicator {
       display: flex;
-      justify-content: space-between;
-      margin-bottom: 2.5rem;
-      position: relative;
-    }
-    .stepper::before {
-      content: '';
-      position: absolute;
-      top: 18px;
-      left: 30px;
-      right: 30px;
-      height: 2px;
-      background: var(--border);
-      z-index: 0;
-    }
-    .step-node {
-      display: flex;
-      flex-direction: column;
       align-items: center;
       gap: 0.5rem;
-      z-index: 1;
-      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.03);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
     }
-    .step-circle {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 2px solid var(--border);
+    .workspace-indicator strong {
+      color: #fff;
+    }
+    .server-controls {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 0.875rem;
-      color: var(--text-muted);
-      transition: all 0.2s;
-    }
-    .step-node.active .step-circle {
-      background: var(--primary);
-      border-color: #60a5fa;
-      color: #fff;
-      box-shadow: 0 0 15px rgba(37, 99, 235, 0.5);
-    }
-    .step-node.completed .step-circle {
-      background: var(--success);
-      border-color: var(--success);
-      color: #fff;
-    }
-    .step-label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .step-node.active .step-label {
-      color: #fff;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 1rem;
-      padding: 2.5rem;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
-    }
-    .step-panel {
-      display: none;
-    }
-    .step-panel.active {
-      display: block;
-      animation: fadeIn 0.3s ease;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    h1 {
-      font-size: 1.75rem;
-      margin-bottom: 0.5rem;
-      color: #fff;
-    }
-    p.subtitle {
-      color: var(--text-muted);
-      margin-bottom: 2rem;
-      font-size: 0.95rem;
-    }
-    .form-group {
-      margin-bottom: 1.5rem;
-    }
-    label {
-      display: block;
-      margin-bottom: 0.5rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-    input[type="text"], input[type="email"], select, textarea {
-      width: 100%;
-      padding: 0.875rem 1rem;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      color: #fff;
-      font-family: inherit;
-      font-size: 0.95rem;
-      transition: border-color 0.2s;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.25rem;
-    }
-    .theme-picker {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
       gap: 1rem;
-      margin-top: 0.5rem;
     }
-    .theme-card {
-      border: 2px solid var(--border);
-      border-radius: 0.75rem;
-      padding: 1rem;
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .status-running { color: var(--success); }
+    .status-running .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-stopped { color: var(--danger); }
+    .status-stopped .status-dot { background: var(--danger); }
+    .status-starting { color: var(--warning); }
+    .status-starting .status-dot { background: var(--warning); animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
+    .btn {
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: none;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: var(--surface-light); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #28374f; }
+
+    /* Navigation tabs */
+    .tab-bar {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1.75rem;
+      background: rgba(19, 27, 46, 0.6);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+    }
+    .tab-btn.active {
+      color: #fff;
+      background: var(--surface-light);
+    }
+
+    /* Main Viewport Container */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-content {
+      display: none;
+      flex: 1;
+      overflow: auto;
+    }
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Project Hub / Live Preview Tab */
+    .hub-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 120px);
+    }
+    .hub-toolbar {
+      padding: 0.75rem 1.75rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preview-actions {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      transition: all 0.2s;
-      background: #0f172a;
     }
-    .theme-card.selected {
-      border-color: var(--primary);
-      background: rgba(37, 99, 235, 0.1);
-    }
-    .theme-swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-    }
-    .feature-toggle {
+    .viewport-controls {
       display: flex;
-      align-items: flex-start;
-      gap: 1rem;
-      padding: 1rem;
-      background: #0f172a;
+      background: var(--surface-light);
+      padding: 0.2rem;
+      border-radius: 6px;
       border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      margin-bottom: 1rem;
-      cursor: pointer;
     }
-    .feature-toggle input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
-      margin-top: 0.15rem;
-      accent-color: var(--primary);
-    }
-    .btn-row {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 2.5rem;
-    }
-    .btn {
-      padding: 0.875rem 1.75rem;
-      border-radius: 0.5rem;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: all 0.2s;
+    .viewport-btn {
+      padding: 0.35rem 0.7rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
       border: none;
-    }
-    .btn-prev {
       background: transparent;
       color: var(--text-muted);
-      border: 1px solid var(--border);
+      cursor: pointer;
     }
-    .btn-prev:hover {
-      background: var(--surface-light);
-      color: #fff;
-    }
-    .btn-next {
+    .viewport-btn.active {
       background: var(--primary);
       color: #fff;
-      margin-left: auto;
+      font-weight: 600;
     }
-    .btn-next:hover {
-      background: var(--primary-hover);
+    .preview-frame-container {
+      flex: 1;
+      background: #060911;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      overflow: auto;
     }
-    .btn-build {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    .preview-frame-wrapper {
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: max-width 0.25s ease;
+      display: flex;
+      flex-direction: column;
     }
-    .btn-build:hover {
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
-      transform: translateY(-1px);
+    .preview-frame-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
     }
-    .result-container {
-      display: none;
+    .offline-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      color: var(--text-muted);
       text-align: center;
-      padding: 2rem 0;
+      padding: 2rem;
+      background: var(--surface);
     }
-    .result-icon {
-      font-size: 3.5rem;
-      margin-bottom: 1rem;
+
+    /* Refine Drawer / Bar */
+    .refine-bar {
+      padding: 0.75rem 1.75rem;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
     }
+    .refine-input {
+      flex: 1;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .refine-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Proposal Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: auto;
+      padding: 1.5rem;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+    }
+
+    /* Logs drawer */
+    .logs-drawer {
+      display: none;
+      height: 200px;
+      background: #050811;
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.75rem;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+    .logs-drawer.active { display: block; }
   </style>
 </head>
 <body>
   <header>
-    <div class="logo">
-      <span>SiteSpec</span> Studio
+    <div class="header-left">
+      <div class="logo">
+        <span>⚡ SiteSpec</span>
+        <span class="badge">Studio Hub</span>
+      </div>
+      <div class="workspace-indicator">
+        <span>Workspace:</span>
+        <strong id="ws-name">${prjName}</strong>
+      </div>
     </div>
-    <div class="badge">Guided Discovery Mode</div>
+
+    <div class="server-controls">
+      <div id="pill-web" class="status-pill status-${initialStatus.web.state}">
+        <span class="status-dot"></span>
+        <span>Web: <span id="web-port">:4321</span></span>
+      </div>
+      <div id="pill-cms" class="status-pill status-${initialStatus.cms.state}">
+        <span class="status-dot"></span>
+        <span>CMS: <span id="cms-port">:3000</span></span>
+      </div>
+
+      <button id="btn-toggle-servers" class="btn btn-primary" onclick="toggleServers()">
+        ▶ Start Servers
+      </button>
+
+      <a id="btn-cms-admin" href="http://localhost:3000/admin" target="_blank" class="btn btn-secondary">
+        ⚙ Open CMS Admin
+      </a>
+
+      <button class="btn btn-secondary" onclick="toggleLogs()">
+        📋 Logs
+      </button>
+    </div>
   </header>
 
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
+    <button class="tab-btn" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
+  </div>
+
   <main>
-    <div class="stepper">
-      <div class="step-node active" data-step="0">
-        <div class="step-circle">1</div>
-        <div class="step-label">Identity</div>
-      </div>
-      <div class="step-node" data-step="1">
-        <div class="step-circle">2</div>
-        <div class="step-label">Offerings</div>
-      </div>
-      <div class="step-node" data-step="2">
-        <div class="step-circle">3</div>
-        <div class="step-label">Style</div>
-      </div>
-      <div class="step-node" data-step="3">
-        <div class="step-circle">4</div>
-        <div class="step-label">Modules</div>
+    <!-- TAB 1: Hub & Preview -->
+    <div id="tab-preview" class="tab-content active">
+      <div class="hub-layout">
+        <div class="hub-toolbar">
+          <div class="preview-actions">
+            <div class="viewport-controls">
+              <button class="viewport-btn active" onclick="setViewport(1280, this)">Desktop (1280px)</button>
+              <button class="viewport-btn" onclick="setViewport(768, this)">Tablet (768px)</button>
+              <button class="viewport-btn" onclick="setViewport(375, this)">Mobile (375px)</button>
+            </div>
+            <button class="btn btn-secondary" onclick="reloadPreview()">🔄 Refresh</button>
+          </div>
+          <div>
+            <a href="http://localhost:4321/" target="_blank" class="btn btn-secondary">↗ Open in Browser</a>
+          </div>
+        </div>
+
+        <div class="preview-frame-container">
+          <div id="preview-wrapper" class="preview-frame-wrapper">
+            <iframe id="preview-iframe" src="about:blank"></iframe>
+            <div id="preview-offline" class="offline-placeholder">
+              <h3>Web server is stopped</h3>
+              <p>Click "Start Servers" above to boot Astro and Payload CMS simultaneously.</p>
+              <button class="btn btn-primary" onclick="toggleServers()">▶ Start Servers</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Refine Prompt Bar -->
+        <div class="refine-bar">
+          <input type="text" id="refine-input" class="refine-input" placeholder="Prompt AI to refine your site (e.g. 'Add a 3-tier pricing table and an FAQ section')..." onkeydown="if(event.key==='Enter') submitRefine()">
+          <button class="btn btn-primary" onclick="submitRefine()">✨ Refine with AI</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <!-- Step 1: Identity -->
-      <div class="step-panel active" id="step-0">
-        <h1>What's your business?</h1>
-        <p class="subtitle">Tell us about your organization or project to generate your blueprint.</p>
-        
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="bizName">Business or Brand Name *</label>
-            <input type="text" id="bizName" placeholder="e.g. Apex Strategic Advisory" value="Apex Strategic Advisory">
-          </div>
-          <div class="form-group">
-            <label for="archetype">Industry Sector *</label>
-            <select id="archetype">
-              <option value="professional-services">Professional Services & Consulting</option>
-              <option value="local-business">Healthcare, Medical & Local Business</option>
-              <option value="saas">Digital, Cloud & SaaS Platform</option>
-              <option value="enterprise">Complex Enterprise & Logistics</option>
-              <option value="contractor">Construction & Field Services</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="tagline">Tagline or Catchphrase</label>
-          <input type="text" id="tagline" placeholder="e.g. High-performance corporate advisory" value="Precision Financial & Corporate Advisory">
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="email">Contact Email *</label>
-            <input type="email" id="email" placeholder="contact@example.com" value="advisory@apexadvisory.com">
-          </div>
-          <div class="form-group">
-            <label for="phone">Phone Number</label>
-            <input type="text" id="phone" placeholder="+1 (555) 123-4567" value="+1 (555) 345-6789">
-          </div>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-next" onclick="nextStep(1)">Next: Offerings & Value →</button>
-        </div>
-      </div>
-
-      <!-- Step 2: Value & Offerings -->
-      <div class="step-panel" id="step-1">
-        <h1>Value Proposition & Offerings</h1>
-        <p class="subtitle">What problems do you solve and what services do you provide?</p>
-
-        <div class="form-group">
-          <label for="headline">Hero Headline *</label>
-          <input type="text" id="headline" placeholder="e.g. Strategic Advisory for Growth Enterprises" value="Strategic Advisory Engineered for Growth">
-        </div>
-
-        <div class="form-group">
-          <label for="subheadline">Hero Subtitle</label>
-          <textarea id="subheadline" rows="2" placeholder="Describe the outcome you deliver...">We empower high-growth leadership teams to navigate financial complexity, regulatory compliance, and capital allocation.</textarea>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="service1">Service 1 Title</label>
-            <input type="text" id="service1" value="Corporate Tax Strategy">
-          </div>
-          <div class="form-group">
-            <label for="service2">Service 2 Title</label>
-            <input type="text" id="service2" value="M&A Due Diligence">
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="service3">Service 3 Title</label>
-            <input type="text" id="service3" value="Capital Structure Advisory">
-          </div>
-          <div class="form-group">
-            <label for="service4">Service 4 Title</label>
-            <input type="text" id="service4" value="Audit & Compliance Risk">
-          </div>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-prev" onclick="nextStep(0)">← Back</button>
-          <button type="button" class="btn btn-next" onclick="nextStep(2)">Next: Design Vibe →</button>
-        </div>
-      </div>
-
-      <!-- Step 3: Visual Identity -->
-      <div class="step-panel" id="step-2">
-        <h1>Design Vibe & Visual Mood</h1>
-        <p class="subtitle">Select the visual palette that matches your brand identity.</p>
-
-        <label>Color Theme</label>
-        <div class="theme-picker">
-          <div class="theme-card selected" onclick="selectTheme(this, 'navy-corporate')">
-            <div class="theme-swatch" style="background: #1e3a8a;"></div>
-            <span>Corporate Navy</span>
-          </div>
-          <div class="theme-card" onclick="selectTheme(this, 'emerald-modern')">
-            <div class="theme-swatch" style="background: #065f46;"></div>
-            <span>Modern Emerald</span>
-          </div>
-          <div class="theme-card" onclick="selectTheme(this, 'purple-digital')">
-            <div class="theme-swatch" style="background: #581c87;"></div>
-            <span>Digital Violet</span>
-          </div>
-          <div class="theme-card" onclick="selectTheme(this, 'slate-minimal')">
-            <div class="theme-swatch" style="background: #334155;"></div>
-            <span>Minimal Slate</span>
-          </div>
-          <div class="theme-card" onclick="selectTheme(this, 'amber-warm')">
-            <div class="theme-swatch" style="background: #b45309;"></div>
-            <span>Warm Amber</span>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 1.5rem;">
-          <label for="fontMood">Typography Feeling</label>
-          <select id="fontMood">
-            <option value="Plus Jakarta Sans">Modern Clean (Plus Jakarta Sans)</option>
-            <option value="Inter">Tech Precision (Inter)</option>
-            <option value="Merriweather">Editorial Authority (Serif)</option>
-          </select>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-prev" onclick="nextStep(1)">← Back</button>
-          <button type="button" class="btn btn-next" onclick="nextStep(3)">Next: Interactive Features →</button>
-        </div>
-      </div>
-
-      <!-- Step 4: Modules -->
-      <div class="step-panel" id="step-3">
-        <h1>Interactive Web Applications</h1>
-        <p class="subtitle">Turn this brochure into an interactive web application (Phase 6 features).</p>
-
-        <label class="feature-toggle">
-          <input type="checkbox" id="enableEstimator" checked>
-          <div>
-            <strong>Interactive Multi-Step Intake / Estimator Wizard</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">
-              Qualifies prospects with dynamic step-by-step questions and webhook dispatching.
-            </p>
-          </div>
-        </label>
-
-        <label class="feature-toggle">
-          <input type="checkbox" id="enableSearch" checked>
-          <div>
-            <strong>Instant Search & Faceted Filtering</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">
-              Client-side instant search across capabilities with zero-reload category tags.
-            </p>
-          </div>
-        </label>
-
-        <label class="feature-toggle">
-          <input type="checkbox" id="enablePortal" checked>
-          <div>
-            <strong>Client Portal Blueprint (Authenticated Area)</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">
-              Generates session-guarded dashboard layouts, telemetry metrics, and document views.
-            </p>
-          </div>
-        </label>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-prev" onclick="nextStep(2)">← Back</button>
-          <button type="button" class="btn btn-build" onclick="generateSite()">🚀 Compile & Build Site</button>
-        </div>
-      </div>
-
-      <!-- Result Container -->
-      <div class="result-container" id="result-box">
-        <div class="result-icon">🎉</div>
-        <h1>Your Website is Live!</h1>
-        <p class="subtitle" id="result-desc">Compiled from your custom SiteSpec blueprint.</p>
-        <div style="background: #0f172a; padding: 1.5rem; border-radius: 0.5rem; text-align: left; max-width: 500px; margin: 1.5rem auto; font-family: monospace; font-size: 0.875rem;" id="result-stats">
-        </div>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">
-          To view in development, run:<br>
-          <code style="color: #38bdf8;">cd studio-site && npm install && npm run dev</code>
-        </p>
+    <!-- TAB 2: Wizard Mode (legacy creation) -->
+    <div id="tab-wizard" class="tab-content">
+      <div style="padding: 2rem; max-width: 800px; margin: 0 auto;">
+        <h2>SiteSpec Discovery Wizard</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Create a fresh specification and spin up a new web project.</p>
+        <button class="btn btn-primary" onclick="location.reload()">Reload Generator</button>
       </div>
     </div>
   </main>
 
+  <!-- Logs Drawer -->
+  <div id="logs-drawer" class="logs-drawer">
+    <div id="logs-content">Waiting for process logs...</div>
+  </div>
+
+  <!-- Proposal Modal -->
+  <div id="proposal-modal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="prop-title" style="margin-bottom: 0.5rem;">Specification Proposal</h3>
+      <p id="prop-rationale" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;"></p>
+      <div style="background: var(--surface-light); padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
+        <div style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.5rem;">Impacted Entities:</div>
+        <div id="prop-entities" style="font-size: 0.85rem; color: #93c5fd;"></div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button id="btn-apply-prop" class="btn btn-primary" onclick="applyProposal()">Approve & Apply</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    let currentStep = 0;
-    let selectedTheme = 'navy-corporate';
+    let currentStatus = ${JSON.stringify(initialStatus)};
+    let activeProposedSpec = null;
 
-    function selectTheme(el, theme) {
-      document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedTheme = theme;
-    }
-
-    function nextStep(stepIndex) {
-      document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.step-node').forEach((node, idx) => {
-        node.classList.toggle('active', idx === stepIndex);
-        node.classList.toggle('completed', idx < stepIndex);
-      });
-      document.getElementById('step-' + stepIndex).classList.add('active');
-      currentStep = stepIndex;
-    }
-
-    async function generateSite() {
-      const btn = document.querySelector('.btn-build');
-      btn.textContent = '⏳ Compiling Specification...';
-      btn.disabled = true;
-
-      const data = {
-        businessName: document.getElementById('bizName').value,
-        archetype: document.getElementById('archetype').value,
-        tagline: document.getElementById('tagline').value,
-        contactEmail: document.getElementById('email').value,
-        contactPhone: document.getElementById('phone').value,
-        headline: document.getElementById('headline').value,
-        subheadline: document.getElementById('subheadline').value,
-        colorTheme: selectedTheme,
-        fontMood: document.getElementById('fontMood').value,
-        primaryOfferings: [
-          { title: document.getElementById('service1').value, description: "Tailored advisory and strategic implementation." },
-          { title: document.getElementById('service2').value, description: "Deep analysis and capital risk modeling." },
-          { title: document.getElementById('service3').value, description: "Comprehensive corporate advisory solutions." },
-          { title: document.getElementById('service4').value, description: "Regulatory compliance and diligence." }
-        ],
-        enableEstimatorWizard: document.getElementById('enableEstimator').checked,
-        enableInstantSearch: document.getElementById('enableSearch').checked,
-        enableClientPortal: document.getElementById('enablePortal').checked,
-        enableCmsHydration: true
-      };
-
-      try {
-        const res = await fetch('/api/build', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-
-        const json = await res.json();
-        if (json.success) {
-          document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
-          document.querySelector('.stepper').style.display = 'none';
-          document.getElementById('result-box').style.display = 'block';
-
-          document.getElementById('result-stats').innerHTML = 
-            '✓ Output Directory: ' + json.outDir + '<br>' +
-            '✓ Files Compiled: ' + json.filesGenerated + '<br>' +
-            '✓ Canonical Spec: ' + json.outDir + '/sitespec.yaml<br>' +
-            '✓ Zero-Empty-State Mock Data: Hydrated<br>' +
-            '✓ WCAG-AA Accessibility: Verified';
-        } else {
-          alert('Error: ' + json.error);
-          btn.textContent = '🚀 Compile & Build Site';
-          btn.disabled = false;
-        }
-      } catch (err) {
-        alert('Network failure: ' + err.message);
-        btn.textContent = '🚀 Compile & Build Site';
-        btn.disabled = false;
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      if (name === 'preview') {
+        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+        document.getElementById('tab-preview').classList.add('active');
+      } else {
+        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('tab-wizard').classList.add('active');
       }
     }
+
+    function setViewport(width, btn) {
+      document.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('preview-wrapper').style.maxWidth = width + 'px';
+    }
+
+    function reloadPreview() {
+      const iframe = document.getElementById('preview-iframe');
+      if (currentStatus.web.state === 'running') {
+        iframe.src = 'http://localhost:' + currentStatus.web.port + '/';
+      }
+    }
+
+    function toggleLogs() {
+      document.getElementById('logs-drawer').classList.toggle('active');
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/orchestrator/status');
+        currentStatus = await res.json();
+        updateUI();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function updateUI() {
+      const pillWeb = document.getElementById('pill-web');
+      const pillCms = document.getElementById('pill-cms');
+      const btnToggle = document.getElementById('btn-toggle-servers');
+      const offline = document.getElementById('preview-offline');
+      const iframe = document.getElementById('preview-iframe');
+
+      pillWeb.className = 'status-pill status-' + currentStatus.web.state;
+      pillCms.className = 'status-pill status-' + currentStatus.cms.state;
+
+      const isAnyRunning = currentStatus.web.state === 'running' || currentStatus.cms.state === 'running';
+      const isStarting = currentStatus.web.state === 'starting' || currentStatus.cms.state === 'starting';
+
+      if (isStarting) {
+        btnToggle.textContent = '⏳ Starting...';
+        btnToggle.className = 'btn btn-secondary';
+      } else if (isAnyRunning) {
+        btnToggle.textContent = '⏹ Stop Servers';
+        btnToggle.className = 'btn btn-danger';
+      } else {
+        btnToggle.textContent = '▶ Start Servers';
+        btnToggle.className = 'btn btn-primary';
+      }
+
+      if (currentStatus.web.state === 'running') {
+        offline.style.display = 'none';
+        iframe.style.display = 'block';
+        if (iframe.src === 'about:blank' || iframe.src === '') {
+          iframe.src = 'http://localhost:' + currentStatus.web.port + '/';
+        }
+      } else {
+        offline.style.display = 'flex';
+        iframe.style.display = 'none';
+      }
+
+      // Update logs
+      const allLogs = [...(currentStatus.web.recentLogs || []), ...(currentStatus.cms.recentLogs || [])];
+      if (allLogs.length > 0) {
+        document.getElementById('logs-content').innerHTML = allLogs.map(l => '<div>' + l + '</div>').join('');
+      }
+    }
+
+    async function toggleServers() {
+      const isRunning = currentStatus.web.state === 'running' || currentStatus.cms.state === 'running';
+      const endpoint = isRunning ? '/api/orchestrator/stop' : '/api/orchestrator/start';
+      try {
+        await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: 'all' })
+        });
+        setTimeout(fetchStatus, 300);
+      } catch (e) {
+        alert('Server operation failed: ' + e.message);
+      }
+    }
+
+    async function submitRefine() {
+      const input = document.getElementById('refine-input');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      input.disabled = true;
+      try {
+        const res = await fetch('/api/refine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        if (data.success) {
+          activeProposedSpec = data.proposedSpec;
+          document.getElementById('prop-title').textContent = data.title;
+          document.getElementById('prop-rationale').textContent = data.rationale || 'Proposed changes based on your input.';
+          document.getElementById('prop-entities').textContent = 'Routes affected: ' + (data.impactedRoutes.join(', ') || 'Home (/)');
+          document.getElementById('proposal-modal').style.display = 'flex';
+        } else {
+          alert('Refinement error: ' + (data.error || 'Failed to generate proposal'));
+        }
+      } catch (e) {
+        alert('Refinement request failed: ' + e.message);
+      } finally {
+        input.disabled = false;
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('proposal-modal').style.display = 'none';
+      activeProposedSpec = null;
+    }
+
+    async function applyProposal() {
+      if (!activeProposedSpec) return;
+      try {
+        const res = await fetch('/api/refine/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proposedSpec: activeProposedSpec })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('Specification updated! The dev server will automatically reload.');
+          closeModal();
+          document.getElementById('refine-input').value = '';
+          reloadPreview();
+        } else {
+          alert('Failed to apply spec: ' + data.error);
+        }
+      } catch (e) {
+        alert('Failed to apply: ' + e.message);
+      }
+    }
+
+    // Polling status every 2 seconds
+    setInterval(fetchStatus, 2000);
+    updateUI();
   </script>
 </body>
 </html>`;

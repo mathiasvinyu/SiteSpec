@@ -48,7 +48,7 @@ globalRegistry.register("timeline", renderTimelineViewer);
 
 function printUsage(): void {
   console.log(`Usage:
-  sitespec studio [--port 3456] [--out <dir>]
+  sitespec studio [--port 3456] [--dir <workspace>] [--out <dir>]
   sitespec spin <project-name> [--archetype professional-services|local-business|saas|contractor] [--cms payload|none] [--out <dir>]
   sitespec init [--name "Site Name"] [--template professional-services|local-business|saas|enterprise] [--out <dir>]
   sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean] [--cms payload|none]
@@ -145,6 +145,7 @@ function main(): void {
   if (command === "studio") {
     let port = 3456;
     let outDir = path.resolve(process.cwd(), "studio-site");
+    let workspaceDir: string | undefined = undefined;
 
     for (let i = 1; i < args.length; i++) {
       if (args[i] === "--port" && args[i + 1]) {
@@ -153,10 +154,13 @@ function main(): void {
       } else if (args[i] === "--out" && args[i + 1]) {
         outDir = path.resolve(process.cwd(), args[i + 1]);
         i++;
+      } else if ((args[i] === "--dir" || args[i] === "--workspace") && args[i + 1]) {
+        workspaceDir = path.resolve(process.cwd(), args[i + 1]);
+        i++;
       }
     }
 
-    startStudioServer({ port, outDir });
+    startStudioServer({ port, outDir, workspaceDir });
     return;
   }
 
