@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { pageBlocks } from '../blocks.js';
+import { pageBlocks } from '../blocks';
 
 export const PagesCollection: CollectionConfig = {
   slug: 'pages',

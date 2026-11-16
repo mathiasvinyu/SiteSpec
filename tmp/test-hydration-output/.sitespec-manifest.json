@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-16T12:56:42.658Z",
+  "generatedAt": "2026-11-16T13:21:56.109Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -54,8 +54,8 @@
       "byteSize": 2122
     },
     "src/components/registry/BlockDispatcher.astro": {
-      "hash": "40161f4e8b300f34478cbeaa4de64016b065ed47d2e06f71d1cc3a7d96828cd1",
-      "byteSize": 1772
+      "hash": "54eacb86a1e679957f70eeaf73b8d5f3c5959612f0f33c2100204c1213f7b135",
+      "byteSize": 1698
     },
     "src/components/registry/Hero.astro": {
       "hash": "004b40ebf001969975a10eaf12ea3e610129027db26f66314f34bfc00e042fc5",

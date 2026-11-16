@@ -53,9 +53,7 @@ function normalizeBlockType(type: string): string {
     case 'richText':
       return <RichText key={block.id || idx} {...block} />;
     default:
-      return (
-        <!-- Unknown block type: {block.blockType || block.type} -->
-      );
+      return null;
   }
 })}
 `;
