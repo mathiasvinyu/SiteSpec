@@ -204,6 +204,17 @@ export class ProcessOrchestrator {
       child.stdout?.on("data", (chunk: Buffer) => {
         const text = chunk.toString("utf8");
         this.pushLog(slot, text);
+
+        // Detect dynamic port assignment if default was busy (e.g. Next.js selecting 3001)
+        const portMatch = text.match(/http:\/\/localhost:(\d+)/i) || text.match(/Port (\d+) is in use.*port (\d+)/i);
+        if (portMatch) {
+          const matchedPort = parseInt(portMatch[1] || portMatch[2], 10);
+          if (matchedPort && matchedPort !== slot.port) {
+            slot.port = matchedPort;
+            slot.url = target === "cms" ? `http://localhost:${matchedPort}/admin` : `http://localhost:${matchedPort}`;
+          }
+        }
+
         if (slot.state === "starting") {
           // If we see localhost or ready indications, mark as running
           if (text.includes("ready") || text.includes("Local") || text.includes("Ready in") || text.includes("Compiled")) {

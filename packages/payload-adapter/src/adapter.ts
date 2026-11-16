@@ -13,8 +13,10 @@ import type {
 import {
   compilePayloadCollection,
   compileUsersCollection,
-  compileMediaCollection
+  compileMediaCollection,
+  compilePagesCollection
 } from './generators/collections.js';
+import { generatePayloadBlockDefinitions } from './generators/blocks.js';
 import { generatePayloadConfig } from './generators/config.js';
 import { generateSeedScript } from './generators/seed.js';
 import {
@@ -107,12 +109,18 @@ export class PayloadCMSAdapter implements CMSAdapter {
     writeFile('src/app/(payload)/components/BrandLogo.tsx', generateBrandLogo(identity, tokens));
     writeFile('src/app/(payload)/components/BrandIcon.tsx', generateBrandIcon(identity, tokens));
 
-    // 3. Default System Collections
+    // 3. Modular Block Definitions
+    writeFile('src/blocks.ts', generatePayloadBlockDefinitions());
+
+    // 4. Default System Collections
     writeFile('src/collections/Users.ts', compileUsersCollection());
     writeFile('src/collections/Media.ts', compileMediaCollection());
+    writeFile('src/collections/Pages.ts', compilePagesCollection());
 
-    // 3. Dynamic SiteSpec Collections
-    const registeredCollections: Array<{ slug: string; varName: string; importFile: string }> = [];
+    // 5. Dynamic SiteSpec Collections
+    const registeredCollections: Array<{ slug: string; varName: string; importFile: string }> = [
+      { slug: 'pages', varName: 'PagesCollection', importFile: 'Pages' }
+    ];
 
     for (const ent of entities) {
       const slug = ent.slug || ent.id || 'collection';
@@ -163,7 +171,7 @@ export class PayloadCMSAdapter implements CMSAdapter {
       mockData = {};
     }
 
-    writeFile('src/seed.ts', generateSeedScript(mockData));
+    writeFile('src/seed.ts', generateSeedScript(mockData, spec));
 
     // 6. Central Payload Config
     writeFile('payload.config.ts', generatePayloadConfig({

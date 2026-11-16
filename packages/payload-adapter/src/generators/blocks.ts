@@ -13,30 +13,93 @@ export const HeroBlock: Block = {
   },
   fields: [
     {
-      name: 'heading',
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
       type: 'text',
       required: true,
       defaultValue: 'Empowering Digital Innovation',
     },
     {
-      name: 'subheading',
+      name: 'subheadline',
       type: 'textarea',
       defaultValue: 'Build, iterate, and deploy modern applications seamlessly.',
     },
     {
-      name: 'ctaText',
-      type: 'text',
-      defaultValue: 'Explore Services',
+      name: 'primaryCta',
+      type: 'group',
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          defaultValue: 'Get Started',
+        },
+        {
+          name: 'url',
+          type: 'text',
+          defaultValue: '/contact',
+        },
+        {
+          name: 'targetPageId',
+          type: 'text',
+        },
+      ],
     },
     {
-      name: 'ctaUrl',
+      name: 'variant',
       type: 'text',
-      defaultValue: '/services',
+      defaultValue: 'default',
     },
     {
       name: 'backgroundImage',
       type: 'upload',
       relationTo: 'media',
+    },
+  ],
+};
+
+export const StatsBlock: Block = {
+  slug: 'stats',
+  labels: {
+    singular: 'Stats Section',
+    plural: 'Stats Sections',
+  },
+  fields: [
+    {
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
+      type: 'text',
+      defaultValue: 'Proven Impact',
+    },
+    {
+      name: 'variant',
+      type: 'text',
+      defaultValue: 'default',
+    },
+    {
+      name: 'items',
+      type: 'array',
+      fields: [
+        {
+          name: 'value',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'label',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'context',
+          type: 'text',
+        },
+      ],
     },
   ],
 };
@@ -49,9 +112,27 @@ export const FeaturesBlock: Block = {
   },
   fields: [
     {
-      name: 'heading',
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
       type: 'text',
       defaultValue: 'Core Capabilities',
+    },
+    {
+      name: 'subheadline',
+      type: 'textarea',
+    },
+    {
+      name: 'columns',
+      type: 'number',
+      defaultValue: 3,
+    },
+    {
+      name: 'variant',
+      type: 'text',
+      defaultValue: 'default',
     },
     {
       name: 'items',
@@ -78,17 +159,26 @@ export const FeaturesBlock: Block = {
 export const TestimonialsBlock: Block = {
   slug: 'testimonials',
   labels: {
-    singular: 'Testimonials Slider',
-    plural: 'Testimonials Sliders',
+    singular: 'Testimonials Section',
+    plural: 'Testimonials Sections',
   },
   fields: [
     {
-      name: 'heading',
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
       type: 'text',
       defaultValue: 'What Our Clients Say',
     },
     {
-      name: 'testimonials',
+      name: 'variant',
+      type: 'text',
+      defaultValue: 'default',
+    },
+    {
+      name: 'items',
       type: 'array',
       fields: [
         {
@@ -122,25 +212,73 @@ export const CtaBlock: Block = {
   },
   fields: [
     {
-      name: 'heading',
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
       type: 'text',
       required: true,
       defaultValue: 'Ready to elevate your digital experience?',
     },
     {
-      name: 'subheading',
+      name: 'subheadline',
       type: 'textarea',
       defaultValue: 'Speak with our technical architects and start your transformation today.',
     },
     {
-      name: 'buttonText',
-      type: 'text',
-      defaultValue: 'Schedule Consultation',
+      name: 'primaryCta',
+      type: 'group',
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          defaultValue: 'Schedule Consultation',
+        },
+        {
+          name: 'url',
+          type: 'text',
+          defaultValue: '/contact',
+        },
+        {
+          name: 'targetPageId',
+          type: 'text',
+        },
+      ],
     },
     {
-      name: 'buttonUrl',
+      name: 'variant',
       type: 'text',
-      defaultValue: '/contact',
+      defaultValue: 'default',
+    },
+  ],
+};
+
+export const MediaGalleryBlock: Block = {
+  slug: 'mediaGallery',
+  labels: {
+    singular: 'Media Gallery',
+    plural: 'Media Galleries',
+  },
+  fields: [
+    {
+      name: 'overline',
+      type: 'text',
+    },
+    {
+      name: 'headline',
+      type: 'text',
+      defaultValue: 'Featured Media',
+    },
+    {
+      name: 'columns',
+      type: 'number',
+      defaultValue: 2,
+    },
+    {
+      name: 'variant',
+      type: 'text',
+      defaultValue: 'default',
     },
   ],
 };
@@ -166,9 +304,11 @@ export const RichTextBlock: Block = {
 
 export const pageBlocks: Block[] = [
   HeroBlock,
+  StatsBlock,
   FeaturesBlock,
   TestimonialsBlock,
   CtaBlock,
+  MediaGalleryBlock,
   RichTextBlock,
 ];
 `;

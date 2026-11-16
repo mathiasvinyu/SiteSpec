@@ -39,17 +39,16 @@ business:
       - evidence-driven
       - pragmatic
   contacts:
-    pressEmail: media@veridianpeak.example.com
-    primaryEmail: enquiries@veridianpeak.example.com
-    primaryPhone: +44 20 7946 0192
+    pressEmail: press@saas-cloudpulse.example.com
+    primaryEmail: enquiries@saas-cloudpulse.example.com
+    primaryPhone: +1 (555) 234-5678
   foundedYear: 2016
-  industry: professional-services
+  industry: saas
   legalName: My Headless Corp LLC
   socialProfiles:
     - platform: linkedin
       url: https://www.linkedin.com/company/veridian-peak-example
-  summary: Specialist engineering consultancy delivering industrial decarbonization, waste-heat recovery, and resilient
-    microgrid architecture across Europe.
+  summary: Real-time telemetry, automated root-cause analysis, and distributed tracing for cloud-native stacks
   trustSignals:
     - category: certification
       id: trust-iso-14001
@@ -60,411 +59,64 @@ business:
     - category: metric
       id: trust-abated-carbon
       label: 1.4M+ Tonnes CO2e Abated Across 85 Industrial Sites
-  valueProposition: We cut industrial energy intensity by 25–42% within 18 months through capital-grade engineering rather
-    than slide-deck theory.
+  valueProposition: Sub-second query response over billions of spans. Zero-agent eBPF instrumentation
 contentModel:
   contentTypes:
     - fields:
-        - id: title
-          label: Service Title
+        - id: tierName
+          label: Tier Name
           required: true
           type: shortText
-          validation:
-            maxLength: 90
-            minLength: 5
-        - id: slug
-          label: URL Slug
-          required: true
-          type: slug
-          validation:
-            unique: true
-        - id: shortSummary
-          label: Executive Summary
-          required: true
-          type: longText
-          validation:
-            maxLength: 220
-        - id: body
-          label: Technical Overview
-          required: true
-          type: richText
-        - id: typicalPaybackMonths
-          label: Typical Payback (Months)
+        - id: monthlyBase
+          label: Monthly Base
           required: true
           type: integer
-          validation:
-            max: 120
-            min: 1
-        - defaultValue: false
-          id: featured
-          label: Featured on Homepage
+        - id: includedEvents
+          label: Included Events
           required: true
-          type: boolean
-        - defaultValue: 10
-          id: displayOrder
-          label: Display Order
+          type: shortText
+        - id: featuresList
+          label: Features List
           required: true
-          type: integer
-        - id: deliverables
-          label: Key Engineering Deliverables
-          required: true
-          subFields:
-            - id: title
-              label: Deliverable Name
-              required: true
-              type: shortText
-            - id: description
-              label: Deliverable Scope
-              required: true
-              type: longText
-          type: repeater
-          validation:
-            max: 8
-            min: 2
-      id: service
-      identifierField: title
+          type: shortText
+      id: pricing-tier
+      identifierField: tierName
       kind: collection
-      name: Service
-      pluralName: Services
+      name: Pricing Tier
+      pluralName: Pricing Tiers
       publishingPolicy:
         defaultSort:
           direction: asc
-          field: displayOrder
+          field: tierName
         supportsDrafts: true
-      routeable: true
-      slugField: slug
-      taxonomies:
-        - practice-area
-        - industry-sector
+      routeable: false
     - fields:
-        - id: title
-          label: Project Title
+        - id: toolName
+          label: Tool Name
           required: true
           type: shortText
-        - id: slug
-          label: URL Slug
-          required: true
-          type: slug
-          validation:
-            unique: true
-        - id: clientName
-          label: Client Descriptor
+        - id: category
+          label: Category
           required: true
           type: shortText
-        - id: publishedDate
-          label: Completion Date
+        - id: logoUrl
+          label: Logo Url
           required: true
-          type: date
-        - id: challenge
-          label: Operational Challenge
-          required: true
-          type: richText
-        - id: solution
-          label: Engineered Solution
-          required: true
-          type: richText
-        - defaultValue: false
-          id: featured
-          label: Featured Case Study
-          required: true
-          type: boolean
-        - id: impactMetrics
-          label: Verified Impact Metrics
-          required: true
-          subFields:
-            - id: metricValue
-              label: Metric Value
-              required: true
-              type: shortText
-            - id: metricLabel
-              label: Metric Label
-              required: true
-              type: shortText
-          type: repeater
-          validation:
-            max: 4
-            min: 2
-      id: case-study
-      identifierField: title
+          type: shortText
+      id: integration-tool
+      identifierField: toolName
       kind: collection
-      name: Case Study
-      pluralName: Case Studies
+      name: Integration Tool
+      pluralName: Integration Tools
       publishingPolicy:
         defaultSort:
-          direction: desc
-          field: publishedDate
+          direction: asc
+          field: toolName
         supportsDrafts: true
-      routeable: true
-      slugField: slug
-      taxonomies:
-        - industry-sector
-    - fields:
-        - id: fullName
-          label: Full Name
-          required: true
-          type: shortText
-        - id: roleTitle
-          label: Role / Partner Title
-          required: true
-          type: shortText
-        - id: credentials
-          label: Chartered Credentials
-          required: false
-          type: shortText
-        - id: bio
-          label: Professional Biography
-          required: true
-          type: longText
-          validation:
-            maxLength: 600
-        - id: linkedinUrl
-          label: LinkedIn Profile URL
-          required: false
-          type: url
-        - defaultValue: 10
-          id: seniorityOrder
-          label: Display Order
-          required: true
-          type: integer
-      id: team-member
-      identifierField: fullName
-      kind: collection
-      name: Team Member
-      pluralName: Team Members
-      publishingPolicy:
-        defaultSort:
-          direction: asc
-          field: seniorityOrder
-        supportsDrafts: false
       routeable: false
-      taxonomies:
-        - practice-area
-    - fields:
-        - id: quote
-          label: Client Quote
-          required: true
-          type: longText
-          validation:
-            maxLength: 500
-            minLength: 30
-        - id: authorName
-          label: Author Name
-          required: true
-          type: shortText
-        - id: authorRole
-          label: Author Role
-          required: true
-          type: shortText
-        - id: companyName
-          label: Company Name
-          required: true
-          type: shortText
-        - id: verifiedDate
-          label: Verification Date
-          required: true
-          type: date
-        - defaultValue: true
-          id: featured
-          label: Featured Quote
-          required: true
-          type: boolean
-      id: testimonial
-      identifierField: authorName
-      kind: collection
-      name: Testimonial
-      pluralName: Testimonials
-      publishingPolicy:
-        defaultSort:
-          direction: desc
-          field: verifiedDate
-        supportsDrafts: false
-      routeable: false
-    - fields:
-        - id: city
-          label: City Name
-          required: true
-          type: shortText
-        - id: country
-          label: Country
-          required: true
-          type: shortText
-        - id: address
-          label: Street Address & Coordinates
-          required: true
-          type: locationPoint
-        - id: phone
-          label: Direct Office Phone
-          required: true
-          type: phone
-        - id: email
-          label: Regional Email
-          required: true
-          type: email
-      id: location
-      identifierField: city
-      kind: collection
-      name: Office Location
-      pluralName: Office Locations
-      publishingPolicy:
-        defaultSort:
-          direction: asc
-          field: city
-        supportsDrafts: false
-      routeable: false
-  relationships:
-    - cardinality: manyToMany
-      id: rel-case-study-services
-      inverseFieldId: caseStudies
-      minItems: 1
-      onDelete: restrict
-      required: true
-      sourceContentTypeId: case-study
-      sourceFieldId: relatedServices
-      targetContentTypeId: service
-    - cardinality: oneToOne
-      id: rel-case-study-testimonial
-      inverseFieldId: caseStudy
-      onDelete: setNull
-      required: false
-      sourceContentTypeId: case-study
-      sourceFieldId: clientTestimonial
-      targetContentTypeId: testimonial
-    - cardinality: manyToOne
-      id: rel-service-lead-partner
-      inverseFieldId: ledServices
-      onDelete: restrict
-      required: true
-      sourceContentTypeId: service
-      sourceFieldId: leadPartner
-      targetContentTypeId: team-member
-    - cardinality: manyToOne
-      id: rel-team-member-location
-      inverseFieldId: teamMembers
-      onDelete: restrict
-      required: true
-      sourceContentTypeId: team-member
-      sourceFieldId: officeLocation
-      targetContentTypeId: location
-  seedEntries:
-    case-study:
-      - challenge: High flue-gas exhaust temperatures (620°C) were vented directly to stack during 24/7 strip annealing.
-        clientName: NordStahl Precision Metals GmbH
-        clientTestimonial: test-nordstahl
-        featured: true
-        id: cs-nordstahl-heat-recovery
-        impactMetrics:
-          - metricLabel: Reduction in Natural Gas Consumption
-            metricValue: 34%
-          - metricLabel: Simple Capital Payback Period
-            metricValue: 14 Mos
-          - metricLabel: Annual CO2e Emissions Abated
-            metricValue: 18,400 t
-        publishedDate: 2026-07-01
-        relatedServices:
-          - srv-waste-heat-recovery
-        slug: nordstahl-annealing-heat-recovery
-        solution: Engineered a two-stage recuperative heat exchanger feeding pre-heated combustion air and district hot water.
-        taxonomies:
-          industry-sector:
-            - term-steel-metals
-        title: 34% Gas Reduction at NordStahl Continuous Annealing Plant
-    location:
-      - address:
-          lat: 51.5155
-          lng: -0.0815
-          postalCode: EC2N 4AH
-          street: 42 Bishopsgate, Level 18
-        city: London
-        country: United Kingdom
-        email: london@veridianpeak.example.com
-        id: loc-london
-        phone: +44 20 7946 0192
-      - address:
-          lat: 48.1391
-          lng: 11.5802
-          postalCode: "80539"
-          street: Maximilianstraße 35
-        city: Munich
-        country: Germany
-        email: munich@veridianpeak.example.com
-        id: loc-munich
-        phone: +49 89 1234 5678
-    service:
-      - body: We engineer closed-loop thermal capture systems for continuous-process kilns, furnaces, and boilers.
-        deliverables:
-          - description: Full thermodynamic instrumentation and hourly heat-flux modelling.
-            title: Pinch Analysis & Mass-Energy Balance
-          - description: Vendor-neutral tender documentation and commissioning supervision.
-            title: Turnkey EPC Specification
-        displayOrder: 1
-        featured: true
-        id: srv-waste-heat-recovery
-        leadPartner: tm-elena-rostova
-        shortSummary: Capture and valorize flue-gas and furnace exhaust streams into process steam or on-site Organic Rankine
-          Cycle power.
-        slug: waste-heat-recovery
-        taxonomies:
-          industry-sector:
-            - term-steel-metals
-            - term-chemicals
-          practice-area: term-thermal
-        title: High-Temperature Waste Heat Recovery
-        typicalPaybackMonths: 16
-    team-member:
-      - bio: 20 years leading industrial heat-recovery and steam-network optimization across European steel and chemical plants.
-        credentials: CEng, FEI, PhD Thermodynamics
-        fullName: Dr. Elena Rostova
-        id: tm-elena-rostova
-        officeLocation: loc-london
-        roleTitle: Managing Partner & Head of Thermal Systems
-        seniorityOrder: 1
-        taxonomies:
-          practice-area: term-thermal
-    testimonial:
-      - authorName: Markus Vance
-        authorRole: VP of Manufacturing Operations
-        companyName: NordStahl Precision Metals GmbH
-        featured: true
-        id: test-nordstahl
-        quote: Veridian Peak reduced our annealing line natural gas consumption by 34% with a verified 14-month capital payback.
-        verifiedDate: 2026-06-15
-  taxonomies:
-    - applicableContentTypes:
-        - case-study
-        - service
-      hierarchical: false
-      id: industry-sector
-      name: Industry Sector
-      pluralName: Industry Sectors
-      selectionCardinality: multiple
-      terms:
-        - id: term-steel-metals
-          label: Steel & Specialty Metals
-          slug: steel-and-metals
-        - id: term-food-beverage
-          label: Food & Beverage Processing
-          slug: food-and-beverage
-        - id: term-chemicals
-          label: Specialty Chemicals
-          slug: specialty-chemicals
-    - applicableContentTypes:
-        - service
-        - team-member
-      hierarchical: true
-      id: practice-area
-      name: Practice Area
-      pluralName: Practice Areas
-      selectionCardinality: single
-      terms:
-        - id: term-thermal
-          label: Thermal Recovery Systems
-          slug: thermal-systems
-        - id: term-microgrids
-          label: Industrial Microgrids
-          slug: industrial-microgrids
-        - id: term-compliance
-          label: Carbon Strategy & Compliance
-          slug: carbon-strategy
+  relationships: []
+  seedEntries: {}
+  taxonomies: []
 deploymentProfiles:
   - id: profile-default-production
     name: Production Edge-Cached Hybrid Delivery
@@ -685,49 +337,29 @@ extensions:
     blueprintThemePreview: industrial-forest
 forms:
   - consent:
-      label: I agree to Veridian Peak Advisory processing my details in accordance with the Privacy Policy.
+      label: I consent to data processing in accordance with the Privacy Policy.
       privacyPageId: page-privacy
       required: true
     fields:
       - id: fullName
-        label: Your Full Name
+        label: Full Name
         required: true
         type: shortText
-        validation:
-          maxLength: 100
-          minLength: 2
-      - id: workEmail
-        label: Corporate Email
+      - id: email
+        label: Email Address
         required: true
         type: email
-      - id: companyName
-        label: Organization / Plant Operator
-        required: true
-        type: shortText
-      - id: primaryObjective
-        label: Primary Engineering Objective
-        options:
-          - label: Waste Heat Recovery & Steam Optimization
-            value: waste-heat
-          - label: Industrial Microgrid & Storage
-            value: microgrid
-          - label: Multi-Site Decarbonization Roadmap
-            value: roadmap
-        required: true
-        type: enum
-      - id: facilityNotes
-        label: Facility Context & Annual Energy Spend (Optional)
+      - id: message
+        label: Message
         required: false
         type: longText
-        validation:
-          maxLength: 1000
-    id: form-discovery-request
+    id: form-general-inquiry
     intent: leadCapture
-    name: Technical Discovery Assessment Request
+    name: CloudPulse Observability Engine Inquiry Form
     submissionPolicy:
-      spamProtectionLevel: strict
-      submitButtonLabel: Request Principal Scoping Call
-      successMessage: Thank you. Your scoping request has been routed to our Principal Engineering desk.
+      spamProtectionLevel: standard
+      submitButtonLabel: Submit Inquiry
+      successMessage: Thank you for reaching out. We will respond shortly.
 metadata:
   approval:
     approvedAt: 2026-10-28T10:30:00Z
@@ -735,31 +367,35 @@ metadata:
   authors:
     - name: Platform Architecture Team
       role: Specification Architect
-  contentHash: sha256:5c4b6e65c65f7780d94b9159480175a2f8e38b5edc31596fa7f3060383501399
+  contentHash: sha256:13b5d57e6cc830c245d2a450c858c10f7573c5d59a311b6f76991be00807d5bb
   createdAt: 2026-10-28T09:00:00Z
-  description: Canonical production website specification for Veridian Peak Advisory.
-  id: sitespec-veridian-peak-advisory
+  description: Canonical production website specification for CloudPulse Observability Engine.
+  id: sitespec-saas-cloudpulse
   status: approved
   updatedAt: 2026-10-28T10:30:00Z
   version: 1.0.0
 navigation:
   - id: nav-primary-header
     items:
-      - id: nav-item-services
-        label: Services
-        pageId: page-services-index
+      - id: nav-item-product
+        label: Platform Capabilities
+        pageId: page-product
         targetType: page
-      - id: nav-item-cases
-        label: Case Studies
-        pageId: page-case-studies-index
+      - id: nav-item-pricing
+        label: Transparent Pricing
+        pageId: page-pricing
         targetType: page
-      - id: nav-item-about
-        label: About & Team
-        pageId: page-about
+      - id: nav-item-docs
+        label: Developer Quickstart
+        pageId: page-docs
+        targetType: page
+      - id: nav-item-company
+        label: About CloudPulse
+        pageId: page-company
         targetType: page
       - emphasis: primaryButton
-        id: nav-item-contact-cta
-        label: Book Assessment
+        id: nav-item-contact
+        label: Contact
         pageId: page-contact
         targetType: page
     name: Primary Header Navigation
@@ -767,32 +403,32 @@ navigation:
   - id: nav-footer
     items:
       - children:
-          - id: nav-f-services
-            label: Engineering Services
-            pageId: page-services-index
+          - id: nav-item-product
+            label: Platform Capabilities
+            pageId: page-product
             targetType: page
-          - id: nav-f-cases
-            label: Verified Case Studies
-            pageId: page-case-studies-index
+          - id: nav-item-pricing
+            label: Transparent Pricing
+            pageId: page-pricing
             targetType: page
-          - id: nav-f-about
-            label: Leadership & Offices
-            pageId: page-about
+          - id: nav-item-docs
+            label: Developer Quickstart
+            pageId: page-docs
             targetType: page
-        id: nav-footer-col-practice
-        label: Practice
+        id: nav-footer-col-main
+        label: Company
         targetType: group
       - children:
-          - id: nav-f-privacy
+          - id: nav-footer-privacy
             label: Privacy Policy
             pageId: page-privacy
             targetType: page
-          - id: nav-f-contact
-            label: Contact Enquiries
+          - id: nav-footer-contact
+            label: Contact
             pageId: page-contact
             targetType: page
         id: nav-footer-col-legal
-        label: Governance
+        label: Legal
         targetType: group
     name: Footer Navigation
     placement: footerColumns
@@ -844,59 +480,97 @@ pages:
         id: sec-hero
         intent: brandIntroduction
         props:
-          headline: Engineering Profitable Decarbonization and Energy Resilience
-          overline: Strategic Advisory & Capital Architecture
+          badgeItems:
+            - 99.99% Uptime SLA
+            - <12ms Latency
+            - 180+ Global PoPs
+          headline: Real-Time Telemetry and Automated Root-Cause Tracing
+          overline: Unified Cloud Intelligence
           primaryCta:
-            label: Schedule a Strategic Consultation
+            label: Start Free Trial
             targetPageId: page-contact
-          subheadline: We guide industrial leaders through complex sustainability mandates and capital infrastructure modernization.
+          secondaryCta:
+            label: View Live Demo
+            targetPageId: page-product
+          subheadline: Sub-second queries across billions of spans with zero-overhead eBPF agents.
         region: hero
-        variant: editorial-asymmetric
-      - componentType: stats-band
+        variant: split-visual
+      - componentType: logo-cloud
         emptyState: renderStaticPropsOnly
-        id: sec-stats
-        intent: trustBuilding
+        id: sec-trusted-by
+        intent: socialProof
         props:
-          headline: Measurable Enterprise Impact
-          items:
-            - context: Across 85 manufacturing facilities
-              label: Tonnes CO2e Abated
-              value: 1.4M+
-            - context: In high-ROI energy recovery projects
-              label: Capital Deployed
-              value: £420M
-            - context: On turnkey industrial microgrid assets
-              label: Average Payback
-              value: 3.4 yrs
-          overline: Track Record
+          headline: Trusted by Mission-Critical Engineering Teams
+          overline: Social Proof
         region: main
         variant: default
       - componentType: feature-grid
         emptyState: renderStaticPropsOnly
-        id: sec-offerings
+        id: sec-capabilities
         intent: valueProposition
         props:
           columns: 3
-          headline: Specialized Advisory Practices
+          headline: Engineered for Uncompromising Scale
           items:
-            - description: Auditing high-temperature exhaust streams and deploying organic rankine cycle recovery.
-              title: Thermal Energy Optimization
-            - description: Co-locating utility-scale battery storage and solar to mitigate peak demand grid tariffs.
-              title: Behind-the-Meter Microgrids
-            - description: Assurance and compliance reporting under UK ETS and EU Corporate Sustainability Due Diligence.
-              title: Regulatory Compliance & ESG
-          overline: Core Disciplines
-          subheadline: Comprehensive technical and financial consulting from diagnostic audit to execution.
+            - description: Kernel-level instrumentation without modifying a single line of application code.
+              title: Zero-Overhead eBPF
+            - description: Live service maps generated dynamically as microservice traffic shifts.
+              title: Real-Time Topology
+            - description: ML-assisted outlier detection that flags degradations before customer SLAs breach.
+              title: Predictive Anomaly Detection
+          overline: Platform Capabilities
+          subheadline: Eliminate blindspots with unified metrics, traces, and profiling in one surface.
         region: main
-        variant: numbered-process
-      - componentType: media-gallery
+        variant: bento-box
+      - componentType: pricing-table
         emptyState: renderStaticPropsOnly
-        id: sec-case-studies
-        intent: socialProof
+        id: sec-pricing
+        intent: conversionAction
         props:
-          columns: 2
-          headline: Featured Industrial Transformations
-          overline: Proven Engagements
+          headline: Predictable Pricing That Scales With Ingestion
+          overline: Simple & Transparent
+          subheadline: Never face unexpected ingestion overages or surprise query surcharges.
+          tiers:
+            - cta:
+                label: Start Starter Plan
+                targetPageId: page-contact
+              description: For growing microservice stacks up to 50 nodes.
+              features:
+                - Up to 50 eBPF nodes
+                - 7-day telemetry retention
+                - Standard SLA alerts
+              name: Starter
+              period: / month
+              price: $99
+            - cta:
+                label: Contact Sales
+                targetPageId: page-contact
+              description: Dedicated telemetry pipelines for large clusters.
+              features:
+                - Unlimited host nodes
+                - 90-day retention
+                - Custom alerting integrations
+                - 24/7 dedicated engineering support
+              highlighted: true
+              name: Enterprise Scale
+              period: / month
+              price: $499
+        region: main
+        variant: default
+      - componentType: faq-accordion
+        emptyState: renderStaticPropsOnly
+        id: sec-faq
+        intent: educationalContent
+        props:
+          headline: Frequently Asked Questions
+          items:
+            - answer: Our eBPF probes operate strictly in kernel space with less than 0.8% total CPU footprint under maximum
+                transaction throughput.
+              question: What is the CPU overhead of the eBPF agent?
+            - answer: Yes. All telemetry data is encrypted with AES-256 both in transit and at rest with customer-managed KMS keys.
+              question: Is my proprietary data encrypted at rest?
+          overline: Clear Answers
+          subheadline: Everything you need to know about telemetry overhead and security.
         region: main
         variant: default
       - componentType: cta-banner
@@ -904,292 +578,215 @@ pages:
         id: sec-cta
         intent: conversionAction
         props:
-          headline: Explore What Decarbonization Can Deliver for Your Bottom Line
-          overline: Confidential Strategic Discussion
+          headline: Eliminate Microservice Outages Today
+          overline: Ready to modernize?
           primaryCta:
-            label: Book Discovery Session
+            label: Deploy Now
             targetPageId: page-contact
-          subheadline: Our senior partners provide executive-level briefings on capital incentives and technical feasibility.
+          subheadline: Deploy in under 15 minutes with our single-line helm chart.
         region: main
         variant: default
     seo:
       canonicalStrategy: self
-      description: Veridian Peak Advisory engineers capital-grade waste heat recovery, microgrids, and net-zero roadmaps for
-        European manufacturers.
-      structuredDataTypes:
-        - Organization
-        - WebSite
-      title: Industrial Decarbonization & Thermal Engineering
-    slug: ""
+      description: Official Home page for CloudPulse Observability Engine. Real-time telemetry, automated root-cause analysis,
+        and distributed tracing for cloud-native stacks
+      title: Home | CloudPulse Observability Engine
+    slug: home
     templateId: tpl-standard-marketing
     title: Home
-  - contentTypeId: service
-    id: page-services-index
-    isHome: false
-    kind: collectionIndex
-    path: /services
-    sections:
-      - componentType: page-header
-        emptyState: renderStaticPropsOnly
-        id: services-header
-        intent: brandIntroduction
-        props:
-          headline: Engineering Services Built for Continuous-Process Plants
-          overline: OUR CAPABILITIES
-          subheadline: Every engagement combines thermodynamic rigour with bankable financial modelling.
-        region: hero
-        variant: centered-minimal
-      - componentType: collection-grid
-        dataBindings:
-          items:
-            contentTypeId: service
-            fieldMapping:
-              badgeText: typicalPaybackMonths
-              ctaPageId: page-service-detail
-              summary: shortSummary
-              title: title
-            limit: 12
-            mode: collection
-            sort:
-              - direction: asc
-                field: displayOrder
-            source: contentType
-        emptyState: showFallbackMessage
-        id: services-all-grid
-        intent: navigationDiscovery
-        props:
-          enableTaxonomyFilter: true
-          filterTaxonomyId: practice-area
-        region: main
-        variant: cards-3col
-    seo:
-      canonicalStrategy: self
-      description: Explore our turnkey engineering practices across waste-heat recovery, industrial microgrids, and EU/UK
-        carbon compliance.
-      structuredDataTypes:
-        - ItemList
-        - BreadcrumbList
-      title: Industrial Energy & Decarbonization Engineering Services
-    slug: services
-    templateId: tpl-standard-marketing
-    title: Engineering Services
-  - contentTypeId: service
-    id: page-service-detail
-    isHome: false
-    kind: collectionDetail
-    parentId: page-services-index
-    path: /services/{slug}
-    routePattern: /services/{slug}
-    sections:
-      - componentType: collection-detail-view
-        dataBindings:
-          item:
-            contentTypeId: service
-            fieldMapping:
-              body: body
-              deliverables: deliverables
-              leadPartner: leadPartner
-              relatedCaseStudies: caseStudies
-              summary: shortSummary
-              title: title
-            mode: single
-            source: currentPageItem
-        emptyState: showFallbackMessage
-        id: service-detail-main
-        intent: educationalContent
-        region: main
-        variant: structured-specification
-    seo:
-      canonicalStrategy: self
-      description: "{item.shortSummary}"
-      structuredDataTypes:
-        - Service
-        - BreadcrumbList
-      title: "{item.title} — Industrial Engineering"
-    slug: "{slug}"
-    templateId: tpl-collection-detail
-    title: "{item.title}"
-  - contentTypeId: case-study
-    id: page-case-studies-index
-    isHome: false
-    kind: collectionIndex
-    path: /case-studies
-    sections:
-      - componentType: page-header
-        emptyState: renderStaticPropsOnly
-        id: cs-index-header
-        intent: socialProof
-        props:
-          headline: Audited Energy & Carbon Reductions
-          overline: VERIFIED CLIENT RESULTS
-        region: hero
-        variant: centered-minimal
-      - componentType: collection-grid
-        dataBindings:
-          items:
-            contentTypeId: case-study
-            fieldMapping:
-              ctaPageId: page-case-study-detail
-              metrics: impactMetrics
-              subtitle: clientName
-              title: title
-            limit: 10
-            mode: collection
-            sort:
-              - direction: desc
-                field: publishedDate
-            source: contentType
-        emptyState: showFallbackMessage
-        id: cs-index-grid
-        intent: socialProof
-        props:
-          enableTaxonomyFilter: true
-          filterTaxonomyId: industry-sector
-        region: main
-        variant: cards-2col-detailed
-    seo:
-      canonicalStrategy: self
-      description: Read audited engineering outcomes across European steel, chemical, and food processing facilities.
-      structuredDataTypes:
-        - ItemList
-        - BreadcrumbList
-      title: Verified Industrial Decarbonization Case Studies
-    slug: case-studies
-    templateId: tpl-standard-marketing
-    title: Case Studies
-  - contentTypeId: case-study
-    id: page-case-study-detail
-    isHome: false
-    kind: collectionDetail
-    parentId: page-case-studies-index
-    path: /case-studies/{slug}
-    routePattern: /case-studies/{slug}
-    sections:
-      - componentType: collection-detail-view
-        dataBindings:
-          item:
-            contentTypeId: case-study
-            fieldMapping:
-              challenge: challenge
-              clientName: clientName
-              impactMetrics: impactMetrics
-              relatedServices: relatedServices
-              solution: solution
-              testimonial: clientTestimonial
-              title: title
-            mode: single
-            source: currentPageItem
-        emptyState: showFallbackMessage
-        id: cs-detail-view
-        intent: socialProof
-        region: main
-        variant: case-study-narrative
-    seo:
-      canonicalStrategy: self
-      description: How Veridian Peak delivered verified energy savings for {item.clientName}.
-      structuredDataTypes:
-        - Article
-        - BreadcrumbList
-      title: "{item.title} | Case Study"
-    slug: "{slug}"
-    templateId: tpl-collection-detail
-    title: "{item.title}"
-  - id: page-about
+  - id: page-product
     isHome: false
     kind: static
-    path: /about
+    path: /product
     sections:
-      - componentType: page-header
+      - componentType: rich-text-block
         emptyState: renderStaticPropsOnly
-        id: about-header
-        intent: brandIntroduction
+        id: sec-1-0-info
+        intent: educationalContent
         props:
-          headline: Built by Principal Plant Engineers, Not Generalist Consultants
-          overline: ABOUT VERIDIAN PEAK
-        region: hero
-        variant: centered-minimal
-      - componentType: collection-grid
-        dataBindings:
-          items:
-            contentTypeId: team-member
-            fieldMapping:
-              badgeText: credentials
-              subtitle: roleTitle
-              summary: bio
-              title: fullName
-            limit: 12
-            mode: collection
-            sort:
-              - direction: asc
-                field: seniorityOrder
-            source: contentType
-        emptyState: showFallbackMessage
-        id: about-team-grid
-        intent: trustBuilding
-        props:
-          headline: Leadership & Principal Partners
+          content: In-depth specifications and operational procedures for architecture-diagram at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: ARCHITECTURE DIAGRAM
         region: main
-        variant: team-profiles-3col
-      - componentType: location-directory
-        dataBindings:
-          items:
-            contentTypeId: location
-            fieldMapping:
-              address: address
-              city: city
-              country: country
-              email: email
-              phone: phone
-            mode: collection
-            source: contentType
-        emptyState: showFallbackMessage
-        id: about-locations
-        intent: trustBuilding
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-1-1-info
+        intent: educationalContent
         props:
-          headline: Regional Engineering Hubs
+          content: In-depth specifications and operational procedures for integrations-grid at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: INTEGRATIONS GRID
         region: main
-        variant: cards-2col
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-1-2-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for security-soc2 at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: SECURITY SOC2
+        region: main
+        variant: default
     seo:
       canonicalStrategy: self
-      description: Meet the principal thermodynamic and grid engineers leading Veridian Peak Advisory across London and Munich.
-      structuredDataTypes:
-        - AboutPage
-        - BreadcrumbList
-      title: About Our Chartered Engineering Practice & Partners
-    slug: about
+      description: Official Platform Capabilities page for CloudPulse Observability Engine. Real-time telemetry, automated
+        root-cause analysis, and distributed tracing for cloud-native stacks
+      title: Platform Capabilities | CloudPulse Observability Engine
+    slug: product
     templateId: tpl-standard-marketing
-    title: About & Leadership
+    title: Platform Capabilities
+  - id: page-pricing
+    isHome: false
+    kind: static
+    path: /pricing
+    sections:
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-2-0-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for tier-calculator at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: TIER CALCULATOR
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-2-1-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for comparison-table at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: COMPARISON TABLE
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-2-2-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for enterprise-contact at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: ENTERPRISE CONTACT
+        region: main
+        variant: default
+    seo:
+      canonicalStrategy: self
+      description: Official Transparent Pricing page for CloudPulse Observability Engine. Real-time telemetry, automated
+        root-cause analysis, and distributed tracing for cloud-native stacks
+      title: Transparent Pricing | CloudPulse Observability Engine
+    slug: pricing
+    templateId: tpl-standard-marketing
+    title: Transparent Pricing
+  - id: page-docs
+    isHome: false
+    kind: static
+    path: /docs
+    sections:
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-3-0-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for getting-started at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: GETTING STARTED
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-3-1-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for api-reference-link at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: API REFERENCE LINK
+        region: main
+        variant: default
+    seo:
+      canonicalStrategy: self
+      description: Official Developer Quickstart page for CloudPulse Observability Engine. Real-time telemetry, automated
+        root-cause analysis, and distributed tracing for cloud-native stacks
+      title: Developer Quickstart | CloudPulse Observability Engine
+    slug: docs
+    templateId: tpl-standard-marketing
+    title: Developer Quickstart
+  - id: page-company
+    isHome: false
+    kind: static
+    path: /company
+    sections:
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-4-0-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for mission at CloudPulse Observability Engine. Tailored to
+            meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: MISSION
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-4-1-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for investors at CloudPulse Observability Engine. Tailored
+            to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: INVESTORS
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-4-2-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for careers-link at CloudPulse Observability Engine.
+            Tailored to meet DevOps Engineers, Site Reliability Engineers, VP Engineering standards.
+          headline: CAREERS LINK
+        region: main
+        variant: default
+    seo:
+      canonicalStrategy: self
+      description: Official About CloudPulse page for CloudPulse Observability Engine. Real-time telemetry, automated
+        root-cause analysis, and distributed tracing for cloud-native stacks
+      title: About CloudPulse | CloudPulse Observability Engine
+    slug: company
+    templateId: tpl-standard-marketing
+    title: About CloudPulse
   - id: page-contact
     isHome: false
     kind: static
     path: /contact
     sections:
-      - componentType: form-section
-        dataBindings:
-          form:
-            formId: form-discovery-request
-            source: form
+      - componentType: hero-banner
         emptyState: renderStaticPropsOnly
-        id: contact-form-section
-        intent: leadCapture
+        id: sec-contact-hero
+        intent: brandIntroduction
         props:
-          headline: Request a Facility Scoping Assessment
-          overline: DIRECT PRINCIPAL CONSULTATION
-          supportingCopy: Provide your facility profile and primary thermal or electrical objectives. A Chartered Partner will
-            respond within one business day.
+          headline: Get in Touch
+          overline: CONTACT
+          subheadline: Our specialists are available for consultation and project inquiries.
+        region: hero
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-contact-body
+        intent: educationalContent
+        props:
+          content: Reach out directly at enquiries@saas-cloudpulse.example.com or submit a request.
+          headline: Consultation & Inquiries
         region: main
-        variant: split-context-and-form
+        variant: default
     seo:
       canonicalStrategy: self
-      description: Contact Veridian Peak Advisory in London or Munich to scope your facility's decarbonization and
-        heat-recovery potential.
-      structuredDataTypes:
-        - ContactPage
-        - BreadcrumbList
-      title: Book a Technical Discovery Assessment
+      description: Get in touch with CloudPulse Observability Engine.
+      title: Contact Us | CloudPulse Observability Engine
     slug: contact
     templateId: tpl-standard-marketing
-    title: Schedule a Discovery Assessment
+    title: Contact Us
   - id: page-privacy
     isHome: false
     kind: static
@@ -1197,19 +794,18 @@ pages:
     sections:
       - componentType: rich-text-block
         emptyState: renderStaticPropsOnly
-        id: privacy-body
+        id: sec-privacy-body
         intent: educationalContent
         props:
-          content: Veridian Peak Advisory Ltd processes corporate enquiry data solely for scoping engineering engagements.
-          headline: Privacy & GDPR Data Protection Notice
+          content: CloudPulse Observability Engine respects your personal data in compliance with standard global privacy
+            regulations.
+          headline: Data Governance & Privacy Statement
         region: main
-        variant: narrow-prose
+        variant: default
     seo:
       canonicalStrategy: self
-      description: How Veridian Peak Advisory Ltd processes business contact and enquiry data under UK and EU GDPR.
-      structuredDataTypes:
-        - WebPage
-      title: Privacy & Data Protection Policy
+      description: Privacy policy and data governance disclosure for CloudPulse Observability Engine.
+      title: Privacy Policy | CloudPulse Observability Engine
     slug: privacy-policy
     templateId: tpl-standard-marketing
     title: Privacy Policy
@@ -1229,16 +825,11 @@ site:
     cookieConsentRequired: true
     privacyPolicyPageId: page-privacy
   goals:
-    - id: primary-consultation-booking
-      name: Schedule Technical Discovery Assessment
+    - id: primary-conversion
+      name: Schedule Discovery with CloudPulse Observability Engine
       priority: primary
-      targetFormId: form-discovery-request
       targetPageId: page-contact
-    - id: case-study-validation
-      name: Demonstrate Proven Industrial Decarbonization ROI
-      priority: secondary
-      targetPageId: page-case-studies-index
-  id: veridian-peak-web
+  id: saas-cloudpulse-web
   locales:
     default: en-GB
     supported:

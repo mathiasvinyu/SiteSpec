@@ -7,6 +7,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical';
 
 import { UsersCollection } from './src/collections/Users';
 import { MediaCollection } from './src/collections/Media';
+import { PagesCollection } from './src/collections/Pages';
 import { ServiceCollection } from './src/collections/service';
 import { CaseStudyCollection } from './src/collections/case-study';
 import { TeamMemberCollection } from './src/collections/team-member';
@@ -47,7 +48,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [UsersCollection, MediaCollection, ServiceCollection, CaseStudyCollection, TeamMemberCollection, TestimonialCollection, LocationCollection],
+  collections: [UsersCollection, MediaCollection, PagesCollection, ServiceCollection, CaseStudyCollection, TeamMemberCollection, TestimonialCollection, LocationCollection],
   globals: [SiteSettingsGlobal, NavigationGlobal],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'sitespec-payload-secret-replace-in-production',

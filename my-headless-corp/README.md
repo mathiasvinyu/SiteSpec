@@ -21,8 +21,3 @@ This is a production-grade headless website monorepo powered by **Astro** (front
    ```
    - Astro Frontend: [http://localhost:4321](http://localhost:4321)
    - Payload CMS Admin: [http://localhost:3000/admin](http://localhost:3000/admin)
-
-3. **Build for production**:
-   ```bash
-   pnpm build
-   ```

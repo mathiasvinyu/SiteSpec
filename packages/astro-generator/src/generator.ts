@@ -9,6 +9,7 @@ import { resolveNavigation } from './pipeline/04-resolve-nav.js';
 import { renderAstroPage } from './pipeline/06-resolve-comps.js';
 import { generatePayloadClientModule } from './pipeline/07-payload-client.js';
 import { generatePreviewEndpoint, generateExitPreviewEndpoint } from './generators/preview-api.js';
+import { generateBlockDispatcherTemplate } from './interactive/templates/block-dispatcher.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -106,6 +107,12 @@ export async function generateAstroSite(
   files.push({
     filePath: 'src/components/navigation/Footer.astro',
     content: readTemplate('components/Footer.astro.template')
+  });
+
+  // Dynamic Block Dispatcher Component
+  files.push({
+    filePath: 'src/components/registry/BlockDispatcher.astro',
+    content: generateBlockDispatcherTemplate()
   });
 
   // Registry Components

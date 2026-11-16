@@ -238,24 +238,28 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
     header {
-      padding: 1rem 1.75rem;
+      padding: 0.75rem 1.5rem;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       background: rgba(19, 27, 46, 0.95);
       backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
+      flex-shrink: 0;
       z-index: 50;
     }
     .header-left {
@@ -347,14 +351,15 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     .tab-bar {
       display: flex;
       gap: 0.5rem;
-      padding: 0.5rem 1.75rem;
+      padding: 0.4rem 1.5rem;
       background: rgba(19, 27, 46, 0.6);
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .tab-btn {
-      padding: 0.5rem 1rem;
+      padding: 0.4rem 0.85rem;
       border-radius: 6px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       background: transparent;
@@ -369,6 +374,8 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     /* Main Viewport Container */
     main {
       flex: 1;
+      height: 100%;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -376,7 +383,9 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     .tab-content {
       display: none;
       flex: 1;
-      overflow: auto;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
     }
     .tab-content.active {
       display: flex;
@@ -386,17 +395,20 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     /* Project Hub / Live Preview Tab */
     .hub-layout {
       flex: 1;
+      height: 100%;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 120px);
+      overflow: hidden;
     }
     .hub-toolbar {
-      padding: 0.75rem 1.75rem;
+      padding: 0.4rem 1.5rem;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-shrink: 0;
     }
     .preview-actions {
       display: flex;
@@ -426,21 +438,26 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     }
     .preview-frame-container {
       flex: 1;
+      height: 100%;
+      min-height: 0;
       background: #060911;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding: 1rem;
-      overflow: auto;
+      align-items: stretch;
+      padding: 0;
+      overflow: hidden;
     }
     .preview-frame-wrapper {
       width: 100%;
       height: 100%;
       max-width: 1280px;
       background: #fff;
-      border-radius: 8px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-      border: 1px solid var(--border);
+      border-radius: 0;
+      box-shadow: none;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-top: none;
+      border-bottom: none;
       overflow: hidden;
       transition: max-width 0.25s ease;
       display: flex;
@@ -449,11 +466,14 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     .preview-frame-wrapper iframe {
       width: 100%;
       height: 100%;
+      flex: 1;
       border: none;
       background: #fff;
+      display: block;
     }
     .offline-placeholder {
       flex: 1;
+      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -467,26 +487,44 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
 
     /* Refine Drawer / Bar */
     .refine-bar {
-      padding: 0.75rem 1.75rem;
+      padding: 0.85rem 1.75rem;
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: flex;
-      gap: 0.75rem;
+      gap: 1rem;
       align-items: center;
+      flex-shrink: 0;
+      z-index: 20;
     }
     .refine-input {
       flex: 1;
+      height: 44px;
       background: var(--surface-light);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 0.6rem 1rem;
-      border-radius: 6px;
-      font-size: 0.9rem;
+      padding: 0 1.25rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
       font-family: inherit;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
     .refine-input:focus {
       outline: none;
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      background: #22304d;
+    }
+    .refine-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+    .refine-bar .btn-primary {
+      height: 44px;
+      padding: 0 1.5rem;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      white-space: nowrap;
     }
 
     /* Proposal Modal */

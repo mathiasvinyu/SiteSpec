@@ -7,11 +7,9 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical';
 
 import { UsersCollection } from './src/collections/Users';
 import { MediaCollection } from './src/collections/Media';
-import { ServiceCollection } from './src/collections/service';
-import { CaseStudyCollection } from './src/collections/case-study';
-import { TeamMemberCollection } from './src/collections/team-member';
-import { TestimonialCollection } from './src/collections/testimonial';
-import { LocationCollection } from './src/collections/location';
+import { PagesCollection } from './src/collections/Pages';
+import { PricingTierCollection } from './src/collections/pricing-tier';
+import { IntegrationToolCollection } from './src/collections/integration-tool';
 import { SiteSettingsGlobal } from './src/globals/SiteSettings';
 import { NavigationGlobal } from './src/globals/Navigation';
 
@@ -30,7 +28,7 @@ export default buildConfig({
         const slug = data?.slug || '';
         return `${frontend}/${collectionConfig.slug}/${slug}`;
       },
-      collections: ['service', 'case-study', 'team-member', 'testimonial', 'location'],
+      collections: ['pricing-tier', 'integration-tool'],
       breakpoints: [
         { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
         { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },
@@ -47,7 +45,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [UsersCollection, MediaCollection, ServiceCollection, CaseStudyCollection, TeamMemberCollection, TestimonialCollection, LocationCollection],
+  collections: [UsersCollection, MediaCollection, PagesCollection, PricingTierCollection, IntegrationToolCollection],
   globals: [SiteSettingsGlobal, NavigationGlobal],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || 'sitespec-payload-secret-replace-in-production',

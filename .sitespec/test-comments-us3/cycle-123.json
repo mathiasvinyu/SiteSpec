@@ -1,6 +1,6 @@
 [
   {
-    "id": "comment_1794771406242_p3qhr",
+    "id": "comment_1794833800780_d42sn",
     "reviewCycleId": "cycle-123",
     "targetType": "Architecture Blueprint",
     "targetId": "arch-1",
@@ -12,11 +12,11 @@
     "type": "Comment",
     "status": "Open",
     "content": "Looks clean.",
-    "createdAt": "2026-11-15T19:36:46.241Z",
-    "updatedAt": "2026-11-15T19:36:46.241Z"
+    "createdAt": "2026-11-16T12:56:40.779Z",
+    "updatedAt": "2026-11-16T12:56:40.779Z"
   },
   {
-    "id": "comment_1794771406247_676wj",
+    "id": "comment_1794833800785_k7de4",
     "reviewCycleId": "cycle-123",
     "targetType": "Architecture Blueprint",
     "targetId": "arch-1",
@@ -28,9 +28,9 @@
     "type": "Change Request",
     "status": "Resolved",
     "content": "Missing auth guard on route /dashboard.",
-    "createdAt": "2026-11-15T19:36:46.247Z",
-    "updatedAt": "2026-11-15T19:36:46.248Z",
-    "resolvedAt": "2026-11-15T19:36:46.248Z",
+    "createdAt": "2026-11-16T12:56:40.785Z",
+    "updatedAt": "2026-11-16T12:56:40.787Z",
+    "resolvedAt": "2026-11-16T12:56:40.787Z",
     "resolvedBy": "author-1"
   }
 ]

@@ -17,8 +17,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-15T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -37,8 +37,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-14T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -57,8 +57,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-13T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -77,8 +77,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-12T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     }
@@ -99,8 +99,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-15T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -119,8 +119,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-14T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -139,8 +139,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-13T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -159,8 +159,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-12T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     }
@@ -181,8 +181,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-14T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-15T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -201,8 +201,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-13T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-14T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -221,8 +221,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-12T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-13T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
     },
@@ -241,10 +241,195 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-11T19:36:46.058Z",
-        "updatedAt": "2026-11-15T19:36:46.058Z",
+        "createdAt": "2026-11-12T12:56:40.760Z",
+        "updatedAt": "2026-11-16T12:56:40.760Z",
         "status": "published"
       }
+    }
+  ],
+  "pages": [
+    {
+      "title": "Home",
+      "slug": "home",
+      "meta": {
+        "description": "Home page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "hero",
+          "overline": "CHARTERED INDUSTRIAL ENERGY CONSULTANCY",
+          "headline": "Cut Industrial Energy Intensity by 25–42% Within 18 Months",
+          "subheadline": "We turn waste heat, volatile grid tariffs, and regulatory carbon mandates into engineered balance-sheet returns.",
+          "mediaAssetId": "asset-hero-turbine",
+          "primaryCta": {
+            "label": "Book a Technical Discovery Assessment",
+            "targetPageId": "page-contact"
+          },
+          "secondaryCta": {
+            "label": "Explore Verified Case Studies",
+            "targetPageId": "page-case-studies-index"
+          }
+        },
+        {
+          "blockType": "stats",
+          "items": [
+            {
+              "value": "1.4M+ t",
+              "label": "Verified CO2e Abated"
+            },
+            {
+              "value": "85+",
+              "label": "Industrial Plants Engineered"
+            },
+            {
+              "value": "16 Mos",
+              "label": "Median Capital Payback"
+            },
+            {
+              "value": "100%",
+              "label": "Vendor-Neutral EPC Specs"
+            }
+          ]
+        },
+        {
+          "blockType": "features",
+          "overline": "CORE ENGINEERING PRACTICES",
+          "headline": "Decarbonization Engineered for Heavy Industry",
+          "columns": 3
+        },
+        {
+          "blockType": "features",
+          "overline": "PROVEN PLANT OUTCOMES",
+          "headline": "Measured Results on the Factory Floor"
+        },
+        {
+          "blockType": "testimonials",
+          "headline": "Trusted by Industrial Operations Leaders"
+        },
+        {
+          "blockType": "cta",
+          "headline": "Ready to Quantify Your Plant's Thermal & Grid Potential?",
+          "subheadline": "Speak directly with a Chartered Principal Engineer—no sales intermediaries.",
+          "primaryCta": {
+            "label": "Request a Site Scoping Call",
+            "targetPageId": "page-contact"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Engineering Services",
+      "slug": "services",
+      "meta": {
+        "description": "Engineering Services page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features",
+          "overline": "OUR CAPABILITIES",
+          "headline": "Engineering Services Built for Continuous-Process Plants",
+          "subheadline": "Every engagement combines thermodynamic rigour with bankable financial modelling."
+        },
+        {
+          "blockType": "features",
+          "enableTaxonomyFilter": true,
+          "filterTaxonomyId": "practice-area"
+        }
+      ]
+    },
+    {
+      "title": "{item.title}",
+      "slug": "services-{slug}",
+      "meta": {
+        "description": "{item.title} page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features"
+        }
+      ]
+    },
+    {
+      "title": "Case Studies",
+      "slug": "case-studies",
+      "meta": {
+        "description": "Case Studies page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features",
+          "overline": "VERIFIED CLIENT RESULTS",
+          "headline": "Audited Energy & Carbon Reductions"
+        },
+        {
+          "blockType": "features",
+          "enableTaxonomyFilter": true,
+          "filterTaxonomyId": "industry-sector"
+        }
+      ]
+    },
+    {
+      "title": "{item.title}",
+      "slug": "case-studies-{slug}",
+      "meta": {
+        "description": "{item.title} page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features"
+        }
+      ]
+    },
+    {
+      "title": "About & Leadership",
+      "slug": "about",
+      "meta": {
+        "description": "About & Leadership page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features",
+          "overline": "ABOUT VERIDIAN PEAK",
+          "headline": "Built by Principal Plant Engineers, Not Generalist Consultants"
+        },
+        {
+          "blockType": "features",
+          "headline": "Leadership & Principal Partners"
+        },
+        {
+          "blockType": "features",
+          "headline": "Regional Engineering Hubs"
+        }
+      ]
+    },
+    {
+      "title": "Schedule a Discovery Assessment",
+      "slug": "contact",
+      "meta": {
+        "description": "Schedule a Discovery Assessment page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features",
+          "overline": "DIRECT PRINCIPAL CONSULTATION",
+          "headline": "Request a Facility Scoping Assessment",
+          "supportingCopy": "Provide your facility profile and primary thermal or electrical objectives. A Chartered Partner will respond within one business day."
+        }
+      ]
+    },
+    {
+      "title": "Privacy Policy",
+      "slug": "privacy-policy",
+      "meta": {
+        "description": "Privacy Policy page on Veridian Peak Advisory"
+      },
+      "layout": [
+        {
+          "blockType": "features",
+          "headline": "Privacy & GDPR Data Protection Notice",
+          "content": "Veridian Peak Advisory Ltd processes corporate enquiry data solely for scoping engineering engagements."
+        }
+      ]
     }
   ]
 };

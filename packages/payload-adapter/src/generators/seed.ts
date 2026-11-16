@@ -1,10 +1,83 @@
 /**
  * Generator for src/seed.ts.
  * Implements an automated database seeder using Payload's Local API.
+ * Hydrates collections and pre-populates the Pages collection with full block layouts.
  */
 
-export function generateSeedScript(mockData: Record<string, any[]>): string {
-  const seedEntriesJson = JSON.stringify(mockData, null, 2);
+function normalizeBlockType(type: string): string {
+  if (!type) return 'hero';
+  const clean = type.toLowerCase().replace(/[-_]/g, '');
+  if (clean.includes('hero')) return 'hero';
+  if (clean.includes('stat')) return 'stats';
+  if (clean.includes('feature')) return 'features';
+  if (clean.includes('testimonial')) return 'testimonials';
+  if (clean.includes('cta') || clean.includes('calltoaction')) return 'cta';
+  if (clean.includes('gallery') || clean.includes('media')) return 'mediaGallery';
+  if (clean.includes('text')) return 'richText';
+  if (clean.includes('logo')) return 'mediaGallery';
+  if (clean.includes('process') || clean.includes('step')) return 'features';
+  if (clean.includes('faq')) return 'features';
+  return 'features';
+}
+
+export function generateSeedScript(mockData: Record<string, any[]>, spec?: any): string {
+  const seedEntries: Record<string, any[]> = { ...mockData };
+
+  // Compile full page documents from SiteSpec routes/pages
+  const pages: any[] = [];
+  const rawPages = spec?.pages || spec?.routes || [];
+
+  for (const p of rawPages) {
+    const rawPath = p.path || p.route || (p.id ? `/${p.id.replace(/^page-/, '')}` : '/');
+    const slug = rawPath === '/' ? 'home' : rawPath.replace(/^\//, '').replace(/\//g, '-');
+    const title = p.title || p.name || (slug.charAt(0).toUpperCase() + slug.slice(1));
+    const description = p.meta?.description || p.description || `${title} page on ${spec?.site?.name || 'SiteSpec'}`;
+
+    const sections = p.sections || p.blocks || [];
+    const layout = sections.map((sec: any) => {
+      const blockType = normalizeBlockType(sec.type || sec.patternId || sec.id);
+      const props = sec.props || sec.data || {};
+      return {
+        blockType,
+        ...props
+      };
+    });
+
+    pages.push({
+      title,
+      slug,
+      meta: {
+        description
+      },
+      layout
+    });
+  }
+
+  // Ensure default home page exists if spec had no pages array
+  if (pages.length === 0) {
+    pages.push({
+      title: spec?.site?.name || 'Home',
+      slug: 'home',
+      meta: {
+        description: 'Welcome to our website'
+      },
+      layout: [
+        {
+          blockType: 'hero',
+          overline: 'Welcome',
+          headline: spec?.site?.tagline || 'Empowering Digital Innovation',
+          subheadline: 'Crafted with precision using modern headless architecture.',
+          primaryCta: {
+            label: 'Get In Touch',
+            url: '/contact'
+          }
+        }
+      ]
+    });
+  }
+
+  seedEntries.pages = pages;
+  const seedEntriesJson = JSON.stringify(seedEntries, null, 2);
 
   return `import type { Payload } from 'payload';
 
@@ -39,4 +112,3 @@ export async function seedDatabase(payload: Payload): Promise<void> {
 }
 `;
 }
-

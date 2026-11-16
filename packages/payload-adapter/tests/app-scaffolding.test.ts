@@ -89,9 +89,10 @@ describe('PayloadCMSAdapter Full App Scaffolding', () => {
 
     // 2. Verify payload.config.ts registers all collections, custom graphics, and metadata
     const configContent = fs.readFileSync(path.join(tempDir, 'payload.config.ts'), 'utf8');
+    expect(configContent).toContain("import { PagesCollection } from './src/collections/Pages';");
     expect(configContent).toContain("import { ServicesCollection } from './src/collections/services';");
     expect(configContent).toContain("import { CaseStudiesCollection } from './src/collections/case-studies';");
-    expect(configContent).toContain("collections: [UsersCollection, MediaCollection, ServicesCollection, CaseStudiesCollection]");
+    expect(configContent).toContain("collections: [UsersCollection, MediaCollection, PagesCollection, ServicesCollection, CaseStudiesCollection]");
     expect(configContent).toContain("Logo: '@/app/(payload)/components/BrandLogo'");
     expect(configContent).toContain("Icon: '@/app/(payload)/components/BrandIcon'");
     expect(configContent).toContain("titleSuffix: ' - Apex Advisory Group'");

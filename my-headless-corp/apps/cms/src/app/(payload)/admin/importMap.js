@@ -53,4 +53,4 @@ export const importMap = {
   "@/app/(payload)/components/BrandIcon#default": default_c136ae73f25f9a922f0811689882e97c,
   "@/app/(payload)/components/BrandLogo#default": default_4198c1738f6e561222bff89d09bd3825,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
-}
+};

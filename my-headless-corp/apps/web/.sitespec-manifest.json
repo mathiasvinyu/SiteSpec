@@ -1,9 +1,9 @@
 {
   "generator": "@sitespec/astro-generator",
   "generatorVersion": "1.0.0",
-  "specId": "sitespec-veridian-peak-advisory",
+  "specId": "sitespec-saas-cloudpulse",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-15T10:16:11.545Z",
+  "generatedAt": "2026-11-16T12:56:29.058Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -52,6 +52,10 @@
     "src/components/navigation/Footer.astro": {
       "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
       "byteSize": 2122
+    },
+    "src/components/registry/BlockDispatcher.astro": {
+      "hash": "40161f4e8b300f34478cbeaa4de64016b065ed47d2e06f71d1cc3a7d96828cd1",
+      "byteSize": 1772
     },
     "src/components/registry/Hero.astro": {
       "hash": "7e31efc41d55ed2bb604317c2f886e5391a865c9d1e11756194f952015c09013",
@@ -114,52 +118,56 @@
       "byteSize": 5842
     },
     "src/data/navigation.json": {
-      "hash": "7ed6ef7bfb31966bc4bbfe768a3e140b8dc08455ea53aed5330a51bacd84d595",
-      "byteSize": 1748
+      "hash": "5537f9e7f8cba218f976ecf5bc73d7d13262330c6d129f1fe54ccb23c34af318",
+      "byteSize": 1879
     },
     "src/data/mock-content.json": {
-      "hash": "4517cd29055d9d6b6f6855d4c8072d7a9ba22dd572f5ab55d604a221f96fa4f7",
-      "byteSize": 4489
+      "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "byteSize": 2
     },
     "src/lib/payload-client.ts": {
       "hash": "34de4abda251b9ffa43b8be0574961723f829bb305bf1ba55c679ba80caabf06",
       "byteSize": 4515
     },
     ".env.example": {
-      "hash": "07ecbd411573d2f77c7350a5dc53f3a18265cd76c2e3f019f7d021ca162cec74",
-      "byteSize": 97
+      "hash": "e8f108a070c26f277a5ec111fa2e6adbfaca34bb2b854c2e0bb9ce9ab1a6b14b",
+      "byteSize": 136
+    },
+    "src/pages/api/preview.ts": {
+      "hash": "b6872e4e1796a297258631a03880173f9c96385fc098237abbc8c852df6fd5f3",
+      "byteSize": 895
+    },
+    "src/pages/api/exit-preview.ts": {
+      "hash": "0778dc6fc945e2a396fa8693054397b0db24d112dbccf06a737314344c1147f6",
+      "byteSize": 194
     },
     "src/pages/index.astro": {
-      "hash": "c5db206854b6605e9941eef0d6fe5f0336f76bc857b242f33af4cae0e52cd957",
-      "byteSize": 2722
+      "hash": "426861d21249ca49ea24eec47c933a5e34ca2f6ef53499f7e8ffd27f2eaf0c59",
+      "byteSize": 5140
     },
-    "src/pages/services.astro": {
-      "hash": "eeb8fae3e45dc8ff067802d4cfc4781d467a6c14c62fad064b817a5c810d6b8f",
-      "byteSize": 583
+    "src/pages/product.astro": {
+      "hash": "fee0ccf14c3870df1b0306291d981b74a79353a72f82d37a140a020ac66e09d0",
+      "byteSize": 2382
     },
-    "src/pages/services/[slug].astro": {
-      "hash": "95e46e864dc05599675aae932d07341394561c1eeeecd49f82df8ce3b4a7832d",
-      "byteSize": 3321
+    "src/pages/pricing.astro": {
+      "hash": "c9fb96987933675624f85423578350dc00f66b7c460c02950a2cf7ffcb05bee0",
+      "byteSize": 2376
     },
-    "src/pages/case-studies.astro": {
-      "hash": "88212fe36e242c89a3d9d3a5e4b54cbbc75e29ea7f4c6d309bede6688f86010d",
-      "byteSize": 556
+    "src/pages/docs.astro": {
+      "hash": "32a4f3a487edecb092c6c70d89ec414418884bb6358a11aafd203b8ab8bf57f8",
+      "byteSize": 2051
     },
-    "src/pages/case-studies/[slug].astro": {
-      "hash": "8e2a9175e42da798c7cdf0d35a6d17cb5fded789c9842a0407943065dbbd1321",
-      "byteSize": 3575
-    },
-    "src/pages/about.astro": {
-      "hash": "c4042d8f15e87f2c40b397c732a16e21da9eebab4152b29c4cc06dff9a955680",
-      "byteSize": 562
+    "src/pages/company.astro": {
+      "hash": "f03edc04b31b712a58a6ff5a59f33b0bda4b6507270d4eae044f047651bc636d",
+      "byteSize": 2328
     },
     "src/pages/contact.astro": {
-      "hash": "7ee0b90a22eb463fdc86291c40ad5f48ace79401feb70f87229aaa7364d36ff7",
-      "byteSize": 818
+      "hash": "4c668e4dee1f8f71fbe1e52b1c124f00c87df8954a43e47819151d2bb7b6cecf",
+      "byteSize": 1712
     },
     "src/pages/privacy-policy.astro": {
-      "hash": "98ba691f69c11f6b99c9bd3728afab4ea330ef9001a23ce00a8ea15002913c8b",
-      "byteSize": 697
+      "hash": "295e9bfc190bd9fe261c355cf85ae5673ea2249877f3cb9ef465cced2ecf5c16",
+      "byteSize": 1591
     }
   }
 }

@@ -73,11 +73,11 @@ describe('Industry Layout Recipes & Multi-Variant Section Generation', () => {
     const advisoryIndexAstro = fs.readFileSync(path.join(advisoryOutDir, 'src/pages/index.astro'), 'utf8');
 
     // Ensure generated Astro files render with the exact variant attributes
-    expect(saasIndexAstro).toContain('"variant":"split-visual"');
-    expect(saasIndexAstro).toContain('"variant":"bento-box"');
+    expect(saasIndexAstro).toContain('"variant": "split-visual"');
+    expect(saasIndexAstro).toContain('"variant": "bento-box"');
 
-    expect(advisoryIndexAstro).toContain('"variant":"editorial-asymmetric"');
-    expect(advisoryIndexAstro).toContain('"variant":"numbered-process"');
+    expect(advisoryIndexAstro).toContain('"variant": "editorial-asymmetric"');
+    expect(advisoryIndexAstro).toContain('"variant": "numbered-process"');
 
     // Also verify Astro component templates exist in registry with variant handlers
     const heroComponent = fs.readFileSync(path.join(saasOutDir, 'src/components/registry/Hero.astro'), 'utf8');
@@ -106,6 +106,6 @@ describe('Industry Layout Recipes & Multi-Variant Section Generation', () => {
     expect(clinicResult.success).toBe(true);
 
     const clinicIndexAstro = fs.readFileSync(path.join(clinicOutDir, 'src/pages/index.astro'), 'utf8');
-    expect(clinicIndexAstro).toContain('"variant":"action-intake"');
+    expect(clinicIndexAstro).toContain('"variant": "action-intake"');
   });
 });

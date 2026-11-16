@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload';
 
-export const LocationCollection: CollectionConfig = {
-  slug: 'location',
+export const IntegrationToolCollection: CollectionConfig = {
+  slug: 'integration-tool',
   admin: {
     useAsTitle: 'id'
   },
@@ -10,27 +10,17 @@ export const LocationCollection: CollectionConfig = {
   },
   fields: [
     {
-      name: 'city',
+      name: 'toolName',
       type: 'text',
       required: true
     },
     {
-      name: 'country',
+      name: 'category',
       type: 'text',
       required: true
     },
     {
-      name: 'address',
-      type: 'text',
-      required: true
-    },
-    {
-      name: 'phone',
-      type: 'text',
-      required: true
-    },
-    {
-      name: 'email',
+      name: 'logoUrl',
       type: 'text',
       required: true
     }

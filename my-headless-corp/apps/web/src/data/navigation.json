@@ -1,26 +1,32 @@
 {
   "primaryHeader": [
     {
-      "id": "nav-item-services",
-      "label": "Services",
-      "url": "/services",
+      "id": "nav-item-product",
+      "label": "Platform Capabilities",
+      "url": "/product",
       "isExternal": false
     },
     {
-      "id": "nav-item-cases",
-      "label": "Case Studies",
-      "url": "/case-studies",
+      "id": "nav-item-pricing",
+      "label": "Transparent Pricing",
+      "url": "/pricing",
       "isExternal": false
     },
     {
-      "id": "nav-item-about",
-      "label": "About & Team",
-      "url": "/about",
+      "id": "nav-item-docs",
+      "label": "Developer Quickstart",
+      "url": "/docs",
       "isExternal": false
     },
     {
-      "id": "nav-item-contact-cta",
-      "label": "Book Assessment",
+      "id": "nav-item-company",
+      "label": "About CloudPulse",
+      "url": "/company",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-contact",
+      "label": "Contact",
       "url": "/contact",
       "isExternal": false
     }
@@ -28,42 +34,42 @@
   "footer": {
     "columns": [
       {
-        "id": "nav-footer-col-practice",
-        "title": "Practice",
+        "id": "nav-footer-col-main",
+        "title": "Company",
         "items": [
           {
-            "id": "nav-f-services",
-            "label": "Engineering Services",
-            "url": "/services",
+            "id": "nav-item-product",
+            "label": "Platform Capabilities",
+            "url": "/product",
             "isExternal": false
           },
           {
-            "id": "nav-f-cases",
-            "label": "Verified Case Studies",
-            "url": "/case-studies",
+            "id": "nav-item-pricing",
+            "label": "Transparent Pricing",
+            "url": "/pricing",
             "isExternal": false
           },
           {
-            "id": "nav-f-about",
-            "label": "Leadership & Offices",
-            "url": "/about",
+            "id": "nav-item-docs",
+            "label": "Developer Quickstart",
+            "url": "/docs",
             "isExternal": false
           }
         ]
       },
       {
         "id": "nav-footer-col-legal",
-        "title": "Governance",
+        "title": "Legal",
         "items": [
           {
-            "id": "nav-f-privacy",
+            "id": "nav-footer-privacy",
             "label": "Privacy Policy",
             "url": "/privacy-policy",
             "isExternal": false
           },
           {
-            "id": "nav-f-contact",
-            "label": "Contact Enquiries",
+            "id": "nav-footer-contact",
+            "label": "Contact",
             "url": "/contact",
             "isExternal": false
           }
