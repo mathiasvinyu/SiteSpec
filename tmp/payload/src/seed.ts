@@ -17,8 +17,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-15T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-17T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -37,8 +37,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-14T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-16T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -57,8 +57,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-13T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-15T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -77,8 +77,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-12T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-14T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     }
@@ -99,8 +99,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-15T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-17T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -119,8 +119,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-14T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-16T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -139,8 +139,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-13T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-15T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -159,8 +159,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-12T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-14T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     }
@@ -181,8 +181,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 1
       },
       "metadata": {
-        "createdAt": "2026-11-15T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-17T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -201,8 +201,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 2
       },
       "metadata": {
-        "createdAt": "2026-11-14T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-16T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -221,8 +221,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 3
       },
       "metadata": {
-        "createdAt": "2026-11-13T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-15T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     },
@@ -241,8 +241,8 @@ export const SEED_DATA: Record<string, any[]> = {
         "order": 4
       },
       "metadata": {
-        "createdAt": "2026-11-12T12:56:40.760Z",
-        "updatedAt": "2026-11-16T12:56:40.760Z",
+        "createdAt": "2026-11-14T18:32:17.370Z",
+        "updatedAt": "2026-11-18T18:32:17.370Z",
         "status": "published"
       }
     }
@@ -393,7 +393,7 @@ export const SEED_DATA: Record<string, any[]> = {
           "headline": "Built by Principal Plant Engineers, Not Generalist Consultants"
         },
         {
-          "blockType": "features",
+          "blockType": "teamGrid",
           "headline": "Leadership & Principal Partners"
         },
         {
@@ -410,7 +410,7 @@ export const SEED_DATA: Record<string, any[]> = {
       },
       "layout": [
         {
-          "blockType": "features",
+          "blockType": "contactForm",
           "overline": "DIRECT PRINCIPAL CONSULTATION",
           "headline": "Request a Facility Scoping Assessment",
           "supportingCopy": "Provide your facility profile and primary thermal or electrical objectives. A Chartered Partner will respond within one business day."

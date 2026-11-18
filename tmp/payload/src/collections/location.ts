@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload';
 export const LocationCollection: CollectionConfig = {
   slug: 'location',
   admin: {
-    useAsTitle: 'id'
+    useAsTitle: 'city'
   },
   access: {
     read: () => true

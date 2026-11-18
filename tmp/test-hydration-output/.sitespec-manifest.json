@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-18T16:50:05.781Z",
+  "generatedAt": "2026-11-18T18:32:19.626Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -22,12 +22,12 @@
       "byteSize": 662
     },
     "src/styles/tokens.css": {
-      "hash": "11afc1817e754c75793c03f6d4605fccd44a9e49cd33a64d029b6e7250ad5df2",
-      "byteSize": 942
+      "hash": "2ec776cb3bfdc4cab9e60a0dc450054b72f0dada1f8a34e7b3f1c6ce10fad733",
+      "byteSize": 2239
     },
     "src/styles/global.css": {
-      "hash": "1899b82c311a9c91b55713c06c2142cd08cbcd0fa686ceff063c410e8354427a",
-      "byteSize": 332
+      "hash": "56f98596c10ab1566eac7eda894283a5634fd32f632bda93f7cd69d23997ca29",
+      "byteSize": 2067
     },
     "src/layouts/DefaultLayout.astro": {
       "hash": "c97d551d5c11e755490569180971df67db449882859bf93b555cfa48b7ae73ee",
@@ -46,8 +46,12 @@
       "byteSize": 543
     },
     "src/components/navigation/Header.astro": {
-      "hash": "493fd98cc10f2372e4048aa1317ae217735f008fe79237783666507426631492",
-      "byteSize": 1184
+      "hash": "2dc5e43d8a5ce43ea87e3512d0c0a3152021d92b9a557d537226c694dd9de287",
+      "byteSize": 1483
+    },
+    "src/components/navigation/ThemeToggle.astro": {
+      "hash": "418ab24feac7aa006d88aa4675d6a5250fa19274b5c0837313a47d56b66de9e0",
+      "byteSize": 2513
     },
     "src/components/navigation/Footer.astro": {
       "hash": "014bb3ef28a93fd394ac631674bc52fdb98bd66745abc43d4e7b21d1a8f563e5",
@@ -58,12 +62,12 @@
       "byteSize": 3799
     },
     "src/components/registry/Hero.astro": {
-      "hash": "004b40ebf001969975a10eaf12ea3e610129027db26f66314f34bfc00e042fc5",
-      "byteSize": 13154
+      "hash": "25950b7fd101d522b58159cb7c5b4112de10266cfaeb9b9d191d1ddad813b4fd",
+      "byteSize": 13301
     },
     "src/components/registry/FeatureGrid.astro": {
-      "hash": "56eae8058b67fb27ca522336f4ec0277a1429c37eae018e03f4bc01c0ba6f3b9",
-      "byteSize": 5530
+      "hash": "835b8a1cd974dbae3be5c0cabce47c4ea2e1697dcb148bd301f7e5bbc14b2790",
+      "byteSize": 5457
     },
     "src/components/registry/SplitContent.astro": {
       "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
@@ -94,8 +98,8 @@
       "byteSize": 995
     },
     "src/components/registry/PricingTable.astro": {
-      "hash": "270ce4829a2ef91ac697bd483a677233fa5a9be833abd4bfc7c2db4c6c4c6e34",
-      "byteSize": 5410
+      "hash": "09d0fe4f8143e1250688bf9e67aedd4d9271dc64e49384ec137bed474c1ba1d5",
+      "byteSize": 5422
     },
     "src/components/registry/ComparisonMatrix.astro": {
       "hash": "0217f6f86c7f32a465636b7813de11d3274cfb50a29d0523223d552ce8ab0044",

@@ -65,9 +65,9 @@ const activeTiers = (tiers.length > 0
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: stretch;">
       {activeTiers.map((tier) => (
-        <div style={`background: var(--color-surface-card, #ffffff); padding: 2.5rem 2rem; border-radius: var(--radius-lg, 12px); border: ${tier.highlighted ? '2px solid var(--color-action-primary, #4f46e5)' : '1px solid var(--color-border-subtle, #e2e8f0)'}; box-shadow: ${tier.highlighted ? '0 10px 25px -5px rgba(79, 70, 229, 0.15)' : 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05))'}; display: flex; flex-direction: column; position: relative;`}>
+        <div class="glow-card glass-panel" style={`padding: 2.5rem 2rem; border-radius: var(--radius-lg, 16px); border: ${tier.highlighted ? '2px solid var(--color-action-primary, #4f46e5)' : '1px solid var(--surface-glass-border)'}; box-shadow: ${tier.highlighted ? '0 15px 35px -5px var(--border-glow)' : 'var(--shadow-sm, 0 1px 3px rgba(0,0,0,0.05))'}; display: flex; flex-direction: column; position: relative;`}>
           {tier.highlighted && (
-            <span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--color-action-primary, #4f46e5); color: #ffffff; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 14px; border-radius: 9999px;">
+            <span style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--color-action-primary, #4f46e5); color: #ffffff; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 14px; border-radius: 9999px; box-shadow: 0 4px 12px var(--border-glow);">
               Most Popular
             </span>
           )}

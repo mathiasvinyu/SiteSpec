@@ -29,6 +29,9 @@ export default buildConfig({
       url: ({ data, collectionConfig }: any) => {
         const frontend = process.env.FRONTEND_URL || 'http://localhost:4321';
         const slug = data?.slug || '';
+        if (collectionConfig.slug === 'pages') {
+          return slug === 'home' ? frontend : `${frontend}/${slug}`;
+        }
         return `${frontend}/${collectionConfig.slug}/${slug}`;
       },
       collections: ['service', 'case-study', 'team-member', 'testimonial', 'location'],

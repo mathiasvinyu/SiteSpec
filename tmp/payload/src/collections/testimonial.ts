@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload';
 export const TestimonialCollection: CollectionConfig = {
   slug: 'testimonial',
   admin: {
-    useAsTitle: 'id'
+    useAsTitle: 'authorName'
   },
   access: {
     read: () => true

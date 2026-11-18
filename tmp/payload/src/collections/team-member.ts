@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload';
 export const TeamMemberCollection: CollectionConfig = {
   slug: 'team-member',
   admin: {
-    useAsTitle: 'id'
+    useAsTitle: 'fullName'
   },
   access: {
     read: () => true

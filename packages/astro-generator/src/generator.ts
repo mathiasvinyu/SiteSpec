@@ -105,6 +105,10 @@ export async function generateAstroSite(
     content: readTemplate('components/Header.astro.template')
   });
   files.push({
+    filePath: 'src/components/navigation/ThemeToggle.astro',
+    content: readTemplate('components/ThemeToggle.astro.template')
+  });
+  files.push({
     filePath: 'src/components/navigation/Footer.astro',
     content: readTemplate('components/Footer.astro.template')
   });
