@@ -52,13 +52,24 @@ export class ProcessOrchestrator {
 
   private detectProjectName(): void {
     try {
+      const specPath = path.join(this.workspaceDir, "sitespec.yaml");
+      if (fs.existsSync(specPath)) {
+        const raw = fs.readFileSync(specPath, "utf8");
+        const match = raw.match(/name:\s*([^\r\n]+)/);
+        if (match && match[1]) {
+          this.projectName = match[1].trim().replace(/^['"]|['"]$/g, '');
+          return;
+        }
+      }
       const pkgPath = path.join(this.workspaceDir, "package.json");
       if (fs.existsSync(pkgPath)) {
         const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-        if (pkg.name) this.projectName = pkg.name;
-      } else {
-        this.projectName = path.basename(this.workspaceDir);
+        if (pkg.name) {
+          this.projectName = pkg.name;
+          return;
+        }
       }
+      this.projectName = path.basename(this.workspaceDir);
     } catch {
       this.projectName = path.basename(this.workspaceDir);
     }

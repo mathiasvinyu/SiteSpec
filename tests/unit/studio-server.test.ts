@@ -65,9 +65,9 @@ describe("SiteSpec Studio Guided Discovery", () => {
       const htmlText = await htmlRes.text();
       expect(htmlText).toContain("SiteSpec");
       expect(htmlText).toContain("Discovery Wizard");
-      expect(htmlText).toContain("Brand &amp; Archetype");
-      expect(htmlText).toContain("Design &amp; Palette");
-      expect(htmlText).toContain("Capabilities &amp; Launch");
+      expect(htmlText).toContain("Brand & Archetype");
+      expect(htmlText).toContain("Design & Palette");
+      expect(htmlText).toContain("Capabilities & Launch");
       expect(htmlText).toContain("submitDiscoveryWizard");
 
       // 2. Test POST /api/build

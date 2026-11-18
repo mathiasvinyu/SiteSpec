@@ -1,6 +1,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import YAML from "yaml";
 import { generateSiteSpecFromDiscovery, StudioWizardData } from "./discovery-engine.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
@@ -28,6 +29,60 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         : process.cwd();
 
   const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
+
+  // Helper to discover all projects containing sitespec.yaml in the workspace root
+  function discoverProjects(rootDir: string = process.cwd()) {
+    const projects: Array<{ dir: string; name: string; brandName?: string; archetype?: string; primaryDomain?: string; isCurrent: boolean }> = [];
+    const currentDir = orchestrator.getWorkspaceDir();
+
+    const scanDirs = [rootDir];
+    try {
+      const entries = fs.readdirSync(rootDir, { withFileTypes: true });
+      for (const ent of entries) {
+        if (ent.isDirectory() && !ent.name.startsWith(".") && ent.name !== "node_modules" && ent.name !== "dist" && ent.name !== "tmp") {
+          scanDirs.push(path.join(rootDir, ent.name));
+        }
+      }
+    } catch {
+      // directory read failure fallback
+    }
+
+    // Ensure the current workspace dir is checked even if external
+    if (!scanDirs.includes(currentDir)) {
+      scanDirs.push(currentDir);
+    }
+
+    for (const d of scanDirs) {
+      const specPath = path.join(d, "sitespec.yaml");
+      if (fs.existsSync(specPath)) {
+        try {
+          const raw = fs.readFileSync(specPath, "utf8");
+          const parsed = YAML.parse(raw);
+          const name = parsed?.site?.name || parsed?.business?.brandName || path.basename(d);
+          const brandName = parsed?.business?.brandName || name;
+          const archetype = parsed?.business?.industry || "saas";
+          const primaryDomain = parsed?.site?.primaryDomain || "";
+
+          projects.push({
+            dir: d,
+            name,
+            brandName,
+            archetype,
+            primaryDomain,
+            isCurrent: path.resolve(d) === path.resolve(currentDir)
+          });
+        } catch {
+          projects.push({
+            dir: d,
+            name: path.basename(d),
+            isCurrent: path.resolve(d) === path.resolve(currentDir)
+          });
+        }
+      }
+    }
+
+    return projects;
+  }
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
@@ -58,6 +113,51 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         req.on("error", reject);
       });
     };
+
+    // 0. API: Project Switcher Endpoints
+    if (url.pathname === "/api/studio/projects" && req.method === "GET") {
+      try {
+        const projects = discoverProjects();
+        return sendJson(200, {
+          success: true,
+          currentWorkspace: orchestrator.getWorkspaceDir(),
+          projects
+        });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/switch-project" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const { dir } = JSON.parse(bodyStr);
+        if (!dir || !fs.existsSync(dir)) {
+          return sendJson(400, { error: `Invalid project directory: ${dir}` });
+        }
+        const resolved = path.resolve(dir);
+        const specFile = path.join(resolved, "sitespec.yaml");
+        if (!fs.existsSync(specFile)) {
+          return sendJson(400, { error: `Target directory does not contain a sitespec.yaml: ${resolved}` });
+        }
+
+        // Stop current servers, switch active workspace
+        orchestrator.setWorkspaceDir(resolved);
+        const status = orchestrator.getStatus();
+        const projects = discoverProjects();
+
+        return sendJson(200, {
+          success: true,
+          message: `Switched project workspace to ${resolved}`,
+          currentWorkspace: resolved,
+          projectName: status.projectName,
+          status,
+          projects
+        });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
 
     // 1. API: Orchestrator Status
     if (url.pathname === "/api/orchestrator/status" && req.method === "GET") {
@@ -221,7 +321,8 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       const currentStatus = orchestrator.getStatus();
       const hasWorkspace = fs.existsSync(path.join(orchestrator.getWorkspaceDir(), "sitespec.yaml"));
-      res.end(getStudioHtml(currentStatus, hasWorkspace));
+      const initialProjects = discoverProjects();
+      res.end(getStudioHtml(currentStatus, hasWorkspace, initialProjects));
       return;
     }
 
@@ -237,7 +338,7 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
   return server;
 }
 
-function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
+function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProjects: any[] = []): string {
   const wsDir = initialStatus.workspaceDir;
   const prjName = initialStatus.projectName;
 
@@ -316,13 +417,100 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       gap: 0.5rem;
       font-size: 0.85rem;
       color: var(--text-muted);
-      background: rgba(255,255,255,0.03);
-      padding: 0.35rem 0.75rem;
-      border-radius: 6px;
+      background: rgba(255,255,255,0.04);
+      padding: 0.3rem 0.65rem 0.3rem 0.85rem;
+      border-radius: 8px;
       border: 1px solid var(--border);
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .workspace-indicator:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(59, 130, 246, 0.4);
     }
     .workspace-indicator strong {
       color: #fff;
+      font-weight: 600;
+    }
+    .project-switcher-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 320px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+      padding: 0.75rem;
+      z-index: 1000;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .project-switcher-menu.active {
+      display: flex;
+    }
+    .project-switcher-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.25rem 0.5rem 0.5rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .project-switcher-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .project-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .project-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .project-item:hover {
+      background: var(--surface-light);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+    .project-item.active {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: var(--primary);
+    }
+    .project-item-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .project-item-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .project-switcher-footer {
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
     }
     .server-controls {
       display: flex;
@@ -854,9 +1042,23 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
         <span>⚡ SiteSpec</span>
         <span class="badge">Studio Hub</span>
       </div>
-      <div class="workspace-indicator">
-        <span>Workspace:</span>
+      <div class="workspace-indicator" onclick="toggleProjectMenu(event)" title="Click to switch active project">
+        <span>Project:</span>
         <strong id="ws-name">${prjName}</strong>
+        <span style="font-size: 0.7rem; color: var(--text-muted); margin-left: 2px;">▼</span>
+
+        <div id="project-switcher-menu" class="project-switcher-menu" onclick="event.stopPropagation()">
+          <div class="project-switcher-header">
+            <span class="project-switcher-title">Switch Project</span>
+            <button class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="refreshProjects(event)">🔄</button>
+          </div>
+          <div id="project-list" class="project-list">
+            <!-- populated dynamically -->
+          </div>
+          <div class="project-switcher-footer">
+            <button class="btn btn-primary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="openNewProjectWizard(event)">✨ + New Project</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1202,6 +1404,100 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
   <script>
     let currentStatus = ${JSON.stringify(initialStatus)};
     let activeProposedSpec = null;
+    let availableProjects = ${JSON.stringify(initialProjects)};
+
+    // Project Switcher Functions
+    function toggleProjectMenu(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('project-switcher-menu');
+      menu.classList.toggle('active');
+      if (menu.classList.contains('active')) {
+        renderProjectList();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('project-switcher-menu');
+      if (menu && menu.classList.contains('active')) {
+        menu.classList.remove('active');
+      }
+    });
+
+    function renderProjectList() {
+      const container = document.getElementById('project-list');
+      if (!container) return;
+      if (!availableProjects || availableProjects.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; padding: 0.5rem; text-align: center;">No projects discovered</div>';
+        return;
+      }
+
+      container.innerHTML = availableProjects.map(p => {
+        const isActive = p.isCurrent || p.dir === currentStatus.workspaceDir;
+        const archetypeBadge = p.archetype ? '<span style="font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; background: rgba(255,255,255,0.08); color: #93c5fd;">' + p.archetype + '</span>' : '';
+        return '<div class="project-item ' + (isActive ? 'active' : '') + '" onclick="switchProject(\\'' + p.dir.replace(/\\\\/g, '\\\\\\\\') + '\\')">' +
+          '<div>' +
+            '<div class="project-item-name">' + (p.name || 'Unnamed Project') + (isActive ? ' <span style="color: #10b981; font-size: 0.8rem;">✓</span>' : '') + '</div>' +
+            '<div class="project-item-meta">' + p.dir.split('/').slice(-2).join('/') + '</div>' +
+          '</div>' +
+          '<div>' + archetypeBadge + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function refreshProjects(event) {
+      if (event) event.stopPropagation();
+      try {
+        const res = await fetch('/api/studio/projects');
+        const data = await res.json();
+        if (data.success && data.projects) {
+          availableProjects = data.projects;
+          renderProjectList();
+          showStudioToast('Project list refreshed', 'info', 'Projects');
+        }
+      } catch (e) {
+        showStudioToast('Failed to scan projects: ' + e.message, 'error', 'Error');
+      }
+    }
+
+    async function switchProject(dir) {
+      const menu = document.getElementById('project-switcher-menu');
+      if (menu) menu.classList.remove('active');
+
+      if (dir === currentStatus.workspaceDir) {
+        return;
+      }
+
+      showStudioToast('Switching active project workspace...', 'info', 'Project Switcher');
+
+      try {
+        const res = await fetch('/api/studio/switch-project', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dir })
+        });
+        const data = await res.json();
+        if (data.success) {
+          currentStatus = data.status;
+          document.getElementById('ws-name').textContent = data.projectName;
+          availableProjects = data.projects;
+          updateUI();
+          reloadPreview();
+          showStudioToast('Active project switched to: ' + data.projectName, 'success', 'Workspace Switched');
+        } else {
+          showStudioToast('Failed to switch project: ' + (data.error || 'Unknown error'), 'error', 'Error');
+        }
+      } catch (err) {
+        showStudioToast('Project switch error: ' + err.message, 'error', 'Error');
+      }
+    }
+
+    function openNewProjectWizard(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('project-switcher-menu');
+      if (menu) menu.classList.remove('active');
+      switchTab('wizard');
+      goToWizardStep(1);
+    }
 
     // Design System Toast Notification API for Studio
     function showStudioToast(message, type = 'info', title = '') {
