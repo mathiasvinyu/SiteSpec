@@ -43,41 +43,28 @@ function normalizeBlockType(type: string): string {
 }
 ---
 
-{blocks && blocks.map((block: any, idx: number) => {
-  const bType = normalizeBlockType(block.blockType || block.type || block.componentType);
+<div id="sitespec-blocks-root">
+  {blocks && blocks.map((block: any, idx: number) => {
+    const bType = normalizeBlockType(block.blockType || block.type || block.componentType);
 
-  switch (bType) {
-    case 'hero':
-      return <Hero key={block.id || idx} {...block} />;
-    case 'stats':
-      return <Stats key={block.id || idx} {...block} />;
-    case 'features':
-      return <FeatureGrid key={block.id || idx} {...block} />;
-    case 'pricing':
-      return <PricingTable key={block.id || idx} {...block} />;
-    case 'faq':
-      return <FAQ key={block.id || idx} {...block} />;
-    case 'logoTicker':
-      return <LogoTicker key={block.id || idx} {...block} />;
-    case 'processSteps':
-      return <ProcessSteps key={block.id || idx} {...block} />;
-    case 'comparisonMatrix':
-      return <ComparisonMatrix key={block.id || idx} {...block} />;
-    case 'teamGrid':
-      return <TeamGrid key={block.id || idx} {...block} />;
-    case 'contactForm':
-      return <ContactForm key={block.id || idx} {...block} />;
-    case 'splitContent':
-      return <SplitContent key={block.id || idx} {...block} />;
-    case 'testimonials':
-      return <Testimonials key={block.id || idx} {...block} />;
-    case 'cta':
-      return <CTA key={block.id || idx} {...block} />;
-    case 'mediaGallery':
-      return <MediaGallery key={block.id || idx} {...block} />;
-    case 'richText':
-      return <RichText key={block.id || idx} {...block} />;
-    default:
-      return null;
-  }
-})}
+    return (
+      <div data-sitespec-block={bType} data-block-id={block.id || idx} data-block-index={idx}>
+        {bType === 'hero' && <Hero {...block} />}
+        {bType === 'stats' && <Stats {...block} />}
+        {bType === 'features' && <FeatureGrid {...block} />}
+        {bType === 'pricing' && <PricingTable {...block} />}
+        {bType === 'faq' && <FAQ {...block} />}
+        {bType === 'logoTicker' && <LogoTicker {...block} />}
+        {bType === 'processSteps' && <ProcessSteps {...block} />}
+        {bType === 'comparisonMatrix' && <ComparisonMatrix {...block} />}
+        {bType === 'teamGrid' && <TeamGrid {...block} />}
+        {bType === 'contactForm' && <ContactForm {...block} />}
+        {bType === 'splitContent' && <SplitContent {...block} />}
+        {bType === 'testimonials' && <Testimonials {...block} />}
+        {bType === 'cta' && <CTA {...block} />}
+        {bType === 'mediaGallery' && <MediaGallery {...block} />}
+        {bType === 'richText' && <RichText {...block} />}
+      </div>
+    );
+  })}
+</div>

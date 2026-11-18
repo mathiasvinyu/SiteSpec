@@ -2,6 +2,7 @@
 import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
 import BaseHead from '../components/BaseHead.astro';
+import LivePreviewListener from '../components/preview/LivePreviewListener.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
   navigation?: any;
 }
 
-const { title = 'Landing Page', description = '', canonicalUrl, navigation } = Astro.props;
+const { title = 'Website', description = '', canonicalUrl, navigation } = Astro.props;
 ---
 
 <!doctype html>
@@ -19,12 +20,12 @@ const { title = 'Landing Page', description = '', canonicalUrl, navigation } = A
   <head>
     <BaseHead title={title} description={description} canonicalUrl={canonicalUrl} />
   </head>
-  <body class="landing-layout">
+  <body>
     <Header navigation={navigation} />
     <main id="main-content">
       <slot />
     </main>
     <Footer navigation={navigation} />
+    <LivePreviewListener />
   </body>
 </html>
-

@@ -10,6 +10,7 @@ import { renderAstroPage } from './pipeline/06-resolve-comps.js';
 import { generatePayloadClientModule } from './pipeline/07-payload-client.js';
 import { generatePreviewEndpoint, generateExitPreviewEndpoint } from './generators/preview-api.js';
 import { generateBlockDispatcherTemplate } from './interactive/templates/block-dispatcher.js';
+import { generateLivePreviewListenerTemplate } from './interactive/templates/live-preview-listener.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -84,6 +85,10 @@ export async function generateAstroSite(
   });
 
   // Base Layouts & Components
+  files.push({
+    filePath: 'src/components/preview/LivePreviewListener.astro',
+    content: generateLivePreviewListenerTemplate()
+  });
   files.push({
     filePath: 'src/layouts/DefaultLayout.astro',
     content: readTemplate('layouts/DefaultLayout.astro.template')
