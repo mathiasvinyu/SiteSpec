@@ -13,6 +13,14 @@ import Testimonials from './Testimonials.astro';
 import CTA from './CTA.astro';
 import MediaGallery from './MediaGallery.astro';
 import RichText from './RichText.astro';
+import PricingTable from './PricingTable.astro';
+import FAQ from './FAQ.astro';
+import LogoTicker from './LogoTicker.astro';
+import ProcessSteps from './ProcessSteps.astro';
+import ComparisonMatrix from './ComparisonMatrix.astro';
+import TeamGrid from './TeamGrid.astro';
+import ContactForm from './ContactForm.astro';
+import SplitContent from './SplitContent.astro';
 
 interface Props {
   blocks: any[];
@@ -25,11 +33,19 @@ function normalizeBlockType(type: string): string {
   const clean = type.toLowerCase().replace(/[-_]/g, '');
   if (clean.includes('hero')) return 'hero';
   if (clean.includes('stat')) return 'stats';
+  if (clean.includes('pricing') || clean.includes('tier') || clean.includes('plan')) return 'pricing';
+  if (clean.includes('faq') || clean.includes('accordion') || clean.includes('question')) return 'faq';
+  if (clean.includes('logo') || clean.includes('ticker') || clean.includes('partner') || clean.includes('brand')) return 'logoTicker';
+  if (clean.includes('process') || clean.includes('step') || clean.includes('howitworks') || clean.includes('timeline')) return 'processSteps';
+  if (clean.includes('comparison') || clean.includes('matrix') || clean.includes('vs')) return 'comparisonMatrix';
+  if (clean.includes('team') || clean.includes('member') || clean.includes('leadership')) return 'teamGrid';
+  if (clean.includes('contact') || clean.includes('form') || clean.includes('inquiry')) return 'contactForm';
+  if (clean.includes('split') || clean.includes('content') || clean.includes('sidebyside')) return 'splitContent';
   if (clean.includes('feature')) return 'features';
-  if (clean.includes('testimonial')) return 'testimonials';
-  if (clean.includes('cta') || clean.includes('calltoaction')) return 'cta';
+  if (clean.includes('testimonial') || clean.includes('review')) return 'testimonials';
+  if (clean.includes('cta') || clean.includes('calltoaction') || clean.includes('banner')) return 'cta';
   if (clean.includes('gallery') || clean.includes('media')) return 'mediaGallery';
-  if (clean.includes('text')) return 'richText';
+  if (clean.includes('text') || clean.includes('article') || clean.includes('markdown')) return 'richText';
   return type;
 }
 ---
@@ -44,6 +60,22 @@ function normalizeBlockType(type: string): string {
       return <Stats key={block.id || idx} {...block} />;
     case 'features':
       return <FeatureGrid key={block.id || idx} {...block} />;
+    case 'pricing':
+      return <PricingTable key={block.id || idx} {...block} />;
+    case 'faq':
+      return <FAQ key={block.id || idx} {...block} />;
+    case 'logoTicker':
+      return <LogoTicker key={block.id || idx} {...block} />;
+    case 'processSteps':
+      return <ProcessSteps key={block.id || idx} {...block} />;
+    case 'comparisonMatrix':
+      return <ComparisonMatrix key={block.id || idx} {...block} />;
+    case 'teamGrid':
+      return <TeamGrid key={block.id || idx} {...block} />;
+    case 'contactForm':
+      return <ContactForm key={block.id || idx} {...block} />;
+    case 'splitContent':
+      return <SplitContent key={block.id || idx} {...block} />;
     case 'testimonials':
       return <Testimonials key={block.id || idx} {...block} />;
     case 'cta':

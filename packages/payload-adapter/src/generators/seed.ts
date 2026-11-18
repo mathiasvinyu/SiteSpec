@@ -9,14 +9,17 @@ function normalizeBlockType(type: string): string {
   const clean = type.toLowerCase().replace(/[-_]/g, '');
   if (clean.includes('hero')) return 'hero';
   if (clean.includes('stat')) return 'stats';
+  if (clean.includes('pricing') || clean.includes('tier') || clean.includes('plan')) return 'pricing';
+  if (clean.includes('faq') || clean.includes('accordion') || clean.includes('question')) return 'faq';
+  if (clean.includes('logo') || clean.includes('ticker') || clean.includes('partner') || clean.includes('brand')) return 'logoCloud';
+  if (clean.includes('process') || clean.includes('step') || clean.includes('howitworks') || clean.includes('timeline')) return 'processSteps';
+  if (clean.includes('team') || clean.includes('member') || clean.includes('leadership')) return 'teamGrid';
+  if (clean.includes('contact') || clean.includes('form') || clean.includes('inquiry')) return 'contactForm';
   if (clean.includes('feature')) return 'features';
-  if (clean.includes('testimonial')) return 'testimonials';
-  if (clean.includes('cta') || clean.includes('calltoaction')) return 'cta';
+  if (clean.includes('testimonial') || clean.includes('review')) return 'testimonials';
+  if (clean.includes('cta') || clean.includes('calltoaction') || clean.includes('banner')) return 'cta';
   if (clean.includes('gallery') || clean.includes('media')) return 'mediaGallery';
-  if (clean.includes('text')) return 'richText';
-  if (clean.includes('logo')) return 'mediaGallery';
-  if (clean.includes('process') || clean.includes('step')) return 'features';
-  if (clean.includes('faq')) return 'features';
+  if (clean.includes('text') || clean.includes('article') || clean.includes('markdown')) return 'richText';
   return 'features';
 }
 

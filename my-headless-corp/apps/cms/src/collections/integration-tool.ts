@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload';
 export const IntegrationToolCollection: CollectionConfig = {
   slug: 'integration-tool',
   admin: {
-    useAsTitle: 'id'
+    useAsTitle: 'toolName'
   },
   access: {
     read: () => true

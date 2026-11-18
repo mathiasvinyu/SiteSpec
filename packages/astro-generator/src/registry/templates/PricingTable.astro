@@ -27,7 +27,7 @@ const {
 } = Astro.props;
 
 // Support both 'tiers' prop and normalized 'items' prop
-const activeTiers = tiers.length > 0
+const activeTiers = (tiers.length > 0
   ? tiers
   : items.map(it => ({
       name: it.title,
@@ -36,7 +36,13 @@ const activeTiers = tiers.length > 0
       description: it.description,
       features: it.features || ['Core Platform Access', 'Automated Workflows', 'Standard Support', 'Full Compliance & SLA'],
       highlighted: it.title?.toLowerCase().includes('growth') || it.title?.toLowerCase().includes('pro')
-    }));
+    }))
+).map(tier => ({
+  ...tier,
+  features: Array.isArray(tier.features)
+    ? tier.features.map((f: any) => (typeof f === 'object' && f !== null ? (f.feature || f.value || f.text || f.title || JSON.stringify(f)) : String(f)))
+    : []
+}));
 ---
 
 <section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-primary, #ffffff);">

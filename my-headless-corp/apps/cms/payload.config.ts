@@ -26,9 +26,12 @@ export default buildConfig({
       url: ({ data, collectionConfig }: any) => {
         const frontend = process.env.FRONTEND_URL || 'http://localhost:4321';
         const slug = data?.slug || '';
+        if (collectionConfig.slug === 'pages') {
+          return slug === 'home' ? frontend : `${frontend}/${slug}`;
+        }
         return `${frontend}/${collectionConfig.slug}/${slug}`;
       },
-      collections: ['pricing-tier', 'integration-tool'],
+      collections: ['pages', 'pricing-tier', 'integration-tool'],
       breakpoints: [
         { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
         { label: 'Tablet', name: 'tablet', width: 768, height: 1024 },

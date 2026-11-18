@@ -196,6 +196,17 @@ export interface Page {
           url?: string | null;
           targetPageId?: string | null;
         };
+        secondaryCta?: {
+          label?: string | null;
+          url?: string | null;
+          targetPageId?: string | null;
+        };
+        badgeItems?:
+          | {
+              text?: string | null;
+              id?: string | null;
+            }[]
+          | null;
         variant?: string | null;
         backgroundImage?: (number | null) | Media;
         id?: string | null;
@@ -235,6 +246,110 @@ export interface Page {
         id?: string | null;
         blockName?: string | null;
         blockType: 'features';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        subheadline?: string | null;
+        variant?: string | null;
+        tiers?:
+          | {
+              name: string;
+              price: string;
+              period?: string | null;
+              description?: string | null;
+              features?:
+                | {
+                    feature?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              highlighted?: boolean | null;
+              cta?: {
+                label?: string | null;
+                url?: string | null;
+                targetPageId?: string | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'pricing';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        subheadline?: string | null;
+        variant?: string | null;
+        items?:
+          | {
+              question: string;
+              answer: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'faq';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        variant?: string | null;
+        logos?:
+          | {
+              name?: string | null;
+              image?: (number | null) | Media;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'logoCloud';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        subheadline?: string | null;
+        variant?: string | null;
+        steps?:
+          | {
+              stepNumber?: number | null;
+              title: string;
+              description?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'processSteps';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        subheadline?: string | null;
+        members?:
+          | {
+              name: string;
+              role?: string | null;
+              bio?: string | null;
+              image?: (number | null) | Media;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'teamGrid';
+      }
+    | {
+        overline?: string | null;
+        headline?: string | null;
+        subheadline?: string | null;
+        submitLabel?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'contactForm';
       }
     | {
         overline?: string | null;
@@ -482,6 +597,19 @@ export interface PagesSelect<T extends boolean = true> {
                     url?: T;
                     targetPageId?: T;
                   };
+              secondaryCta?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    targetPageId?: T;
+                  };
+              badgeItems?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
               variant?: T;
               backgroundImage?: T;
               id?: T;
@@ -520,6 +648,118 @@ export interface PagesSelect<T extends boolean = true> {
                     icon?: T;
                     id?: T;
                   };
+              id?: T;
+              blockName?: T;
+            };
+        pricing?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              subheadline?: T;
+              variant?: T;
+              tiers?:
+                | T
+                | {
+                    name?: T;
+                    price?: T;
+                    period?: T;
+                    description?: T;
+                    features?:
+                      | T
+                      | {
+                          feature?: T;
+                          id?: T;
+                        };
+                    highlighted?: T;
+                    cta?:
+                      | T
+                      | {
+                          label?: T;
+                          url?: T;
+                          targetPageId?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        faq?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              subheadline?: T;
+              variant?: T;
+              items?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        logoCloud?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              variant?: T;
+              logos?:
+                | T
+                | {
+                    name?: T;
+                    image?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        processSteps?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              subheadline?: T;
+              variant?: T;
+              steps?:
+                | T
+                | {
+                    stepNumber?: T;
+                    title?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        teamGrid?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              subheadline?: T;
+              members?:
+                | T
+                | {
+                    name?: T;
+                    role?: T;
+                    bio?: T;
+                    image?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        contactForm?:
+          | T
+          | {
+              overline?: T;
+              headline?: T;
+              subheadline?: T;
+              submitLabel?: T;
               id?: T;
               blockName?: T;
             };

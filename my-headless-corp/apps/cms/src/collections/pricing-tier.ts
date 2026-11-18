@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload';
 export const PricingTierCollection: CollectionConfig = {
   slug: 'pricing-tier',
   admin: {
-    useAsTitle: 'id'
+    useAsTitle: 'tierName'
   },
   access: {
     read: () => true

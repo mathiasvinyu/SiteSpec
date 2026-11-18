@@ -275,7 +275,7 @@ export const SEED_DATA: Record<string, any[]> = {
           ]
         },
         {
-          "blockType": "features",
+          "blockType": "logoCloud",
           "overline": "Social Proof",
           "headline": "Trusted by Mission-Critical Engineering Teams"
         },
@@ -301,7 +301,7 @@ export const SEED_DATA: Record<string, any[]> = {
           ]
         },
         {
-          "blockType": "features",
+          "blockType": "pricing",
           "overline": "Simple & Transparent",
           "headline": "Predictable Pricing That Scales With Ingestion",
           "subheadline": "Never face unexpected ingestion overages or surprise query surcharges.",
@@ -312,9 +312,9 @@ export const SEED_DATA: Record<string, any[]> = {
               "period": "/ month",
               "description": "For growing microservice stacks up to 50 nodes.",
               "features": [
-                "Up to 50 eBPF nodes",
-                "7-day telemetry retention",
-                "Standard SLA alerts"
+                { "feature": "Up to 50 eBPF nodes" },
+                { "feature": "7-day telemetry retention" },
+                { "feature": "Standard SLA alerts" }
               ],
               "cta": {
                 "label": "Start Starter Plan",
@@ -327,10 +327,10 @@ export const SEED_DATA: Record<string, any[]> = {
               "period": "/ month",
               "description": "Dedicated telemetry pipelines for large clusters.",
               "features": [
-                "Unlimited host nodes",
-                "90-day retention",
-                "Custom alerting integrations",
-                "24/7 dedicated engineering support"
+                { "feature": "Unlimited host nodes" },
+                { "feature": "90-day retention" },
+                { "feature": "Custom alerting integrations" },
+                { "feature": "24/7 dedicated engineering support" }
               ],
               "highlighted": true,
               "cta": {
@@ -341,7 +341,7 @@ export const SEED_DATA: Record<string, any[]> = {
           ]
         },
         {
-          "blockType": "features",
+          "blockType": "faq",
           "overline": "Clear Answers",
           "headline": "Frequently Asked Questions",
           "subheadline": "Everything you need to know about telemetry overhead and security.",

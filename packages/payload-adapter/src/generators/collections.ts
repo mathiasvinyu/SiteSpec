@@ -29,12 +29,14 @@ export function compilePayloadCollection(entity: any): string {
     }`;
   }).join(',\n');
 
+  const identifierField = entity.identifierField || fields.find((f: any) => f.id === 'title' || f.name === 'title' || f.id === 'name' || f.name === 'name' || f.id === 'tierName' || f.id === 'toolName')?.id || fields[0]?.id || 'id';
+
   return `import type { CollectionConfig } from 'payload';
 
 export const ${name}Collection: CollectionConfig = {
   slug: '${slug}',
   admin: {
-    useAsTitle: '${fields.find((f: any) => f.id === 'title' || f.name === 'title' || f.id === 'name' || f.name === 'name')?.id || 'id'}'
+    useAsTitle: '${identifierField}'
   },
   access: {
     read: () => true

@@ -1,0 +1,133 @@
+{
+  "id": "prop_1794841273306_xn0rc",
+  "sourceRequest": "Create a website for a dental practice. Include a Booking and scheduling form that links to whatsapp",
+  "requestId": "req_1794841273305",
+  "baselineRevisionId": "v1.0.0",
+  "intent": {
+    "id": "intent_1794841273306_knmrh",
+    "requestId": "req_1794841273305",
+    "primaryCategory": "ARCHITECTURE_CHANGE",
+    "secondaryCategories": [
+      "CONTENT_CHANGE"
+    ],
+    "targetDomains": [
+      "PAGES"
+    ],
+    "confidence": 0.7,
+    "summary": "Refinement request: \"Create a website for a dental practice. Include a Booking and scheduling form that links to whatsapp\"",
+    "detectedKeywords": [
+      "create",
+      "a",
+      "website"
+    ]
+  },
+  "proposedOperations": [
+    {
+      "id": "op_gen_1794841273306",
+      "target": "architecture.pages",
+      "action": "add",
+      "payload": {
+        "id": "custom-section",
+        "title": "Custom Section",
+        "route": "/custom-section"
+      },
+      "rationaleId": "rat_op_gen_1794841273306",
+      "rationale": "Structured page addition satisfies user discovery requirements."
+    }
+  ],
+  "rationales": [
+    {
+      "id": "rat_op_gen_1794841273306",
+      "operationId": "op_gen_1794841273306",
+      "title": "Add Custom Section Page",
+      "reason": "Structured page addition satisfies user discovery requirements.",
+      "businessDriver": "Audience engagement and content hierarchy expansion.",
+      "architecturalPattern": "Static Route"
+    }
+  ],
+  "status": "PENDING_REVIEW",
+  "summary": {
+    "addedCount": 1,
+    "modifiedCount": 0,
+    "removedCount": 0,
+    "movedCount": 0,
+    "renamedCount": 0,
+    "affectedBlueprints": [
+      "ARCHITECTURE"
+    ]
+  },
+  "createdAt": "2026-11-16T15:01:13.306Z",
+  "updatedAt": "2026-11-16T15:01:13.306Z",
+  "diff": {
+    "changeSetId": "diff_prop_1794841273306_xn0rc",
+    "addedCount": 1,
+    "modifiedCount": 0,
+    "removedCount": 0,
+    "movedCount": 0,
+    "renamedCount": 0,
+    "summaryText": "+1 added"
+  },
+  "impactAnalysis": {
+    "proposalId": "prop_1794841273306_xn0rc",
+    "baselineRevisionId": "v1.0.0",
+    "blueprints": {
+      "businessProfile": {
+        "state": "UNCHANGED",
+        "changeCount": 0,
+        "summary": "No changes to Business Profile"
+      },
+      "architecture": {
+        "state": "MODIFIED",
+        "changeCount": 1,
+        "summary": "1 operational changes applied to Architecture Blueprint"
+      },
+      "contentModel": {
+        "state": "UNCHANGED",
+        "changeCount": 0,
+        "summary": "No changes to Content Model Blueprint"
+      },
+      "designSystem": {
+        "state": "UNCHANGED",
+        "changeCount": 0,
+        "summary": "No changes to Design System Blueprint"
+      },
+      "siteSpec": {
+        "state": "MODIFIED",
+        "changeCount": 1,
+        "summary": "1 total specification changes staged."
+      }
+    },
+    "siteSpecDelta": {
+      "pagesAdded": 1,
+      "pagesModified": 0,
+      "pagesRemoved": 0,
+      "entitiesAdded": 0,
+      "entitiesModified": 0,
+      "entitiesRemoved": 0,
+      "tokensModified": 0
+    },
+    "downstreamImpacts": [
+      {
+        "id": "imp_route_op_gen_1794841273306",
+        "sourceChangeId": "op_gen_1794841273306",
+        "target": "ASTRO_PAGE_TEMPLATE",
+        "severity": "MAJOR",
+        "title": "Astro Route Template Required: /custom-section",
+        "description": "Adding page \"Custom Section\" requires route template under src/pages/custom-section.astro.",
+        "recommendedAction": "Ensure template generator builds Astro route file.",
+        "breaking": false
+      },
+      {
+        "id": "imp_sitemap_op_gen_1794841273306",
+        "sourceChangeId": "op_gen_1794841273306",
+        "target": "SITEMAP_ROUTING",
+        "severity": "INFO",
+        "title": "Sitemap Expanded: /custom-section",
+        "description": "New route will be automatically included in XML sitemap.",
+        "recommendedAction": "No action required; auto-generated.",
+        "breaking": false
+      }
+    ],
+    "hasBreakingChanges": false
+  }
+}
