@@ -2,6 +2,7 @@ import { ChildProcess, spawn } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
+import YAML from "yaml";
 import { ProcessStatus, ProcessTarget, OrchestratorStatusResponse } from "./types.js";
 
 interface ProcessSlot {
@@ -55,9 +56,13 @@ export class ProcessOrchestrator {
       const specPath = path.join(this.workspaceDir, "sitespec.yaml");
       if (fs.existsSync(specPath)) {
         const raw = fs.readFileSync(specPath, "utf8");
-        const match = raw.match(/name:\s*([^\r\n]+)/);
-        if (match && match[1]) {
-          this.projectName = match[1].trim().replace(/^['"]|['"]$/g, '');
+        const doc = YAML.parse(raw);
+        if (doc?.site?.name) {
+          this.projectName = doc.site.name;
+          return;
+        }
+        if (doc?.business?.brandName) {
+          this.projectName = doc.business.brandName;
           return;
         }
       }
@@ -182,25 +187,52 @@ export class ProcessOrchestrator {
     if (!slot) return;
     if (slot.state === "running" || slot.state === "starting") return;
 
-    // Check directory existence
-    const targetSubdir = path.join(this.workspaceDir, "apps", target);
-    if (!fs.existsSync(targetSubdir)) {
+    // Determine target execution directory and command
+    // Case 1: Monorepo with ./apps/<target>
+    // Case 2: Standalone site root (for target === 'web' when package.json / astro.config exists in workspace root)
+    let cwd = this.workspaceDir;
+    let spawnCmd = "pnpm";
+    let spawnArgs: string[] = [];
+
+    const appsTargetDir = path.join(this.workspaceDir, "apps", target);
+    const hasAppsTarget = fs.existsSync(appsTargetDir);
+
+    if (hasAppsTarget) {
+      cwd = this.workspaceDir;
+      spawnCmd = "pnpm";
+      spawnArgs = ["--filter", `./apps/${target}`, "dev"];
+    } else if (target === "web" && (fs.existsSync(path.join(this.workspaceDir, "astro.config.mjs")) || fs.existsSync(path.join(this.workspaceDir, "package.json")))) {
+      cwd = this.workspaceDir;
+      spawnCmd = "pnpm";
+      spawnArgs = ["dev"];
+    } else {
+      // If target is CMS and no apps/cms exists (e.g. standalone Astro site), mark as stopped or notice
+      if (target === "cms") {
+        slot.state = "stopped";
+        this.pushLog(slot, `[orchestrator] CMS app not present in standalone project (skipped).`);
+        return;
+      }
       slot.state = "error";
-      slot.error = `App directory not found: ${targetSubdir}`;
+      slot.error = `Web application directory not found: ${appsTargetDir}`;
       this.pushLog(slot, `[error] ${slot.error}`);
       return;
     }
 
     slot.state = "starting";
     slot.error = undefined;
-    this.pushLog(slot, `[orchestrator] Starting ${target} dev server in ${targetSubdir}...`);
+    this.pushLog(slot, `[orchestrator] Starting ${target} dev server in ${cwd}...`);
+
+    // Build augmented PATH including repo-root node_modules/.bin so standalone projects can execute astro/next
+    const repoBin = path.resolve(process.cwd(), "node_modules/.bin");
+    const localBin = path.join(cwd, "node_modules/.bin");
+    const augmentedPath = `${localBin}:${repoBin}:${process.env.PATH || ""}`;
 
     try {
-      const filterArg = `./apps/${target}`;
-      const child = spawn("pnpm", ["--filter", filterArg, "dev"], {
-        cwd: this.workspaceDir,
+      const child = spawn(spawnCmd, spawnArgs, {
+        cwd,
         env: {
           ...process.env,
+          PATH: augmentedPath,
           ASTRO_TELEMETRY_DISABLED: "1",
           NEXT_TELEMETRY_DISABLED: "1",
           PORT: String(slot.port)
