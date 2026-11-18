@@ -1,6 +1,4 @@
 ---
-import { serializeRichText } from '../../serializers/lexical-serializer.js';
-
 interface Props {
   content?: any;
   heading?: string;
@@ -9,8 +7,40 @@ interface Props {
 
 const { content = '', heading = '', className = '' } = Astro.props;
 
-// Compile Lexical AST, Portable Text, or plain HTML string
-const htmlContent = serializeRichText(content);
+// Normalizes Lexical AST, Portable Text, or raw HTML string into clean markup
+function renderRichText(val: any): string {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+
+  // Render Lexical AST root children
+  const nodes = val.root?.children || (Array.isArray(val) ? val : [val]);
+  if (!Array.isArray(nodes)) return '';
+
+  return nodes.map((node: any) => {
+    if (typeof node === 'string') return node;
+    const text = (node.children || []).map((c: any) => c.text || '').join('');
+    
+    switch (node.type) {
+      case 'heading': {
+        const tag = node.tag || 'h2';
+        return `<${tag}>${text}</${tag}>`;
+      }
+      case 'paragraph':
+        return `<p>${text}</p>`;
+      case 'quote':
+        return `<blockquote>${text}</blockquote>`;
+      case 'list': {
+        const listTag = node.listType === 'number' ? 'ol' : 'ul';
+        const items = (node.children || []).map((li: any) => `<li>${(li.children || []).map((c: any) => c.text || '').join('')}</li>`).join('');
+        return `<${listTag}>${items}</${listTag}>`;
+      }
+      default:
+        return text ? `<p>${text}</p>` : '';
+    }
+  }).join('');
+}
+
+const htmlContent = renderRichText(content);
 ---
 
 <section class={`rich-text-section ${className}`} style="padding: var(--space-section-y, 4rem) 1.5rem; background: var(--color-bg-primary, #ffffff);">

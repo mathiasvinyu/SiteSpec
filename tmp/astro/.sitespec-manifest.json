@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-18T19:03:12.214Z",
+  "generatedAt": "2026-11-18T20:02:37.835Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -41,17 +41,21 @@
       "hash": "e77e24ebd790735a02a9676e05379bf81108ea553c69c68f360e5ef68426149c",
       "byteSize": 3874
     },
+    "src/components/ui/ToastContainer.astro": {
+      "hash": "a41cb4b21abf202e8c5aac67cc1c8e6c28eb37ba8ed94101cc3dfbff20cf301a",
+      "byteSize": 14436
+    },
     "src/layouts/DefaultLayout.astro": {
-      "hash": "8bb15c3c7747aecd332e2efbe792517adfa73c826433ace1201edb02082cf186",
-      "byteSize": 818
+      "hash": "9eafa04011cabe195f6d620eb9435220e073e61209680a65d2b54521b442ec71",
+      "byteSize": 909
     },
     "src/layouts/LandingLayout.astro": {
-      "hash": "8bb15c3c7747aecd332e2efbe792517adfa73c826433ace1201edb02082cf186",
-      "byteSize": 818
+      "hash": "9eafa04011cabe195f6d620eb9435220e073e61209680a65d2b54521b442ec71",
+      "byteSize": 909
     },
     "src/layouts/ContentLayout.astro": {
-      "hash": "d58bef140e7b9d628f758a18351be94d643e51e989d4f0f73d2e359d4f981565",
-      "byteSize": 935
+      "hash": "5b116c7d1679739ee0b20f1916251804464db8271dd553990ab985675f4584ce",
+      "byteSize": 1026
     },
     "src/components/BaseHead.astro": {
       "hash": "eeddd298dfee9188ca01b0151ea1cb1660e89cb62c1bcc9569e45b402f4ebf6a",
@@ -102,12 +106,12 @@
       "byteSize": 5577
     },
     "src/components/registry/ContactForm.astro": {
-      "hash": "c8831ff89f0075886154e020cdbf83e8a1393e6648398ade59a725b9a0ce1af5",
-      "byteSize": 2399
+      "hash": "e1f071e086ef0a606651f85fcc1ea3130d9ce958bcdef546503ab041e5f73e1e",
+      "byteSize": 2487
     },
     "src/components/registry/RichText.astro": {
-      "hash": "c45425faa3594bbc5bf75e9e5aba725653679568ba6155f109c8d18c42d6b298",
-      "byteSize": 995
+      "hash": "724cf163a7c7d378f88f3cb9863f002dbcda7b28a89ca9cfe195abd5176f882c",
+      "byteSize": 2006
     },
     "src/components/registry/PricingTable.astro": {
       "hash": "693da39e0cbd209a5f3f52bd1250ca67e30e7a4caf2c9efa2ba2c231fd9a4ac0",
