@@ -1,4 +1,6 @@
 ---
+import Icon from '../media/Icon.astro';
+
 interface Props {
   heading?: string;
   subheading?: string;
@@ -48,8 +50,8 @@ const variant = rawVariant;
           >
             <div>
               <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <span style="display: inline-flex; width: 44px; height: 44px; border-radius: 12px; background: rgba(79, 70, 229, 0.1); color: var(--color-action-primary, #4f46e5); align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; box-shadow: 0 2px 6px var(--border-glow);">
-                  {item.icon || (idx + 1)}
+                <span style="display: inline-flex; width: 44px; height: 44px; border-radius: 12px; background: rgba(79, 70, 229, 0.1); color: var(--color-action-primary, #4f46e5); align-items: center; justify-content: center; box-shadow: 0 2px 6px var(--border-glow);">
+                  <Icon name={item.icon || 'zap'} size={22} />
                 </span>
                 {item.badge && (
                   <span style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; background: #e0f2fe; color: #0284c7; border-radius: 9999px;">

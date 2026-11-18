@@ -11,6 +11,8 @@ import { generatePayloadClientModule } from './pipeline/07-payload-client.js';
 import { generatePreviewEndpoint, generateExitPreviewEndpoint } from './generators/preview-api.js';
 import { generateBlockDispatcherTemplate } from './interactive/templates/block-dispatcher.js';
 import { generateLivePreviewListenerTemplate } from './interactive/templates/live-preview-listener.js';
+import { generateCMSImageTemplate } from './interactive/templates/cms-image.js';
+import { generateIconTemplate } from './interactive/templates/icon.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -88,6 +90,14 @@ export async function generateAstroSite(
   files.push({
     filePath: 'src/components/preview/LivePreviewListener.astro',
     content: generateLivePreviewListenerTemplate()
+  });
+  files.push({
+    filePath: 'src/components/media/CMSImage.astro',
+    content: generateCMSImageTemplate()
+  });
+  files.push({
+    filePath: 'src/components/media/Icon.astro',
+    content: generateIconTemplate()
   });
   files.push({
     filePath: 'src/layouts/DefaultLayout.astro',

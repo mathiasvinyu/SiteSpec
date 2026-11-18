@@ -3,7 +3,7 @@
   "generatorVersion": "1.0.0",
   "specId": "sitespec-veridian-peak-advisory",
   "specRevision": "1.0.0",
-  "generatedAt": "2026-11-18T18:49:01.586Z",
+  "generatedAt": "2026-11-18T18:54:41.873Z",
   "files": {
     "astro.config.mjs": {
       "hash": "f6b2ccf6359606e6baf0976654a1539a8280c08dfa3b325271c2d0b0f3fcb6cd",
@@ -32,6 +32,14 @@
     "src/components/preview/LivePreviewListener.astro": {
       "hash": "d84b3a15eeb0993b500264c276e7dd96850c3f7d05ce652751ee9f972418f1f4",
       "byteSize": 3210
+    },
+    "src/components/media/CMSImage.astro": {
+      "hash": "2a1f95ba70b8fa33c31ad247d916bc95bca99689e943d05dc2b09b96522cce6a",
+      "byteSize": 1645
+    },
+    "src/components/media/Icon.astro": {
+      "hash": "e77e24ebd790735a02a9676e05379bf81108ea553c69c68f360e5ef68426149c",
+      "byteSize": 3874
     },
     "src/layouts/DefaultLayout.astro": {
       "hash": "8bb15c3c7747aecd332e2efbe792517adfa73c826433ace1201edb02082cf186",
@@ -66,12 +74,12 @@
       "byteSize": 3572
     },
     "src/components/registry/Hero.astro": {
-      "hash": "25950b7fd101d522b58159cb7c5b4112de10266cfaeb9b9d191d1ddad813b4fd",
-      "byteSize": 13301
+      "hash": "d6c5c1f631a5eb97590cc5ebeb09f5185db3614b567984cf4cd539f2a35c8346",
+      "byteSize": 13350
     },
     "src/components/registry/FeatureGrid.astro": {
-      "hash": "835b8a1cd974dbae3be5c0cabce47c4ea2e1697dcb148bd301f7e5bbc14b2790",
-      "byteSize": 5457
+      "hash": "e4c8ccdbac30330e600384f75c5dde665066de8e1b84b6d786b91e0431f70b9f",
+      "byteSize": 5481
     },
     "src/components/registry/SplitContent.astro": {
       "hash": "d42b9db0d9bc3ea06f3ed9997902f919753e154d1d0d9be6eb6b243a4120f51e",
@@ -102,16 +110,16 @@
       "byteSize": 995
     },
     "src/components/registry/PricingTable.astro": {
-      "hash": "09d0fe4f8143e1250688bf9e67aedd4d9271dc64e49384ec137bed474c1ba1d5",
-      "byteSize": 5422
+      "hash": "693da39e0cbd209a5f3f52bd1250ca67e30e7a4caf2c9efa2ba2c231fd9a4ac0",
+      "byteSize": 5476
     },
     "src/components/registry/ComparisonMatrix.astro": {
       "hash": "0217f6f86c7f32a465636b7813de11d3274cfb50a29d0523223d552ce8ab0044",
       "byteSize": 11450
     },
     "src/components/registry/MediaGallery.astro": {
-      "hash": "0498fb6d2658b7e07780459b8cf80a6828f3700884a1df6c1dafcfc5c0d200d7",
-      "byteSize": 12541
+      "hash": "1bbfc519c5459c687b1b2a7cf8f3818b22760496e9ace5ac3761b59fb5057173",
+      "byteSize": 12590
     },
     "src/components/registry/LogoTicker.astro": {
       "hash": "d97c880bfe329d19ed2e4011aef36474eb5c2917b5d0f64b1c67837de672a62e",
