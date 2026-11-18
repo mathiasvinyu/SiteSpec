@@ -6,6 +6,7 @@ import { generateAstroSite } from "@sitespec/astro-generator";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
 import { ProcessOrchestrator } from "./process-orchestrator.js";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
+import { StudioTokenModifier } from "./token-modifier.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -134,6 +135,31 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           impactedBlocks: proposal.proposedOperations?.map(o => o.target) || [],
           proposedSpec: currentSpec
         });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 5. API: Studio Design Tokens GET
+    if (url.pathname === "/api/studio/tokens" && req.method === "GET") {
+      try {
+        const queryDir = url.searchParams.get("dir") || orchestrator.getWorkspaceDir();
+        const modifier = new StudioTokenModifier(queryDir);
+        return sendJson(200, { success: true, tokens: modifier.getTokens() });
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // 6. API: Studio Design Tokens POST
+    if (url.pathname === "/api/studio/tokens" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir ? path.resolve(body.workspaceDir) : orchestrator.getWorkspaceDir();
+        const modifier = new StudioTokenModifier(targetDir);
+        const result = modifier.updateTokens(body.tokens || {});
+        return sendJson(200, result);
       } catch (err: any) {
         return sendJson(500, { error: err.message });
       }
@@ -619,6 +645,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
               <button class="viewport-btn" onclick="setViewport(375, this)">Mobile (375px)</button>
             </div>
             <button class="btn btn-secondary" onclick="reloadPreview()">🔄 Refresh</button>
+            <button class="btn btn-secondary" onclick="toggleTokensDrawer()">🎨 Design System</button>
           </div>
           <div>
             <a href="http://localhost:4321/" target="_blank" class="btn btn-secondary">↗ Open in Browser</a>
@@ -653,6 +680,40 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       </div>
     </div>
   </main>
+
+  <!-- Design Tokens Drawer -->
+  <div id="tokens-drawer" class="glass-panel" style="display: none; position: fixed; top: 70px; right: 20px; width: 340px; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; z-index: 100; box-shadow: 0 20px 40px rgba(0,0,0,0.5); padding: 1.5rem; flex-direction: column; gap: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: #fff; margin: 0;">🎨 Design Tokens</h3>
+      <button style="background: none; border: none; color: var(--text-muted); font-size: 1.25rem; cursor: pointer;" onclick="toggleTokensDrawer()">✕</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 1rem; font-size: 0.85rem;">
+      <div>
+        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Primary Brand Color</label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="color" id="tok-color-primary" style="border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; background: transparent;">
+          <input type="text" id="tok-color-primary-val" class="refine-input" style="height: 36px; font-size: 0.85rem;" onchange="syncColorInput('tok-color-primary', this.value)">
+        </div>
+      </div>
+      <div>
+        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Secondary Accent Color</label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="color" id="tok-color-secondary" style="border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; background: transparent;">
+          <input type="text" id="tok-color-secondary-val" class="refine-input" style="height: 36px; font-size: 0.85rem;" onchange="syncColorInput('tok-color-secondary', this.value)">
+        </div>
+      </div>
+      <div>
+        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Border Radius</label>
+        <select id="tok-radius" class="refine-input" style="height: 36px; font-size: 0.85rem; width: 100%;">
+          <option value="4px">Subtle (4px)</option>
+          <option value="8px">Standard (8px)</option>
+          <option value="12px">Rounded (12px)</option>
+          <option value="16px">Pill / Elevated (16px)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;" onclick="saveTokens()">💾 Apply & Save to Spec</button>
+    </div>
+  </div>
 
   <!-- Logs Drawer -->
   <div id="logs-drawer" class="logs-drawer">
@@ -807,6 +868,60 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     function closeModal() {
       document.getElementById('proposal-modal').style.display = 'none';
       activeProposedSpec = null;
+    }
+
+    async function toggleTokensDrawer() {
+      const drawer = document.getElementById('tokens-drawer');
+      const isVisible = drawer.style.display === 'flex';
+      drawer.style.display = isVisible ? 'none' : 'flex';
+      if (!isVisible) {
+        try {
+          const res = await fetch('/api/studio/tokens');
+          const data = await res.json();
+          if (data.success && data.tokens) {
+            document.getElementById('tok-color-primary').value = data.tokens.actionPrimary || '#4f46e5';
+            document.getElementById('tok-color-primary-val').value = data.tokens.actionPrimary || '#4f46e5';
+            document.getElementById('tok-color-secondary').value = data.tokens.actionSecondary || '#0284c7';
+            document.getElementById('tok-color-secondary-val').value = data.tokens.actionSecondary || '#0284c7';
+            document.getElementById('tok-radius').value = data.tokens.radiusLg || '12px';
+          }
+        } catch (e) {
+          console.error('Failed to load tokens', e);
+        }
+      }
+    }
+
+    function syncColorInput(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    }
+
+    async function saveTokens() {
+      const primary = document.getElementById('tok-color-primary').value;
+      const secondary = document.getElementById('tok-color-secondary').value;
+      const radius = document.getElementById('tok-radius').value;
+
+      try {
+        const res = await fetch('/api/studio/tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tokens: {
+              actionPrimary: primary,
+              actionSecondary: secondary,
+              radiusLg: radius
+            }
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          reloadPreview();
+        } else {
+          alert('Failed to save tokens: ' + (data.error || 'Unknown error'));
+        }
+      } catch (e) {
+        alert('Failed to save tokens: ' + e.message);
+      }
     }
 
     async function applyProposal() {

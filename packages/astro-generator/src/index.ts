@@ -10,6 +10,7 @@ export * from './interactive/portal-generator.js';
 export * from './generators/cms-client.js';
 export * from './generators/preview-api.js';
 export * from './serializers/lexical-serializer.js';
+export * from './pipeline/02-resolve-tokens.js';
 
 export { generateAstroSite, AstroFrontendAdapter };
 
