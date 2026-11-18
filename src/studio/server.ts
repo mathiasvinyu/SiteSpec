@@ -589,6 +589,212 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       color: #cbd5e1;
     }
     .logs-drawer.active { display: block; }
+
+    /* Discovery Wizard Styling */
+    .wizard-container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem 1.5rem;
+      width: 100%;
+      overflow-y: auto;
+    }
+    .wizard-header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .wizard-header h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.5rem;
+    }
+    .wizard-header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .wizard-steps-indicator {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .wizard-step-node {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .wizard-step-node.active {
+      color: #fff;
+    }
+    .wizard-step-node .step-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+    .wizard-step-node.active .step-badge {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+    }
+    .wizard-step-node.completed .step-badge {
+      background: #10b981;
+      border-color: #10b981;
+      color: #fff;
+    }
+    .wizard-step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      display: none;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .wizard-step-card.active {
+      display: flex;
+    }
+    .wizard-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .wizard-form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .wizard-form-group .hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .wizard-input, .wizard-select, .wizard-textarea {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .wizard-input:focus, .wizard-select:focus, .wizard-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    .grid-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .option-card {
+      background: var(--surface-light);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .option-card:hover {
+      border-color: rgba(59, 130, 246, 0.5);
+      background: #1f2d47;
+    }
+    .option-card.selected {
+      border-color: var(--primary);
+      background: #1e2e4e;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+    }
+    .option-card h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .option-card p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.4;
+    }
+    .color-swatch-group {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+    .color-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .checkbox-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 1rem;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+    .checkbox-card:hover {
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+    .checkbox-card input[type="checkbox"] {
+      margin-top: 0.2rem;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+    .wizard-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .wizard-progress-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 15, 29, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 1rem;
+      border-radius: 12px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -671,12 +877,216 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       </div>
     </div>
 
-    <!-- TAB 2: Wizard Mode (legacy creation) -->
-    <div id="tab-wizard" class="tab-content">
-      <div style="padding: 2rem; max-width: 800px; margin: 0 auto;">
-        <h2>SiteSpec Discovery Wizard</h2>
-        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Create a fresh specification and spin up a new web project.</p>
-        <button class="btn btn-primary" onclick="location.reload()">Reload Generator</button>
+    <!-- TAB 2: Discovery Wizard Mode -->
+    <div id="tab-wizard" class="tab-content" style="position: relative; overflow-y: auto;">
+      <div class="wizard-container">
+        <div class="wizard-header">
+          <h2>✨ SiteSpec Discovery Wizard</h2>
+          <p>Answer a few questions to synthesize an enterprise specification and generate a full Astro + Payload CMS web application.</p>
+        </div>
+
+        <!-- Steps Progress -->
+        <div class="wizard-steps-indicator">
+          <div class="wizard-step-node active" id="step-indicator-1" onclick="goToWizardStep(1)">
+            <span class="step-badge">1</span>
+            <span>Brand & Archetype</span>
+          </div>
+          <div class="wizard-step-node" id="step-indicator-2" onclick="goToWizardStep(2)">
+            <span class="step-badge">2</span>
+            <span>Design & Palette</span>
+          </div>
+          <div class="wizard-step-node" id="step-indicator-3" onclick="goToWizardStep(3)">
+            <span class="step-badge">3</span>
+            <span>Capabilities & Launch</span>
+          </div>
+        </div>
+
+        <!-- Wizard Card Step 1: Brand & Archetype -->
+        <div id="wizard-step-1" class="wizard-step-card active">
+          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">1. Identity & Business Model</h3>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="wizard-form-group">
+              <label for="wiz-brand-name">Brand / Organization Name *</label>
+              <input type="text" id="wiz-brand-name" class="wizard-input" placeholder="e.g. Apex Health Technologies" required>
+              <span class="hint">Your official legal or operational business identity.</span>
+            </div>
+            <div class="wizard-form-group">
+              <label for="wiz-tagline">Tagline</label>
+              <input type="text" id="wiz-tagline" class="wizard-input" placeholder="e.g. Precision Diagnostics at Scale">
+              <span class="hint">Short elevator motto or summary.</span>
+            </div>
+          </div>
+
+          <div class="wizard-form-group">
+            <label>Industry Archetype *</label>
+            <span class="hint" style="margin-bottom: 0.5rem;">Select the architectural blueprint tailored for your business vertical:</span>
+            <div class="grid-options" id="archetype-options">
+              <div class="option-card selected" onclick="selectArchetype('saas', this)">
+                <h4>☁️ SaaS Platform <span style="font-size: 0.75rem; color: #60a5fa;">Popular</span></h4>
+                <p>Telemetry, multi-tier pricing, product quickstarts, and interactive developer docs.</p>
+              </div>
+              <div class="option-card" onclick="selectArchetype('professional-services', this)">
+                <h4>🏛️ Professional Services</h4>
+                <p>Advisory, case studies, partner bios, trust accreditations, and client intake flows.</p>
+              </div>
+              <div class="option-card" onclick="selectArchetype('enterprise', this)">
+                <h4>🏢 Enterprise B2B</h4>
+                <p>Complex solutions, compliance badges, whitepapers, and multi-region contact.</p>
+              </div>
+              <div class="option-card" onclick="selectArchetype('local-business', this)">
+                <h4>📍 Local Business</h4>
+                <p>Service areas, hours, quick phone booking, reviews, and interactive directions.</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="wizard-form-group">
+              <label for="wiz-email">Contact Email</label>
+              <input type="email" id="wiz-email" class="wizard-input" placeholder="contact@example.com">
+            </div>
+            <div class="wizard-form-group">
+              <label for="wiz-phone">Contact Phone</label>
+              <input type="text" id="wiz-phone" class="wizard-input" placeholder="+1 (555) 019-2834">
+            </div>
+          </div>
+
+          <div class="wizard-actions">
+            <div></div>
+            <button class="btn btn-primary" onclick="goToWizardStep(2)">Next: Aesthetic & Style →</button>
+          </div>
+        </div>
+
+        <!-- Wizard Card Step 2: Design & Palette -->
+        <div id="wizard-step-2" class="wizard-step-card">
+          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">2. Aesthetic Theme & Typography</h3>
+
+          <div class="wizard-form-group">
+            <label>Color Theme & Mood *</label>
+            <span class="hint" style="margin-bottom: 0.5rem;">Select a balanced design system palette compliant with WCAG AA contrast:</span>
+            <div class="grid-options" id="color-options">
+              <div class="option-card selected" onclick="selectColorTheme('navy-corporate', this)">
+                <h4>Navy Corporate</h4>
+                <p>Authoritative deep navy and azure accent with warm gold highlights.</p>
+                <div class="color-swatch-group">
+                  <div class="color-swatch" style="background: #1e3a8a;"></div>
+                  <div class="color-swatch" style="background: #0284c7;"></div>
+                  <div class="color-swatch" style="background: #f59e0b;"></div>
+                </div>
+              </div>
+              <div class="option-card" onclick="selectColorTheme('emerald-modern', this)">
+                <h4>Emerald Modern</h4>
+                <p>Sophisticated deep forest green, teal, and energetic mint accent.</p>
+                <div class="color-swatch-group">
+                  <div class="color-swatch" style="background: #065f46;"></div>
+                  <div class="color-swatch" style="background: #0d9488;"></div>
+                  <div class="color-swatch" style="background: #10b981;"></div>
+                </div>
+              </div>
+              <div class="option-card" onclick="selectColorTheme('purple-digital', this)">
+                <h4>Purple Digital</h4>
+                <p>Innovative royal purple, violet gradient, and bright pink highlight.</p>
+                <div class="color-swatch-group">
+                  <div class="color-swatch" style="background: #581c87;"></div>
+                  <div class="color-swatch" style="background: #7c3aed;"></div>
+                  <div class="color-swatch" style="background: #ec4899;"></div>
+                </div>
+              </div>
+              <div class="option-card" onclick="selectColorTheme('slate-minimal', this)">
+                <h4>Slate Minimal</h4>
+                <p>Clean editorial charcoal and slate with a focused cobalt blue link color.</p>
+                <div class="color-swatch-group">
+                  <div class="color-swatch" style="background: #334155;"></div>
+                  <div class="color-swatch" style="background: #475569;"></div>
+                  <div class="color-swatch" style="background: #2563eb;"></div>
+                </div>
+              </div>
+              <div class="option-card" onclick="selectColorTheme('amber-warm', this)">
+                <h4>Amber Warm</h4>
+                <p>Inviting terracotta, warm bronze, and golden amber tones.</p>
+                <div class="color-swatch-group">
+                  <div class="color-swatch" style="background: #78350f;"></div>
+                  <div class="color-swatch" style="background: #b45309;"></div>
+                  <div class="color-swatch" style="background: #d97706;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="wizard-form-group">
+              <label for="wiz-font">Primary Typography</label>
+              <select id="wiz-font" class="wizard-select">
+                <option value="Plus Jakarta Sans">Plus Jakarta Sans (Modern Geometric)</option>
+                <option value="Inter">Inter (Clean High-Legibility)</option>
+                <option value="Cabinet Grotesk">Cabinet Grotesk (Editorial Bold)</option>
+                <option value="General Sans">General Sans (Neutral Swiss)</option>
+              </select>
+            </div>
+            <div class="wizard-form-group">
+              <label for="wiz-headline">Custom Hero Headline (Optional)</label>
+              <input type="text" id="wiz-headline" class="wizard-input" placeholder="e.g. Next-Generation Distributed Telemetry">
+            </div>
+          </div>
+
+          <div class="wizard-actions">
+            <button class="btn btn-secondary" onclick="goToWizardStep(1)">← Back</button>
+            <button class="btn btn-primary" onclick="goToWizardStep(3)">Next: Interactive Features →</button>
+          </div>
+        </div>
+
+        <!-- Wizard Card Step 3: Interactive Features & Generation -->
+        <div id="wizard-step-3" class="wizard-step-card">
+          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">3. Capabilities, Modules & Launch</h3>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Configure interactive web application features to include in your synthesized specification:</p>
+
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <label class="checkbox-card">
+              <input type="checkbox" id="wiz-feat-estimator" checked>
+              <div>
+                <strong style="color: #fff; font-size: 0.9rem; display: block;">Interactive Estimator Wizard</strong>
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Multi-step qualification and project cost calculator with custom webhook dispatch.</span>
+              </div>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="wiz-feat-search" checked>
+              <div>
+                <strong style="color: #fff; font-size: 0.9rem; display: block;">Client-Side Instant Search</strong>
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Real-time faceted filter and fuzzy search over capabilities, services, or documentation.</span>
+              </div>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="wiz-feat-portal">
+              <div>
+                <strong style="color: #fff; font-size: 0.9rem; display: block;">Client Portal & Authentication Wireframe</strong>
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Protected route framework with dashboard, activity timelines, and session state.</span>
+              </div>
+            </label>
+
+            <label class="checkbox-card">
+              <input type="checkbox" id="wiz-feat-cms" checked>
+              <div>
+                <strong style="color: #fff; font-size: 0.9rem; display: block;">Payload CMS Content Hydration</strong>
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Seed CMS database with matching blocks and live preview handshake bindings.</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="wizard-actions">
+            <button class="btn btn-secondary" onclick="goToWizardStep(2)">← Back</button>
+            <button class="btn btn-primary" style="background: #10b981; border: none; font-size: 0.95rem; padding: 0.65rem 1.5rem;" onclick="submitDiscoveryWizard()">🚀 Synthesize & Launch Site</button>
+          </div>
+        </div>
+
+        <!-- Overlay Spinner during build -->
+        <div id="wizard-progress-overlay" class="wizard-progress-overlay">
+          <div class="spinner"></div>
+          <h4 id="wizard-progress-title" style="color: #fff; margin: 0; font-size: 1.1rem;">Synthesizing SiteSpec Blueprint...</h4>
+          <p id="wizard-progress-msg" style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Generating deterministic Astro components & Payload collections...</p>
+        </div>
       </div>
     </div>
   </main>
@@ -943,6 +1353,112 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
         }
       } catch (e) {
         alert('Failed to apply: ' + e.message);
+      }
+    }
+
+    /* Wizard Logic */
+    let selectedArchetype = 'saas';
+    let selectedColorTheme = 'navy-corporate';
+
+    function selectArchetype(archetype, el) {
+      selectedArchetype = archetype;
+      document.querySelectorAll('#archetype-options .option-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function selectColorTheme(theme, el) {
+      selectedColorTheme = theme;
+      document.querySelectorAll('#color-options .option-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function goToWizardStep(stepNum) {
+      if (stepNum > 1) {
+        const brand = document.getElementById('wiz-brand-name').value.trim();
+        if (!brand) {
+          alert('Please enter your Brand / Organization Name to continue.');
+          document.getElementById('wiz-brand-name').focus();
+          return;
+        }
+      }
+
+      for (let i = 1; i <= 3; i++) {
+        const card = document.getElementById('wizard-step-' + i);
+        const node = document.getElementById('step-indicator-' + i);
+        if (i === stepNum) {
+          card.classList.add('active');
+          node.classList.add('active');
+        } else {
+          card.classList.remove('active');
+          node.classList.remove('active');
+          if (i < stepNum) {
+            node.classList.add('completed');
+          } else {
+            node.classList.remove('completed');
+          }
+        }
+      }
+    }
+
+    async function submitDiscoveryWizard() {
+      const brandName = document.getElementById('wiz-brand-name').value.trim();
+      if (!brandName) {
+        alert('Brand Name is required.');
+        goToWizardStep(1);
+        return;
+      }
+
+      const tagline = document.getElementById('wiz-tagline').value.trim();
+      const email = document.getElementById('wiz-email').value.trim();
+      const phone = document.getElementById('wiz-phone').value.trim();
+      const font = document.getElementById('wiz-font').value;
+      const headline = document.getElementById('wiz-headline').value.trim();
+
+      const enableEstimatorWizard = document.getElementById('wiz-feat-estimator').checked;
+      const enableInstantSearch = document.getElementById('wiz-feat-search').checked;
+      const enableClientPortal = document.getElementById('wiz-feat-portal').checked;
+      const enableCmsHydration = document.getElementById('wiz-feat-cms').checked;
+
+      const payload = {
+        businessName: brandName,
+        tagline: tagline || brandName,
+        archetype: selectedArchetype,
+        contactEmail: email,
+        contactPhone: phone,
+        fontMood: font,
+        headline: headline || undefined,
+        colorTheme: selectedColorTheme,
+        enableEstimatorWizard,
+        enableInstantSearch,
+        enableClientPortal,
+        enableCmsHydration
+      };
+
+      const overlay = document.getElementById('wizard-progress-overlay');
+      overlay.style.display = 'flex';
+
+      try {
+        const res = await fetch('/api/build', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('wizard-progress-msg').textContent = 'Project synthesized! Switching to preview...';
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            switchTab('preview');
+            reloadPreview();
+            alert('🎉 Project successfully generated from Discovery Wizard!');
+          }, 1200);
+        } else {
+          overlay.style.display = 'none';
+          alert('Generation failed: ' + (data.error || 'Unknown error'));
+        }
+      } catch (err) {
+        overlay.style.display = 'none';
+        alert('Request failed: ' + err.message);
       }
     }
 

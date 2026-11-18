@@ -63,8 +63,12 @@ describe("SiteSpec Studio Guided Discovery", () => {
       }
       expect(htmlRes.status).toBe(200);
       const htmlText = await htmlRes.text();
-      expect(htmlText).toContain("SiteSpec Studio");
-      expect(htmlText).toContain("Guided Discovery Mode");
+      expect(htmlText).toContain("SiteSpec");
+      expect(htmlText).toContain("Discovery Wizard");
+      expect(htmlText).toContain("Brand &amp; Archetype");
+      expect(htmlText).toContain("Design &amp; Palette");
+      expect(htmlText).toContain("Capabilities &amp; Launch");
+      expect(htmlText).toContain("submitDiscoveryWizard");
 
       // 2. Test POST /api/build
       const buildRes = await fetch("http://127.0.0.1:8976/api/build", {
