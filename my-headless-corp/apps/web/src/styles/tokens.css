@@ -1,28 +1,61 @@
 :root {
+  --color-action-primary: #4603e2;
+  --color-action-primary-hover: #144D3C;
+  --color-action-secondary: #b800eb;
+  --color-background-inverse: #071F18;
+  --color-background-muted: #E3F5EE;
   --color-background-primary: #F8FAFC;
   --color-background-secondary: #EEF3F6;
-  --color-background-muted: #E3F5EE;
-  --color-background-inverse: #071F18;
-  --color-surface-card: #FFFFFF;
-  --color-surface-overlay: #0B1114;
-  --color-text-primary: #0B1114;
-  --color-text-secondary: #233038;
-  --color-text-muted: #4A5A65;
-  --color-text-inverse: #F8FAFC;
-  --color-text-on-brand: #FFFFFF;
-  --color-action-primary: #1e3a8a;
-  --color-action-primary-hover: #144D3C;
-  --color-action-secondary: #0284c7;
-  --color-link-default: #1e3a8a;
-  --color-focus-ring: #248267;
-  --color-border-subtle: #D5DEE4;
   --color-border-strong: #7B8C98;
-  --color-status-success: #1B6650;
-  --color-status-warning: #C97A10;
+  --color-border-subtle: #D5DEE4;
+  --color-focus-ring: #248267;
+  --color-link-default: #1e3a8a;
   --color-status-error: #B42318;
   --color-status-info: #1D4ED8;
-  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --color-status-success: #1B6650;
+  --color-status-warning: #C97A10;
+  --color-surface-card: #FFFFFF;
+  --color-surface-overlay: #0B1114;
+  --color-text-inverse: #F8FAFC;
+  --color-text-muted: #4A5A65;
+  --color-text-on-brand: #FFFFFF;
+  --color-text-primary: #0B1114;
+  --color-text-secondary: #233038;
+  /* Atmospheric & Surface Tokens */
+  --surface-glass: rgba(255, 255, 255, 0.75);
+  --surface-glass-border: rgba(255, 255, 255, 0.4);
+  --border-glow: rgba(79, 70, 229, 0.15);
+  --ambient-gradient: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+  --shadow-elevated: 0 20px 40px -15px rgba(0, 0, 0, 0.08);
+  /* Motion Primitives */
+  --motion-duration-fast: 150ms;
+  --motion-duration-normal: 250ms;
+  --motion-duration-slow: 400ms;
+  --motion-ease-default: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --radius-full: 9999px;
+  --radius-lg: 16px;
+  --radius-md: 8px;
+  --radius-none: 0px;
+  --radius-sm: 4px;
   --font-body: "Inter", sans-serif;
+  --font-heading: "Plus Jakarta Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --space-base-unit: 0.25rem;
+}
+
+[data-theme="dark"] {
+  --color-bg-primary: #0b0f19;
+  --color-bg-secondary: #111827;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-surface-card: #131b2e;
+  --color-border-subtle: #1e293b;
+  --color-border-strong: #334155;
+  --surface-glass: rgba(17, 24, 39, 0.8);
+  --surface-glass-border: rgba(255, 255, 255, 0.08);
+  --border-glow: rgba(99, 102, 241, 0.25);
+  --ambient-gradient: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.18) 0%, rgba(11, 15, 25, 0) 70%);
+  --shadow-elevated: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
 }

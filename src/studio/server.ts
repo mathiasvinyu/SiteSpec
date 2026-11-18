@@ -590,6 +590,56 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     }
     .logs-drawer.active { display: block; }
 
+    /* SiteSpec Design System Toast & Dialog */
+    .studio-toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 420px;
+      pointer-events: none;
+    }
+    .studio-toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 36px rgba(0,0,0,0.45);
+      color: #fff;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transition: all 0.2s ease;
+    }
+    .studio-toast.toast-success { border-left: 4px solid #10b981; }
+    .studio-toast.toast-error { border-left: 4px solid #ef4444; }
+    .studio-toast.toast-warning { border-left: 4px solid #f59e0b; }
+    .studio-toast.toast-info { border-left: 4px solid var(--primary); }
+    .studio-toast-content { flex: 1; }
+    .studio-toast-title { font-weight: 700; font-size: 0.85rem; margin-bottom: 2px; }
+    .studio-toast-body { font-size: 0.82rem; color: #94a3b8; }
+    .studio-toast-close {
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 2px;
+    }
+    .studio-toast-close:hover { color: #fff; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     /* Discovery Wizard Styling */
     .wizard-container {
       max-width: 860px;
@@ -1146,9 +1196,52 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     </div>
   </div>
 
+  <!-- Global Studio Toast Container -->
+  <div id="studio-toast-root" class="studio-toast-container"></div>
+
   <script>
     let currentStatus = ${JSON.stringify(initialStatus)};
     let activeProposedSpec = null;
+
+    // Design System Toast Notification API for Studio
+    function showStudioToast(message, type = 'info', title = '') {
+      const root = document.getElementById('studio-toast-root');
+      if (!root) return;
+      const toast = document.createElement('div');
+      toast.className = 'studio-toast toast-' + type;
+
+      const icons = {
+        success: '✓',
+        error: '✕',
+        warning: '⚠',
+        info: 'ℹ'
+      };
+      const icon = icons[type] || 'ℹ';
+      const titleMarkup = title ? '<div class="studio-toast-title">' + title + '</div>' : '';
+
+      toast.innerHTML =
+        '<div style="font-weight: 700; font-size: 1.1rem; line-height: 1;">' + icon + '</div>' +
+        '<div class="studio-toast-content">' +
+          titleMarkup +
+          '<div class="studio-toast-body">' + message + '</div>' +
+        '</div>' +
+        '<button class="studio-toast-close" aria-label="Close">✕</button>';
+
+      const dismiss = () => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px) scale(0.96)';
+        setTimeout(() => toast.remove(), 200);
+      };
+
+      toast.querySelector('.studio-toast-close').onclick = dismiss;
+      root.appendChild(toast);
+      setTimeout(dismiss, 4500);
+    }
+
+    // Intercept native browser alert() with design system toasts
+    window.alert = function (message) {
+      showStudioToast(String(message), 'info', 'Studio Notification');
+    };
 
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1240,9 +1333,10 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ target: 'all' })
         });
+        showStudioToast(isRunning ? 'Stopping development servers...' : 'Booting development servers...', 'info', 'Process Orchestrator');
         setTimeout(fetchStatus, 300);
       } catch (e) {
-        alert('Server operation failed: ' + e.message);
+        showStudioToast('Server operation failed: ' + e.message, 'error', 'Error');
       }
     }
 
@@ -1266,10 +1360,10 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
           document.getElementById('prop-entities').textContent = 'Routes affected: ' + (data.impactedRoutes.join(', ') || 'Home (/)');
           document.getElementById('proposal-modal').style.display = 'flex';
         } else {
-          alert('Refinement error: ' + (data.error || 'Failed to generate proposal'));
+          showStudioToast('Refinement error: ' + (data.error || 'Failed to generate proposal'), 'error', 'AI Assistant');
         }
       } catch (e) {
-        alert('Refinement request failed: ' + e.message);
+        showStudioToast('Refinement request failed: ' + e.message, 'error', 'Error');
       } finally {
         input.disabled = false;
       }
@@ -1325,12 +1419,13 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
         });
         const data = await res.json();
         if (data.success) {
+          showStudioToast('Design tokens applied and saved to sitespec.yaml', 'success', 'Design System');
           reloadPreview();
         } else {
-          alert('Failed to save tokens: ' + (data.error || 'Unknown error'));
+          showStudioToast('Failed to save tokens: ' + (data.error || 'Unknown error'), 'error', 'Error');
         }
       } catch (e) {
-        alert('Failed to save tokens: ' + e.message);
+        showStudioToast('Failed to save tokens: ' + e.message, 'error', 'Error');
       }
     }
 
@@ -1344,15 +1439,15 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
         });
         const data = await res.json();
         if (data.success) {
-          alert('Specification updated! The dev server will automatically reload.');
+          showStudioToast('Specification updated! The dev server will automatically reload.', 'success', 'Spec Applied');
           closeModal();
           document.getElementById('refine-input').value = '';
           reloadPreview();
         } else {
-          alert('Failed to apply spec: ' + data.error);
+          showStudioToast('Failed to apply spec: ' + data.error, 'error', 'Error');
         }
       } catch (e) {
-        alert('Failed to apply: ' + e.message);
+        showStudioToast('Failed to apply: ' + e.message, 'error', 'Error');
       }
     }
 
@@ -1376,7 +1471,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
       if (stepNum > 1) {
         const brand = document.getElementById('wiz-brand-name').value.trim();
         if (!brand) {
-          alert('Please enter your Brand / Organization Name to continue.');
+          showStudioToast('Please enter your Brand / Organization Name to continue.', 'warning', 'Required Field');
           document.getElementById('wiz-brand-name').focus();
           return;
         }
@@ -1403,7 +1498,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
     async function submitDiscoveryWizard() {
       const brandName = document.getElementById('wiz-brand-name').value.trim();
       if (!brandName) {
-        alert('Brand Name is required.');
+        showStudioToast('Brand Name is required.', 'warning', 'Required Field');
         goToWizardStep(1);
         return;
       }
@@ -1450,15 +1545,15 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean): string {
             overlay.style.display = 'none';
             switchTab('preview');
             reloadPreview();
-            alert('🎉 Project successfully generated from Discovery Wizard!');
+            showStudioToast('Project successfully synthesized from Discovery Wizard!', 'success', 'Build Complete');
           }, 1200);
         } else {
           overlay.style.display = 'none';
-          alert('Generation failed: ' + (data.error || 'Unknown error'));
+          showStudioToast('Generation failed: ' + (data.error || 'Unknown error'), 'error', 'Error');
         }
       } catch (err) {
         overlay.style.display = 'none';
-        alert('Request failed: ' + err.message);
+        showStudioToast('Request failed: ' + err.message, 'error', 'Error');
       }
     }
 

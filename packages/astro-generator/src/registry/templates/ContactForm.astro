@@ -21,7 +21,7 @@ const { heading = 'Contact Us', subheading = 'We would love to hear from you.', 
       )}
     </div>
 
-    <form style="display: flex; flex-direction: column; gap: 1.5rem;" onsubmit="event.preventDefault(); alert('Message sent!');">
+    <form style="display: flex; flex-direction: column; gap: 1.5rem;" onsubmit="event.preventDefault(); window.siteToast ? window.siteToast.success('Thank you! Your message has been sent.') : alert('Message sent!');">
       <div>
         <label style="display: block; font-weight: 600; font-size: 0.875rem; color: var(--color-text-primary, #0f172a); margin-bottom: 0.5rem;">Name</label>
         <input type="text" required style="width: 100%; padding: 0.75rem 1rem; border-radius: var(--radius-md, 6px); border: 1px solid var(--color-border-strong, #cbd5e1); font-size: 1rem;" />

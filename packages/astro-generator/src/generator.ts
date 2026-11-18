@@ -13,6 +13,7 @@ import { generateBlockDispatcherTemplate } from './interactive/templates/block-d
 import { generateLivePreviewListenerTemplate } from './interactive/templates/live-preview-listener.js';
 import { generateCMSImageTemplate } from './interactive/templates/cms-image.js';
 import { generateIconTemplate } from './interactive/templates/icon.js';
+import { generateToastContainerTemplate } from './interactive/templates/toast-container.js';
 import { emitProjectFiles, type EmitFileEntry } from './pipeline/07-emit-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,6 +99,10 @@ export async function generateAstroSite(
   files.push({
     filePath: 'src/components/media/Icon.astro',
     content: generateIconTemplate()
+  });
+  files.push({
+    filePath: 'src/components/ui/ToastContainer.astro',
+    content: generateToastContainerTemplate()
   });
   files.push({
     filePath: 'src/layouts/DefaultLayout.astro',
