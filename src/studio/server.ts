@@ -9,6 +9,7 @@ import { ProcessOrchestrator } from "./process-orchestrator.js";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { StudioTokenModifier } from "./token-modifier.js";
 import { NodeMutator } from "./node-mutator.js";
+import { CMSDriftDetector } from "./cms-drift-detector.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -167,6 +168,50 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const mutator = new NodeMutator(targetDir);
         const result = mutator.reorderNodes(body.pageSlug, body.fromIndex, body.toIndex);
         return sendJson(200, result);
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    // Feature 035: Bidirectional CMS Sync & Drift Endpoints
+    if (url.pathname === "/api/studio/cms/drift" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const detector = new CMSDriftDetector(targetDir);
+        const report = detector.computeDrift();
+        return sendJson(200, report);
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/cms/reconcile" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const detector = new CMSDriftDetector(targetDir);
+        const actions = Array.isArray(body.actions) ? body.actions : [];
+        const result = detector.reconcileSpec(actions);
+        return sendJson(200, result);
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/cms/sync" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        return sendJson(200, {
+          success: true,
+          acknowledged: true,
+          event: body.event || "update",
+          collection: body.collection,
+          timestamp: Date.now()
+        });
       } catch (err: any) {
         return sendJson(400, { success: false, error: err.message });
       }
@@ -1239,6 +1284,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
+    <button class="tab-btn" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
     <button class="tab-btn" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
   </div>
 
@@ -1299,6 +1345,30 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     </div>
 
     <!-- TAB 2: Discovery Wizard Mode -->
+    <div id="tab-cms-sync" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
+      <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.5rem; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+              🔄 Headless CMS Sync & Drift Detection
+            </h2>
+            <p style="margin: 0.25rem 0 0 0; color: #94a3b8; font-size: 0.875rem;">
+              Compare live CMS schemas against sitespec.yaml and reconcile drifted fields in one click.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <span id="cms-drift-pill" class="status-pill status-stopped">Checking...</span>
+            <button class="btn btn-primary" onclick="runCmsDriftCheck()">🔍 Check CMS Drift</button>
+          </div>
+        </div>
+
+        <div id="cms-sync-container" style="display: flex; flex-direction: column; gap: 1rem;">
+          <p style="color: #94a3b8;">Click "Check CMS Drift" to analyze schema parity.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Discovery Wizard Mode -->
     <div id="tab-wizard" class="tab-content" style="position: relative; overflow-y: auto;">
       <div class="wizard-container">
         <div class="wizard-header">
@@ -1714,9 +1784,151 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       if (name === 'preview') {
         document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
         document.getElementById('tab-preview').classList.add('active');
-      } else {
+      } else if (name === 'cms-sync') {
         document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+        document.getElementById('tab-cms-sync').classList.add('active');
+        runCmsDriftCheck();
+      } else {
+        document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
         document.getElementById('tab-wizard').classList.add('active');
+      }
+    }
+
+    // Feature 035: CMS Drift Checking & Reconciliation Logic
+    async function runCmsDriftCheck() {
+      const container = document.getElementById('cms-sync-container');
+      const pill = document.getElementById('cms-drift-pill');
+      if (!container) return;
+
+      container.innerHTML = '<p style="color: #94a3b8;">Scanning CMS schema definitions and comparing with sitespec.yaml...</p>';
+      pill.className = 'status-pill status-starting';
+      pill.textContent = 'Scanning...';
+
+      try {
+        const res = await fetch('/api/studio/cms/drift', { method: 'POST' });
+        const report = await res.json();
+
+        if (!report.success) {
+          pill.className = 'status-pill status-error';
+          pill.textContent = 'Error';
+          container.innerHTML = '<p style="color: #ef4444;">' + (report.error || 'Failed to inspect CMS schema') + '</p>';
+          return;
+        }
+
+        if (report.overallStatus === 'in_sync') {
+          pill.className = 'status-pill status-running';
+          pill.textContent = 'In Sync (0 drift)';
+        } else {
+          pill.className = 'status-pill status-error';
+          pill.textContent = report.totalDriftedFields + ' Drifted Fields';
+        }
+
+        renderCmsDriftReport(report);
+      } catch (err) {
+        pill.className = 'status-pill status-error';
+        pill.textContent = 'Offline';
+        container.innerHTML = '<p style="color: #ef4444;">Error connecting to CMS: ' + err.message + '</p>';
+      }
+    }
+
+    function renderCmsDriftReport(report) {
+      const container = document.getElementById('cms-sync-container');
+      container.innerHTML = '';
+
+      if (!report.collections || report.collections.length === 0) {
+        container.innerHTML = '<div class="glass-panel" style="padding: 1.5rem; text-align: center; color: #94a3b8;">No collections found in CMS schema.</div>';
+        return;
+      }
+
+      report.collections.forEach(col => {
+        const card = document.createElement('div');
+        card.className = 'glass-panel';
+        card.style.padding = '1.25rem';
+        card.style.display = 'flex';
+        card.style.flexDirection = 'column';
+        card.style.gap = '0.75rem';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.justifyContent = 'space-between';
+        header.style.alignItems = 'center';
+
+        const title = document.createElement('h3');
+        title.style.margin = '0';
+        title.style.fontSize = '1.1rem';
+        title.style.color = '#fff';
+        title.textContent = col.collectionName + ' (' + col.collectionSlug + ')';
+        header.appendChild(title);
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'status-pill ' + (col.inSync ? 'status-running' : 'status-error');
+        statusBadge.textContent = col.inSync ? '✓ In Sync' : '⚠️ Drift Detected (' + col.driftedFields.length + ')';
+        header.appendChild(statusBadge);
+        card.appendChild(header);
+
+        if (!col.inSync) {
+          const list = document.createElement('div');
+          list.style.display = 'flex';
+          list.style.flexDirection = 'column';
+          list.style.gap = '0.5rem';
+
+          col.driftedFields.forEach(field => {
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.justifyContent = 'space-between';
+            row.style.alignItems = 'center';
+            row.style.padding = '0.75rem 1rem';
+            row.style.background = '#1e293b';
+            row.style.borderRadius = '6px';
+            row.style.borderLeft = field.breaking ? '4px solid #ef4444' : '4px solid #f59e0b';
+
+            const info = document.createElement('div');
+            info.innerHTML = '<strong style="color: #fff;">' + field.fieldName + '</strong> ' +
+              '<span style="color: #94a3b8; font-size: 0.8rem; margin-left: 0.5rem;">(' + field.driftType + ')</span>' +
+              '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;">' + (field.details || '') + '</div>';
+            row.appendChild(info);
+
+            const acceptBtn = document.createElement('button');
+            acceptBtn.className = 'btn btn-secondary';
+            acceptBtn.style.padding = '4px 10px';
+            acceptBtn.style.fontSize = '0.8rem';
+            acceptBtn.textContent = 'Accept into Spec';
+            acceptBtn.onclick = () => reconcileSingleField(col.collectionSlug, field);
+            row.appendChild(acceptBtn);
+
+            list.appendChild(row);
+          });
+
+          card.appendChild(list);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    async function reconcileSingleField(collectionSlug, field) {
+      try {
+        const res = await fetch('/api/studio/cms/reconcile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            actions: [{
+              collectionSlug,
+              fieldName: field.fieldName,
+              action: 'accept_cms',
+              fieldDefinition: field.fieldDefinition
+            }]
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showStudioToast('Field ' + field.fieldName + ' reconciled into sitespec.yaml', 'success', 'Spec Reconciled');
+          runCmsDriftCheck();
+        } else {
+          showStudioToast(data.error || 'Reconciliation failed', 'error', 'Error');
+        }
+      } catch (err) {
+        showStudioToast(err.message, 'error', 'Error');
       }
     }
 
