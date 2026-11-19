@@ -15,8 +15,8 @@
 
 **Purpose**: Type definitions and test harness for preflight audits, deployment records, and edge providers
 
-- [ ] T001 Define TypeScript interfaces for PreflightAuditReport, AuditCheckItem, DeploymentRecord, EdgeProvider, and DeploymentTriggerRequest in `src/studio/types.ts`
-- [ ] T002 [P] Create test scaffold for preflight accessibility audits and edge adapter generation in `tests/unit/studio-deployer.test.ts`
+- [x] T001 Define TypeScript interfaces for PreflightAuditReport, AuditCheckItem, DeploymentRecord, EdgeProvider, and DeploymentTriggerRequest in `src/studio/types.ts`
+- [x] T002 [P] Create test scaffold for preflight accessibility audits and edge adapter generation in `tests/unit/studio-deployer.test.ts`
 
 ---
 
@@ -26,9 +26,9 @@
 
 **⚠️ CRITICAL**: Must be completed before deployment endpoints or UI dashboard can execute
 
-- [ ] T003 Implement `StudioDeploymentCoordinator` with `runPreflightAudit`, `generateEdgeConfig`, and `getDeploymentHistory` in `src/studio/deployment-coordinator.ts`
-- [ ] T004 Write unit tests verifying WCAG AA contrast gating (pass on $\ge 4.5:1$, fail on $< 4.5:1$) and edge config generation in `tests/unit/studio-deployer.test.ts`
-- [ ] T005 [P] Implement HTTP endpoints `POST /api/studio/deploy/preflight`, `POST /api/studio/deploy/trigger`, and `GET /api/studio/deploy/history` in `src/studio/server.ts`
+- [x] T003 Implement `StudioDeploymentCoordinator` with `runPreflightAudit`, `generateEdgeConfig`, and `getDeploymentHistory` in `src/studio/deployment-coordinator.ts`
+- [x] T004 Write unit tests verifying WCAG AA contrast gating (pass on $\ge 4.5:1$, fail on $< 4.5:1$) and edge config generation in `tests/unit/studio-deployer.test.ts`
+- [x] T005 [P] Implement HTTP endpoints `POST /api/studio/deploy/preflight`, `POST /api/studio/deploy/trigger`, and `GET /api/studio/deploy/history` in `src/studio/server.ts`
 
 **Checkpoint**: Foundation ready — Pre-flight auditing and deployment triggers operational via API.
 
@@ -42,10 +42,10 @@
 
 ### Implementation for User Story 1
 
-- [ ] T006 [US1] Implement WCAG AA relative luminance contrast algorithm in `src/studio/deployment-coordinator.ts`
-- [ ] T007 [US1] Create the **Deploy & Edge** dashboard tab in Studio UI with audit scorecard checklist in `src/studio/server.ts`
-- [ ] T008 [US1] Wire "Run Pre-Flight Audit" button and display real-time pass/fail status with deployment gate lock in `src/studio/server.ts`
-- [ ] T009 [US1] Write automated test verifying pre-flight audit evaluation and release gating in `tests/unit/studio-deployer.test.ts`
+- [x] T006 [US1] Implement WCAG AA relative luminance contrast algorithm in `src/studio/deployment-coordinator.ts`
+- [x] T007 [US1] Create the **Deploy & Edge** dashboard tab in Studio UI with audit scorecard checklist in `src/studio/server.ts`
+- [x] T008 [US1] Wire "Run Pre-Flight Audit" button and display real-time pass/fail status with deployment gate lock in `src/studio/server.ts`
+- [x] T009 [US1] Write automated test verifying pre-flight audit evaluation and release gating in `tests/unit/studio-deployer.test.ts`
 
 **Checkpoint**: User Story 1 complete! Pre-flight accessibility and quality gate actively protects production releases.
 
@@ -59,10 +59,10 @@
 
 ### Implementation for User Story 2
 
-- [ ] T010 [US2] Implement provider configuration generators for Cloudflare Pages (`wrangler.toml`, `_headers`, `_redirects`), Vercel (`vercel.json`), and Netlify (`netlify.toml`) in `src/studio/deployment-coordinator.ts`
-- [ ] T011 [US2] Implement production build trigger and log streaming buffer in `src/studio/deployment-coordinator.ts`
-- [ ] T012 [US2] Add Provider Selector dropdown, live Deploy Log terminal view, and "Deploy to Production" action in `src/studio/server.ts`
-- [ ] T013 [US2] Write unit and integration tests verifying edge file outputs and deployment trigger execution in `tests/unit/studio-deployer.test.ts`
+- [x] T010 [US2] Implement provider configuration generators for Cloudflare Pages (`wrangler.toml`, `_headers`, `_redirects`), Vercel (`vercel.json`), and Netlify (`netlify.toml`) in `src/studio/deployment-coordinator.ts`
+- [x] T011 [US2] Implement production build trigger and log streaming buffer in `src/studio/deployment-coordinator.ts`
+- [x] T012 [US2] Add Provider Selector dropdown, live Deploy Log terminal view, and "Deploy to Production" action in `src/studio/server.ts`
+- [x] T013 [US2] Write unit and integration tests verifying edge file outputs and deployment trigger execution in `tests/unit/studio-deployer.test.ts`
 
 **Checkpoint**: User Stories 1 & 2 complete! Edge configs and production releases are generated with a single click.
 
@@ -76,9 +76,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T014 [US3] Implement persistent deployment history store reading and appending `.sitespec/deployments.json` in `src/studio/deployment-coordinator.ts`
-- [ ] T015 [US3] Render Recent Releases table in the Studio Deploy tab displaying commit hash, provider, timestamp, and clickable URL in `src/studio/server.ts`
-- [ ] T016 [US3] Write integration test verifying history file persistence across restarts in `tests/unit/studio-deployer.test.ts`
+- [x] T014 [US3] Implement persistent deployment history store reading and appending `.sitespec/deployments.json` in `src/studio/deployment-coordinator.ts`
+- [x] T015 [US3] Render Recent Releases table in the Studio Deploy tab displaying commit hash, provider, timestamp, and clickable URL in `src/studio/server.ts`
+- [x] T016 [US3] Write integration test verifying history file persistence across restarts in `tests/unit/studio-deployer.test.ts`
 
 **Checkpoint**: All user stories complete! Pre-flight auditing, edge adapter generation, live log streaming, and deployment history are functional.
 
@@ -88,22 +88,5 @@
 
 **Purpose**: System stability, performance, and validation
 
-- [ ] T017 [P] Document edge deployment adapters and pre-flight auditing in `docs/deployment-guide.md`
-- [ ] T018 Run end-to-end quickstart validation per `specs/037-studio-deployment-pipeline/quickstart.md`
-
----
-
-## Dependencies & Execution Order
-
-### Phase Dependencies
-- **Phase 1 (Setup)**: Can start immediately.
-- **Phase 2 (Foundational)**: Depends on Phase 1; BLOCKS all user stories.
-- **Phase 3 (US1 - MVP)**: Depends on Phase 2; enables pre-flight audit gating.
-- **Phase 4 (US2)**: Depends on US1 (gated behind passing pre-flight).
-- **Phase 5 (US3)**: Depends on US1 & US2.
-- **Phase 6 (Polish)**: Runs after all user stories are complete.
-
-### Parallel Opportunities
-- T001, T002 (Phase 1) can run in parallel.
-- T005 (Phase 2) can run in parallel with T003/T004.
-- T017 (Polish) can run in parallel with T018.
+- [x] T017 [P] Document edge deployment adapters and pre-flight auditing in `docs/deployment-guide.md`
+- [x] T018 Run end-to-end quickstart validation per `specs/037-studio-deployment-pipeline/quickstart.md`

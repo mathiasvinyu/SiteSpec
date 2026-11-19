@@ -11,6 +11,7 @@ import { StudioTokenModifier } from "./token-modifier.js";
 import { NodeMutator } from "./node-mutator.js";
 import { CMSDriftDetector } from "./cms-drift-detector.js";
 import { StudioCopilotEngine } from "./copilot-engine.js";
+import { StudioDeploymentCoordinator } from "./deployment-coordinator.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -242,6 +243,44 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         return sendJson(200, result);
       } catch (err: any) {
         return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    // Feature 037: Deployment & Edge Pipeline Endpoints
+    if (url.pathname === "/api/studio/deploy/preflight" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const coordinator = new StudioDeploymentCoordinator(targetDir);
+        const report = coordinator.runPreflightAudit();
+        return sendJson(200, { success: true, report });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/deploy/trigger" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const coordinator = new StudioDeploymentCoordinator(targetDir);
+        const result = coordinator.triggerDeployment(body);
+        return sendJson(result.success ? 200 : 400, result);
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/deploy/history" && req.method === "GET") {
+      try {
+        const queryDir = url.searchParams.get("dir") || orchestrator.getWorkspaceDir();
+        const coordinator = new StudioDeploymentCoordinator(queryDir);
+        const history = coordinator.getDeploymentHistory();
+        return sendJson(200, { success: true, deployments: history });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
       }
     }
 
@@ -1313,6 +1352,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
     <button class="tab-btn" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
+    <button class="tab-btn" onclick="switchTab('deploy')">🚀 Deploy & Edge</button>
     <button class="tab-btn" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
   </div>
 
@@ -1422,7 +1462,70 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       </div>
     </div>
 
-    <!-- TAB 3: Discovery Wizard Mode -->
+    <!-- TAB 3: Deploy & Edge Pipeline Mode -->
+    <div id="tab-deploy" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
+      <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.5rem; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
+              🚀 Automated Deployment & Edge Production
+            </h2>
+            <p style="margin: 0.25rem 0 0 0; color: #94a3b8; font-size: 0.875rem;">
+              Automated WCAG AA release gating, edge provider configuration, and one-click production deployment.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <button class="btn btn-secondary" onclick="runPreflightAudit()">🔍 Run Pre-Flight Audit</button>
+            <button id="btn-deploy-action" class="btn btn-primary" onclick="triggerProductionDeploy()" disabled>🚀 Deploy to Production</button>
+          </div>
+        </div>
+
+        <!-- Preflight Audit Checklist Card -->
+        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">🛡 Pre-Flight Quality & Accessibility Gate</h3>
+            <span id="audit-summary-pill" class="status-pill status-stopped">Audit Required</span>
+          </div>
+          <div id="audit-checklist-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <p style="color: #94a3b8; font-size: 0.85rem;">Click "Run Pre-Flight Audit" to verify WCAG AA contrast, SEO metadata, and schema validity before deploying.</p>
+          </div>
+        </div>
+
+        <!-- Deployment Config & Terminal -->
+        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+          <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">🌐 Edge Target Configuration</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="inspector-field-group">
+              <label>Target Edge Provider</label>
+              <select id="deploy-provider-select">
+                <option value="cloudflare">Cloudflare Pages (wrangler.toml)</option>
+                <option value="vercel">Vercel Edge (vercel.json)</option>
+                <option value="netlify">Netlify Edge (netlify.toml)</option>
+                <option value="export-bundle">Standalone Static Bundle (dist/)</option>
+              </select>
+            </div>
+            <div class="inspector-field-group">
+              <label>Custom Domain (Optional)</label>
+              <input type="text" id="deploy-domain-input" placeholder="e.g. mycorp.pages.dev">
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <label style="font-size: 0.8rem; font-weight: 500; color: #cbd5e1;">Deployment Console</label>
+            <pre id="deploy-terminal-logs" style="background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; color: #4ade80; font-family: monospace; font-size: 0.8rem; min-height: 100px; max-height: 180px; overflow-y: auto; margin: 0;">Ready for deployment.</pre>
+          </div>
+        </div>
+
+        <!-- Recent Releases History -->
+        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+          <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">📜 Recent Release History</h3>
+          <div id="deploy-history-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <p style="color: #94a3b8; font-size: 0.85rem;">No recorded releases yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Discovery Wizard Mode -->
     <div id="tab-wizard" class="tab-content" style="position: relative; overflow-y: auto;">
       <div class="wizard-container">
         <div class="wizard-header">
@@ -1842,9 +1945,147 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
         document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
         document.getElementById('tab-cms-sync').classList.add('active');
         runCmsDriftCheck();
-      } else {
+      } else if (name === 'deploy') {
         document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
+        document.getElementById('tab-deploy').classList.add('active');
+        loadDeployHistory();
+      } else {
+        document.querySelector('.tab-btn:nth-child(4)').classList.add('active');
         document.getElementById('tab-wizard').classList.add('active');
+      }
+    }
+
+    // Feature 037: Deployment & Pre-Flight Logic
+    async function runPreflightAudit() {
+      const container = document.getElementById('audit-checklist-container');
+      const pill = document.getElementById('audit-summary-pill');
+      const deployBtn = document.getElementById('btn-deploy-action');
+      if (!container) return;
+
+      container.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">Running accessibility & quality audit...</p>';
+      pill.className = 'status-pill status-starting';
+      pill.textContent = 'Auditing...';
+
+      try {
+        const res = await fetch('/api/studio/deploy/preflight', { method: 'POST' });
+        const data = await res.json();
+
+        if (data.success && data.report) {
+          const rep = data.report;
+          container.innerHTML = '';
+
+          rep.checks.forEach(check => {
+            const item = document.createElement('div');
+            item.style.display = 'flex';
+            item.style.justifyContent = 'space-between';
+            item.style.alignItems = 'center';
+            item.style.padding = '0.6rem 0.8rem';
+            item.style.background = '#1e293b';
+            item.style.borderRadius = '4px';
+            item.style.borderLeft = check.passed ? '4px solid #10b981' : '4px solid #ef4444';
+
+            const info = document.createElement('div');
+            info.innerHTML = '<strong style="color: #fff; font-size: 0.85rem;">' + (check.passed ? '✓ ' : '✗ ') + check.name + '</strong>' +
+              '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;">' + check.details + '</div>';
+            item.appendChild(info);
+
+            const badge = document.createElement('span');
+            badge.className = 'status-pill ' + (check.passed ? 'status-running' : 'status-error');
+            badge.textContent = check.passed ? 'PASSED' : 'BLOCKED';
+            item.appendChild(badge);
+
+            container.appendChild(item);
+          });
+
+          if (rep.canDeploy) {
+            pill.className = 'status-pill status-running';
+            pill.textContent = '✓ Ready to Deploy';
+            if (deployBtn) {
+              deployBtn.disabled = false;
+              deployBtn.style.opacity = '1';
+            }
+          } else {
+            pill.className = 'status-pill status-error';
+            pill.textContent = '✗ ' + rep.failedChecks + ' Release Blockers';
+            if (deployBtn) {
+              deployBtn.disabled = true;
+              deployBtn.style.opacity = '0.5';
+            }
+          }
+        }
+      } catch (err) {
+        showStudioToast('Audit error: ' + err.message, 'error', 'Error');
+      }
+    }
+
+    async function triggerProductionDeploy() {
+      const provider = document.getElementById('deploy-provider-select').value;
+      const domain = document.getElementById('deploy-domain-input').value.trim();
+      const terminal = document.getElementById('deploy-terminal-logs');
+      const deployBtn = document.getElementById('btn-deploy-action');
+
+      if (deployBtn) deployBtn.disabled = true;
+      terminal.textContent = '🚀 Initiating release pipeline for ' + provider + '...\n';
+
+      try {
+        const res = await fetch('/api/studio/deploy/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider, customDomain: domain })
+        });
+        const data = await res.json();
+
+        if (data.success && data.deployment) {
+          const dep = data.deployment;
+          terminal.textContent = (dep.buildLogs || []).join('\n') + '\n\n🎉 RELEASE LIVE AT: ' + dep.productionUrl;
+          showStudioToast('Release live at ' + dep.productionUrl, 'success', 'Deployed!');
+          loadDeployHistory();
+        } else {
+          terminal.textContent += '\n❌ Deployment failed: ' + (data.error || 'Unknown error');
+          showStudioToast(data.error || 'Deployment failed', 'error', 'Error');
+        }
+      } catch (err) {
+        terminal.textContent += '\n❌ Error: ' + err.message;
+        showStudioToast(err.message, 'error', 'Error');
+      } finally {
+        if (deployBtn) deployBtn.disabled = false;
+      }
+    }
+
+    async function loadDeployHistory() {
+      const container = document.getElementById('deploy-history-container');
+      if (!container) return;
+
+      try {
+        const res = await fetch('/api/studio/deploy/history');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.deployments) && data.deployments.length > 0) {
+          container.innerHTML = '';
+          data.deployments.forEach(dep => {
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.justifyContent = 'space-between';
+            row.style.alignItems = 'center';
+            row.style.padding = '0.6rem 0.8rem';
+            row.style.background = '#1e293b';
+            row.style.borderRadius = '4px';
+
+            const left = document.createElement('div');
+            left.innerHTML = '<strong style="color: #fff; font-size: 0.85rem;">' + dep.provider.toUpperCase() + '</strong> ' +
+              '<span style="color: #94a3b8; font-size: 0.75rem; margin-left: 0.5rem;">(' + (dep.gitCommit || 'head') + ')</span>' +
+              '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;"><a href="' + dep.productionUrl + '" target="_blank" style="color: #38bdf8; text-decoration: none;">' + dep.productionUrl + ' ↗</a></div>';
+            row.appendChild(left);
+
+            const badge = document.createElement('span');
+            badge.className = 'status-pill status-' + (dep.status === 'live' ? 'running' : 'error');
+            badge.textContent = dep.status.toUpperCase();
+            row.appendChild(badge);
+
+            container.appendChild(row);
+          });
+        }
+      } catch (e) {
+        // ignore load error
       }
     }
 

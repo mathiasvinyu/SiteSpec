@@ -221,3 +221,55 @@ export interface CopilotApplyResponse {
   contentHash: string;
   error?: string;
 }
+
+// --- Feature 037: Automated Deployment & Edge Pipeline Types ---
+
+export type EdgeProvider = 'cloudflare' | 'vercel' | 'netlify' | 'export-bundle';
+
+export type DeploymentStatus = 'pending' | 'building' | 'live' | 'failed';
+
+export interface AuditCheckItem {
+  id: string;
+  name: string;
+  category: 'accessibility' | 'seo' | 'syntax' | 'performance';
+  passed: boolean;
+  score?: number;
+  details: string;
+  remediation?: string;
+}
+
+export interface PreflightAuditReport {
+  passed: boolean;
+  canDeploy: boolean;
+  totalChecks: number;
+  passedChecks: number;
+  failedChecks: number;
+  wcagContrastRatio: number;
+  checks: AuditCheckItem[];
+  timestamp: string;
+}
+
+export interface DeploymentRecord {
+  id: string;
+  provider: EdgeProvider;
+  status: DeploymentStatus;
+  productionUrl?: string;
+  gitCommit?: string;
+  timestamp: string;
+  durationMs: number;
+  buildLogs: string[];
+  error?: string;
+}
+
+export interface DeploymentTriggerRequest {
+  workspaceDir?: string;
+  provider: EdgeProvider;
+  customDomain?: string;
+  skipPreflight?: boolean;
+}
+
+export interface DeploymentTriggerResponse {
+  success: boolean;
+  deployment: DeploymentRecord;
+  error?: string;
+}
