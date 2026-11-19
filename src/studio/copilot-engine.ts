@@ -177,18 +177,18 @@ export class StudioCopilotEngine {
     // Fallback if pages is array
     if (!existingSections) {
       const pagesNode = doc.getIn(["pages"]);
-      const pagesArr = typeof pagesNode?.toJSON === "function" ? pagesNode.toJSON() : pagesNode;
+      const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
       if (Array.isArray(pagesArr)) {
         const pIndex = pagesArr.findIndex((p: any) => p.slug === pageSlug || (pageSlug === "home" && (p.slug === "/" || p.slug === "home")));
         if (pIndex >= 0) {
-          targetPath.splice(0, targetPath.length, "pages", pIndex, "sections");
+          targetPath.splice(0, targetPath.length, "pages", String(pIndex), "sections");
           existingSections = doc.getIn(targetPath);
         }
       }
     }
 
-    const beforeYaml = existingSections ? YAML.stringify(existingSections.toJSON ? existingSections.toJSON() : existingSections) : "[]";
-    const afterArr = existingSections ? [...(existingSections.toJSON ? existingSections.toJSON() : existingSections), sectionObj] : [sectionObj];
+    const beforeYaml = existingSections ? YAML.stringify((existingSections as any).toJSON ? (existingSections as any).toJSON() : existingSections) : "[]";
+    const afterArr = existingSections ? [...((existingSections as any).toJSON ? (existingSections as any).toJSON() : existingSections), sectionObj] : [sectionObj];
     const afterYaml = YAML.stringify(afterArr);
 
     const diffLines = this.calculateDiff(beforeYaml, afterYaml);
@@ -214,7 +214,7 @@ export class StudioCopilotEngine {
   ): CopilotChangeProposal {
     const targetPath = ["design", "tokens", "colors"];
     const existingTokens = doc.getIn(targetPath);
-    const beforeYaml = existingTokens ? YAML.stringify(existingTokens.toJSON ? existingTokens.toJSON() : existingTokens) : "{}";
+    const beforeYaml = existingTokens ? YAML.stringify((existingTokens as any).toJSON ? (existingTokens as any).toJSON() : existingTokens) : "{}";
     const afterYaml = YAML.stringify(tokens);
     const diffLines = this.calculateDiff(beforeYaml, afterYaml);
 

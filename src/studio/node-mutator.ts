@@ -27,7 +27,7 @@ export class NodeMutator {
       throw new Error(`Node at path ${pointer.path.join(".")} not found`);
     }
 
-    const nodeObj = typeof rawNode.toJSON === "function" ? rawNode.toJSON() : rawNode;
+    const nodeObj = typeof (rawNode as any)?.toJSON === "function" ? (rawNode as any).toJSON() : rawNode;
 
     const fields: InspectorField[] = [];
     const sectionType = nodeObj.type || pointer.type || "Section";
@@ -105,7 +105,7 @@ export class NodeMutator {
     if (sectionIndex >= 0) {
       const parentPath = pointer.path.slice(0, -1);
       const parentNode = doc.getIn(parentPath);
-      const parentArray = typeof parentNode?.toJSON === "function" ? parentNode.toJSON() : parentNode;
+      const parentArray = typeof (parentNode as any)?.toJSON === "function" ? (parentNode as any).toJSON() : parentNode;
       if (Array.isArray(parentArray)) {
         canMoveUp = sectionIndex > 0;
         canMoveDown = sectionIndex < parentArray.length - 1;
@@ -154,7 +154,7 @@ export class NodeMutator {
     // Fallback if pages is an array instead of keyed object
     if (!sectionsNode) {
       const pagesNode = doc.getIn(["pages"]);
-      const pagesArr = typeof pagesNode?.toJSON === "function" ? pagesNode.toJSON() : pagesNode;
+      const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
       if (Array.isArray(pagesArr)) {
         const pIndex = pagesArr.findIndex((p: any) => p.slug === pageSlug || (pageSlug === "home" && (p.slug === "/" || p.slug === "home")));
         if (pIndex >= 0) {
@@ -167,7 +167,7 @@ export class NodeMutator {
       throw new Error(`Sections for page '${pageSlug}' not found in specification`);
     }
 
-    const sections = typeof sectionsNode.toJSON === "function" ? sectionsNode.toJSON() : sectionsNode;
+    const sections = typeof (sectionsNode as any)?.toJSON === "function" ? (sectionsNode as any).toJSON() : sectionsNode;
     if (!Array.isArray(sections)) {
       throw new Error(`Sections at page '${pageSlug}' is not an array`);
     }
@@ -183,7 +183,7 @@ export class NodeMutator {
     const serialized = doc.toString();
     fs.writeFileSync(this.filePath, serialized, "utf8");
 
-    const newSections = typeof sectionsNode.toJSON === "function" ? sectionsNode.toJSON() : sectionsNode;
+    const newSections = typeof (sectionsNode as any)?.toJSON === "function" ? (sectionsNode as any).toJSON() : sectionsNode;
     const newOrder = newSections.map((s: any) => s.id || s.type || "section");
 
     return {

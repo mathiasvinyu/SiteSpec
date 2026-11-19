@@ -58,12 +58,12 @@ export interface CanvasSelectionPayload {
   breadcrumbs: Array<{ label: string; path: string }>;
 }
 
-export type FieldType = 'text' | 'textarea' | 'boolean' | 'select' | 'number' | 'image-url' | 'color';
+export type StudioFieldType = 'text' | 'textarea' | 'boolean' | 'select' | 'number' | 'image-url' | 'color';
 
 export interface InspectorField {
   key: string;
   label: string;
-  type: FieldType;
+  type: StudioFieldType;
   value: any;
   options?: Array<{ label: string; value: string }>;
   description?: string;
