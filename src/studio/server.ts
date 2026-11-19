@@ -10,6 +10,7 @@ import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { StudioTokenModifier } from "./token-modifier.js";
 import { NodeMutator } from "./node-mutator.js";
 import { CMSDriftDetector } from "./cms-drift-detector.js";
+import { StudioCopilotEngine } from "./copilot-engine.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -212,6 +213,33 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           collection: body.collection,
           timestamp: Date.now()
         });
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    // Feature 036: AI Specification Co-Pilot Endpoints
+    if (url.pathname === "/api/studio/copilot/chat" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const engine = new StudioCopilotEngine(targetDir);
+        const message = engine.processMessage(body);
+        return sendJson(200, { success: true, message });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/copilot/apply" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const engine = new StudioCopilotEngine(targetDir);
+        const result = engine.applyProposal(body);
+        return sendJson(200, result);
       } catch (err: any) {
         return sendJson(400, { success: false, error: err.message });
       }
@@ -1338,8 +1366,34 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
         <!-- Refine Prompt Bar -->
         <div class="refine-bar">
-          <input type="text" id="refine-input" class="refine-input" placeholder="Prompt AI to refine your site (e.g. 'Add a 3-tier pricing table and an FAQ section')..." onkeydown="if(event.key==='Enter') submitRefine()">
-          <button class="btn btn-primary" onclick="submitRefine()">✨ Refine with AI</button>
+          <input type="text" id="refine-input" class="refine-input" placeholder="Prompt AI Copilot to refine specification (e.g. 'Add a 3-tier pricing table')..." onkeydown="if(event.key==='Enter') triggerCopilotPrompt()">
+          <button class="btn btn-primary" onclick="triggerCopilotPrompt()">✨ Ask AI Copilot</button>
+          <button class="btn btn-secondary" onclick="toggleCopilotDrawer()">💬 Open Copilot</button>
+        </div>
+
+        <!-- Feature 036: AI Specification Co-Pilot Drawer -->
+        <div id="copilot-drawer" class="inspector-drawer" style="width: 440px;">
+          <div class="inspector-header">
+            <h4>✨ SiteSpec AI Co-Pilot</h4>
+            <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" onclick="toggleCopilotDrawer()">✕</button>
+          </div>
+          <div id="copilot-messages" class="inspector-body" style="padding: 1rem; gap: 1rem;">
+            <div style="background: rgba(255,255,255,0.04); border-radius: 8px; padding: 1rem; font-size: 0.85rem; color: #cbd5e1;">
+              👋 <strong>Hi! I'm your SiteSpec AI Co-Pilot.</strong><br>
+              I can help you add component sections, modify design tokens, or adjust layout copy. Every change is presented as a reviewable diff before touching your specification.
+            </div>
+          </div>
+          <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border); background: #0b1120; display: flex; flex-direction: column; gap: 0.5rem;">
+            <div id="copilot-chips" style="display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.25rem;">
+              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Add 3-Tier Pricing Table')">+ Pricing Table</button>
+              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Add FAQ Section')">+ FAQ Section</button>
+              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Apply Dark Palette')">🎨 Dark Theme</button>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="copilot-chat-input" class="refine-input" style="flex: 1;" placeholder="Ask copilot..." onkeydown="if(event.key==='Enter') sendCopilotChat()">
+              <button class="btn btn-primary" onclick="sendCopilotChat()">Send</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2198,6 +2252,200 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
         setTimeout(fetchStatus, 300);
       } catch (e) {
         showStudioToast('Server operation failed: ' + e.message, 'error', 'Error');
+      }
+    }
+
+    function toggleCopilotDrawer() {
+      const drawer = document.getElementById('copilot-drawer');
+      if (drawer) drawer.classList.toggle('active');
+    }
+
+    function triggerCopilotPrompt() {
+      const input = document.getElementById('refine-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      const drawer = document.getElementById('copilot-drawer');
+      if (drawer && !drawer.classList.contains('active')) {
+        drawer.classList.add('active');
+      }
+      sendCopilotMessage(text);
+    }
+
+    function sendCopilotChip(chipText) {
+      sendCopilotMessage(chipText);
+    }
+
+    function sendCopilotChat() {
+      const input = document.getElementById('copilot-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendCopilotMessage(text);
+    }
+
+    async function sendCopilotMessage(userText) {
+      const messagesContainer = document.getElementById('copilot-messages');
+      const chipsContainer = document.getElementById('copilot-chips');
+
+      // Append user bubble
+      const userBubble = document.createElement('div');
+      userBubble.style.alignSelf = 'flex-end';
+      userBubble.style.background = '#2563eb';
+      userBubble.style.color = '#fff';
+      userBubble.style.padding = '0.6rem 0.9rem';
+      userBubble.style.borderRadius = '12px 12px 2px 12px';
+      userBubble.style.maxWidth = '85%';
+      userBubble.style.fontSize = '0.85rem';
+      userBubble.textContent = userText;
+      messagesContainer.appendChild(userBubble);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      // Loading bubble
+      const loadingBubble = document.createElement('div');
+      loadingBubble.style.alignSelf = 'flex-start';
+      loadingBubble.style.background = '#1e293b';
+      loadingBubble.style.color = '#94a3b8';
+      loadingBubble.style.padding = '0.6rem 0.9rem';
+      loadingBubble.style.borderRadius = '12px 12px 12px 2px';
+      loadingBubble.style.fontSize = '0.85rem';
+      loadingBubble.textContent = 'Thinking and analyzing specification...';
+      messagesContainer.appendChild(loadingBubble);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      try {
+        const res = await fetch('/api/studio/copilot/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: userText })
+        });
+        const data = await res.json();
+        messagesContainer.removeChild(loadingBubble);
+
+        if (data.success && data.message) {
+          const msg = data.message;
+          const botBubble = document.createElement('div');
+          botBubble.style.alignSelf = 'flex-start';
+          botBubble.style.background = '#1e293b';
+          botBubble.style.color = '#f8fafc';
+          botBubble.style.padding = '0.75rem 1rem';
+          botBubble.style.borderRadius = '12px 12px 12px 2px';
+          botBubble.style.maxWidth = '90%';
+          botBubble.style.display = 'flex';
+          botBubble.style.flexDirection = 'column';
+          botBubble.style.gap = '0.5rem';
+          botBubble.style.fontSize = '0.85rem';
+
+          const textEl = document.createElement('div');
+          textEl.textContent = msg.text;
+          botBubble.appendChild(textEl);
+
+          // Render Proposal Diff if present
+          if (msg.proposal) {
+            const prop = msg.proposal;
+            const diffCard = document.createElement('div');
+            diffCard.style.background = '#0b1120';
+            diffCard.style.border = '1px solid var(--border)';
+            diffCard.style.borderRadius = '6px';
+            diffCard.style.padding = '0.6rem';
+            diffCard.style.display = 'flex';
+            diffCard.style.flexDirection = 'column';
+            diffCard.style.gap = '0.4rem';
+
+            const diffTitle = document.createElement('strong');
+            diffTitle.style.color = '#38bdf8';
+            diffTitle.textContent = '📋 ' + prop.title;
+            diffCard.appendChild(diffTitle);
+
+            const pre = document.createElement('pre');
+            pre.style.margin = '0';
+            pre.style.padding = '0.5rem';
+            pre.style.background = '#060911';
+            pre.style.borderRadius = '4px';
+            pre.style.fontSize = '0.75rem';
+            pre.style.fontFamily = 'monospace';
+            pre.style.overflowX = 'auto';
+            pre.style.maxHeight = '140px';
+
+            (prop.diffLines || []).forEach(line => {
+              const lineSpan = document.createElement('div');
+              lineSpan.textContent = line.content;
+              if (line.type === 'add') lineSpan.style.color = '#4ade80';
+              else if (line.type === 'remove') lineSpan.style.color = '#f87171';
+              else lineSpan.style.color = '#94a3b8';
+              pre.appendChild(lineSpan);
+            });
+            diffCard.appendChild(pre);
+
+            const applyBtn = document.createElement('button');
+            applyBtn.className = 'btn btn-primary';
+            applyBtn.style.padding = '4px 10px';
+            applyBtn.style.fontSize = '0.8rem';
+            applyBtn.textContent = '✓ Apply Changes to Spec';
+            applyBtn.onclick = () => applyCopilotProposal(prop, applyBtn);
+            diffCard.appendChild(applyBtn);
+
+            botBubble.appendChild(diffCard);
+          }
+
+          messagesContainer.appendChild(botBubble);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+          // Update Quick Action Chips
+          if (chipsContainer && msg.quickActions) {
+            chipsContainer.innerHTML = '';
+            msg.quickActions.forEach(qa => {
+              const chip = document.createElement('button');
+              chip.className = 'btn btn-secondary';
+              chip.style.fontSize = '0.75rem';
+              chip.style.whiteSpace = 'nowrap';
+              chip.style.padding = '2px 8px';
+              chip.textContent = qa;
+              chip.onclick = () => sendCopilotChip(qa);
+              chipsContainer.appendChild(chip);
+            });
+          }
+        } else {
+          showStudioToast(data.error || 'Copilot failed to respond', 'error', 'Error');
+        }
+      } catch (err) {
+        if (loadingBubble.parentNode) messagesContainer.removeChild(loadingBubble);
+        showStudioToast(err.message, 'error', 'Error');
+      }
+    }
+
+    async function applyCopilotProposal(proposal, btn) {
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/studio/copilot/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proposalId: proposal.proposalId, proposal })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showStudioToast('Successfully applied "' + proposal.title + '" to sitespec.yaml', 'success', 'Spec Updated');
+          if (btn) {
+            btn.textContent = '✓ Applied';
+            btn.className = 'btn btn-secondary';
+          }
+          // Signal preview canvas live reload
+          const iframe = document.getElementById('preview-iframe');
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({
+              source: 'sitespec:studio',
+              type: 'sitespec:studio:reload',
+              payload: { soft: true },
+              timestamp: Date.now()
+            }, '*');
+          }
+        } else {
+          showStudioToast(data.error || 'Failed to apply proposal', 'error', 'Error');
+          if (btn) btn.disabled = false;
+        }
+      } catch (err) {
+        showStudioToast(err.message, 'error', 'Error');
+        if (btn) btn.disabled = false;
       }
     }
 
