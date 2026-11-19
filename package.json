@@ -9,7 +9,7 @@
     "sitespec": "./dist/cli/sitespec.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && cp src/studio/preview-bridge.js dist/studio/preview-bridge.js",
     "test": "vitest run",
     "sitespec": "node ./dist/cli/sitespec.js",
     "studio": "node ./dist/cli/sitespec.js studio",

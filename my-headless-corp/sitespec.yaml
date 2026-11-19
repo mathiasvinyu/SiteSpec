@@ -489,10 +489,10 @@ pages:
             - 99.99% Uptime SLA
             - <12ms Latency
             - 180+ Global PoPs
-          headline: Real-Time Telemetry and Automated Root-Cause Tracing
+          headline: Victoria has just developed a website design engine!
           overline: Unified Cloud Intelligence
           primaryCta:
-            label: Start Free Trial
+            label: Begin Free Trial
             targetPageId: page-contact
           secondaryCta:
             label: View Live Demo
@@ -500,13 +500,13 @@ pages:
           subheadline: Sub-second queries across billions of spans with zero-overhead eBPF
             agents.
         region: hero
-        variant: split-visual
+        variant: compact
       - componentType: logo-cloud
         emptyState: renderStaticPropsOnly
         id: sec-trusted-by
         intent: socialProof
         props:
-          headline: Trusted by Mission-Critical Engineering Teams
+          headline: Trusted by a dozen Mission-Critical Engineering Teams
           overline: Social Proof
         region: main
         variant: default
@@ -584,20 +584,36 @@ pages:
           overline: Clear Answers
           subheadline: Everything you need to know about telemetry overhead and security.
         region: main
-        variant: default
+        variant: compact
       - componentType: cta-banner
         emptyState: renderStaticPropsOnly
         id: sec-cta
         intent: conversionAction
         props:
           headline: Eliminate Microservice Outages Today
-          overline: Ready to modernize?
+          overline: Ready for a modernized workflow?
           primaryCta:
             label: Deploy Now
             targetPageId: page-contact
           subheadline: Deploy in under 15 minutes with our single-line helm chart.
         region: main
         variant: default
+      - id: testimonials-grid
+        type: Testimonials
+        variant: card-highlight
+        content:
+          title: Trusted by Industry Leaders
+          subtitle: See how engineering teams accelerate delivery with SiteSpec.
+          testimonials:
+            - quote: SiteSpec eliminated drift between design and production code entirely.
+              author: Alex Rivera
+              role: VP of Engineering
+              company: CloudScale
+            - quote: Generating both Astro and Payload CMS from one spec saved our agency
+                hundreds of hours.
+              author: Elena Rostova
+              role: Technical Director
+              company: Apex Digital
     seo:
       canonicalStrategy: self
       description: Official Home page for CloudPulse Observability Engine. Real-time
@@ -614,18 +630,6 @@ pages:
     sections:
       - componentType: rich-text-block
         emptyState: renderStaticPropsOnly
-        id: sec-1-0-info
-        intent: educationalContent
-        props:
-          content: In-depth specifications and operational procedures for
-            architecture-diagram at CloudPulse Observability Engine. Tailored to
-            meet DevOps Engineers, Site Reliability Engineers, VP Engineering
-            standards.
-          headline: ARCHITECTURE DIAGRAM
-        region: main
-        variant: default
-      - componentType: rich-text-block
-        emptyState: renderStaticPropsOnly
         id: sec-1-1-info
         intent: educationalContent
         props:
@@ -634,6 +638,18 @@ pages:
             meet DevOps Engineers, Site Reliability Engineers, VP Engineering
             standards.
           headline: INTEGRATIONS GRID
+        region: main
+        variant: default
+      - componentType: rich-text-block
+        emptyState: renderStaticPropsOnly
+        id: sec-1-0-info
+        intent: educationalContent
+        props:
+          content: In-depth specifications and operational procedures for
+            architecture-diagram at CloudPulse Observability Engine. Tailored to
+            meet DevOps Engineers, Site Reliability Engineers, VP Engineering
+            standards.
+          headline: ARCHITECTURE DIAGRAM
         region: main
         variant: default
       - componentType: rich-text-block

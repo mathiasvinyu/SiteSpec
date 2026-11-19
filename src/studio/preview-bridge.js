@@ -50,8 +50,10 @@
   function findSiteSpecNode(element) {
     let curr = element;
     while (curr && curr !== document.body && curr !== document.documentElement) {
-      if (curr.hasAttribute && curr.hasAttribute('data-sitespec-node')) {
-        return curr;
+      if (curr.hasAttribute) {
+        if (curr.hasAttribute('data-sitespec-node') || curr.hasAttribute('data-sitespec-block') || curr.hasAttribute('data-block-id')) {
+          return curr;
+        }
       }
       curr = curr.parentElement;
     }
@@ -90,8 +92,8 @@
     const rect = getElementRect(targetNode);
     updateOverlayPosition(hoverBox, rect);
 
-    const type = targetNode.getAttribute('data-sitespec-type') || 'Section';
-    const id = targetNode.getAttribute('data-sitespec-id') || '';
+    const type = targetNode.getAttribute('data-sitespec-type') || targetNode.getAttribute('data-sitespec-block') || 'Section';
+    const id = targetNode.getAttribute('data-sitespec-id') || targetNode.getAttribute('data-block-id') || '';
     hoverBadge.textContent = type + (id ? ' (' + id + ')' : '');
     hoverBadge.style.top = Math.max(0, rect.top - 24) + 'px';
     hoverBadge.style.left = rect.left + 'px';
@@ -124,16 +126,20 @@
     updateOverlayPosition(selectBox, rect);
 
     const rawPath = targetNode.getAttribute('data-sitespec-node');
-    const pathArr = rawPath ? rawPath.split('.').map(p => isNaN(Number(p)) ? p : Number(p)) : [];
-    const type = targetNode.getAttribute('data-sitespec-type') || 'Section';
-    const id = targetNode.getAttribute('data-sitespec-id') || '';
+    const type = targetNode.getAttribute('data-sitespec-type') || targetNode.getAttribute('data-sitespec-block') || 'Section';
+    const id = targetNode.getAttribute('data-sitespec-id') || targetNode.getAttribute('data-block-id') || '';
     const variant = targetNode.getAttribute('data-sitespec-variant') || 'default';
+    const blockIndex = targetNode.getAttribute('data-block-index');
     const pageSlug = window.location.pathname === '/' ? 'home' : window.location.pathname.replace(/^\/|\/$/g, '');
+
+    const pathArr = rawPath
+      ? rawPath.split('.').map(p => isNaN(Number(p)) ? p : Number(p))
+      : ['pages', pageSlug, 'sections', blockIndex !== null ? Number(blockIndex) : 0];
 
     const breadcrumbs = [
       { label: 'Pages', path: 'pages' },
       { label: pageSlug.toUpperCase(), path: 'pages.' + pageSlug },
-      { label: type + (id ? ' (' + id + ')' : ''), path: rawPath }
+      { label: type + (id ? ' (' + id + ')' : ''), path: pathArr.join('.') }
     ];
 
     window.parent.postMessage({

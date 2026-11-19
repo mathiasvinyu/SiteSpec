@@ -103,4 +103,51 @@ pages:
     const heroIdx = updatedContent.indexOf("id: hero-1");
     expect(featureIdx).toBeLessThan(heroIdx);
   });
+
+  it("handles array-based pages and props objects as used in standard generated sites", () => {
+    const arraySpec = `# Multi-page array spec
+site:
+  id: site-array
+pages:
+  - id: page-home
+    slug: /
+    sections:
+      - id: sec-hero
+        componentType: hero-banner
+        props:
+          headline: "Headless Enterprise"
+          subheadline: "Robust architecture"
+          primaryCta:
+            label: "Explore Now"
+            targetPageId: "page-about"
+      - id: sec-features
+        componentType: feature-grid
+        props:
+          title: "Top Tier Solutions"
+`;
+    fs.writeFileSync(specPath, arraySpec, "utf8");
+    const mutator = new NodeMutator(testDir);
+
+    // Retrieve via slug 'home' and block index 0
+    const state = mutator.getNode({
+      path: ["pages", "home", "sections", 0],
+      id: "sec-hero",
+      type: "hero-banner",
+      pageSlug: "home"
+    });
+
+    expect(state.title).toContain("hero-banner (sec-hero)");
+    const headlineField = state.fields.find(f => f.key === "props.headline");
+    expect(headlineField).toBeDefined();
+    expect(headlineField?.value).toBe("Headless Enterprise");
+
+    const ctaLabelField = state.fields.find(f => f.key === "props.primaryCta.label");
+    expect(ctaLabelField).toBeDefined();
+    expect(ctaLabelField?.value).toBe("Explore Now");
+
+    // Reorder sections for array pages
+    const reorderResult = mutator.reorderNodes("home", 0, 1);
+    expect(reorderResult.success).toBe(true);
+    expect(reorderResult.newOrder).toEqual(["sec-features", "sec-hero"]);
+  });
 });

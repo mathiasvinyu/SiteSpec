@@ -1,7 +1,11 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import YAML from "yaml";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { generateSiteSpecFromDiscovery, StudioWizardData } from "./discovery-engine.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
@@ -869,12 +873,13 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       border-left: 1px solid var(--border);
       box-shadow: -8px 0 24px rgba(0,0,0,0.5);
       z-index: 1000;
-      display: flex;
+      display: none;
       flex-direction: column;
       transform: translateX(100%);
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .inspector-drawer.active {
+      display: flex;
       transform: translateX(0);
     }
     .inspector-header {
@@ -2025,7 +2030,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       const deployBtn = document.getElementById('btn-deploy-action');
 
       if (deployBtn) deployBtn.disabled = true;
-      terminal.textContent = '🚀 Initiating release pipeline for ' + provider + '...\n';
+      terminal.textContent = '🚀 Initiating release pipeline for ' + provider + '...\\n';
 
       try {
         const res = await fetch('/api/studio/deploy/trigger', {
@@ -2037,15 +2042,15 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
         if (data.success && data.deployment) {
           const dep = data.deployment;
-          terminal.textContent = (dep.buildLogs || []).join('\n') + '\n\n🎉 RELEASE LIVE AT: ' + dep.productionUrl;
+          terminal.textContent = (dep.buildLogs || []).join('\\n') + '\\n\\n🎉 RELEASE LIVE AT: ' + dep.productionUrl;
           showStudioToast('Release live at ' + dep.productionUrl, 'success', 'Deployed!');
           loadDeployHistory();
         } else {
-          terminal.textContent += '\n❌ Deployment failed: ' + (data.error || 'Unknown error');
+          terminal.textContent += '\\n❌ Deployment failed: ' + (data.error || 'Unknown error');
           showStudioToast(data.error || 'Deployment failed', 'error', 'Error');
         }
       } catch (err) {
-        terminal.textContent += '\n❌ Error: ' + err.message;
+        terminal.textContent += '\\n❌ Error: ' + err.message;
         showStudioToast(err.message, 'error', 'Error');
       } finally {
         if (deployBtn) deployBtn.disabled = false;

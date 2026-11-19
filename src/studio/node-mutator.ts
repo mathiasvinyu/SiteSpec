@@ -1,13 +1,125 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import YAML from "yaml";
 import { NodePointer, InspectorField, InspectorNodeState } from "./types.js";
 
 export class NodeMutator {
   private filePath: string;
+  private workspaceDir: string;
 
   constructor(workspaceDir: string) {
-    this.filePath = path.join(workspaceDir, "sitespec.yaml");
+    this.workspaceDir = path.resolve(workspaceDir);
+    this.filePath = path.join(this.workspaceDir, "sitespec.yaml");
+  }
+
+  private findCmsDatabase(): string | null {
+    const candidates = [
+      path.join(this.workspaceDir, "apps/cms/payload.db"),
+      path.join(this.workspaceDir, "payload.db"),
+      path.join(this.workspaceDir, "my-headless-corp/apps/cms/payload.db")
+    ];
+    for (const c of candidates) {
+      if (fs.existsSync(c)) return c;
+    }
+    return null;
+  }
+
+  private getCmsBlockRecord(pageSlug: string, blockOrder?: number, blockId?: string): Record<string, any> | null {
+    const dbPath = this.findCmsDatabase();
+    if (!dbPath) return null;
+
+    try {
+      const pageIdRaw = execFileSync("sqlite3", [dbPath, `SELECT id FROM pages WHERE slug = "${pageSlug}" LIMIT 1;`], { encoding: "utf8" }).trim();
+      if (!pageIdRaw) return null;
+      const pageId = Number(pageIdRaw);
+
+      const blockTables = [
+        "pages_blocks_hero",
+        "pages_blocks_stats",
+        "pages_blocks_features",
+        "pages_blocks_pricing",
+        "pages_blocks_faq",
+        "pages_blocks_logo_cloud",
+        "pages_blocks_process_steps",
+        "pages_blocks_team_grid",
+        "pages_blocks_contact_form",
+        "pages_blocks_testimonials",
+        "pages_blocks_cta",
+        "pages_blocks_media_gallery",
+        "pages_blocks_rich_text"
+      ];
+
+      for (const table of blockTables) {
+        let whereClause = "";
+        if (blockId) {
+          whereClause = `_parent_id = ${pageId} AND id = "${blockId}"`;
+        } else if (typeof blockOrder === "number" && blockOrder >= 0) {
+          whereClause = `_parent_id = ${pageId} AND _order = ${blockOrder + 1}`;
+        } else {
+          continue;
+        }
+
+        const raw = execFileSync("sqlite3", [dbPath, "-json", `SELECT * FROM ${table} WHERE ${whereClause} LIMIT 1;`], { encoding: "utf8" }).trim();
+        if (raw && raw !== "[]") {
+          return JSON.parse(raw)[0];
+        }
+      }
+    } catch {
+      // Gracefully ignore SQLite errors if sqlite3 binary is unavailable
+    }
+    return null;
+  }
+
+  private syncCmsProperty(pageSlug: string, blockOrder: number | undefined, blockId: string | undefined, propertyKey: string, value: any): void {
+    const dbPath = this.findCmsDatabase();
+    if (!dbPath) return;
+
+    try {
+      const pageIdRaw = execFileSync("sqlite3", [dbPath, `SELECT id FROM pages WHERE slug = "${pageSlug}" LIMIT 1;`], { encoding: "utf8" }).trim();
+      if (!pageIdRaw) return;
+      const pageId = Number(pageIdRaw);
+
+      const blockTables = [
+        "pages_blocks_hero",
+        "pages_blocks_stats",
+        "pages_blocks_features",
+        "pages_blocks_pricing",
+        "pages_blocks_faq",
+        "pages_blocks_logo_cloud",
+        "pages_blocks_process_steps",
+        "pages_blocks_team_grid",
+        "pages_blocks_contact_form",
+        "pages_blocks_testimonials",
+        "pages_blocks_cta",
+        "pages_blocks_media_gallery",
+        "pages_blocks_rich_text"
+      ];
+
+      // Convert prop/content key to DB column name (e.g. props.primaryCta.label -> primary_cta_label, props.headline -> headline)
+      const cleanKey = propertyKey.replace(/^(props|content)\./, "");
+      const colName = cleanKey.replace(/\./g, "_").replace(/([A-Z])/g, "_$1").toLowerCase();
+
+      for (const table of blockTables) {
+        let whereClause = "";
+        if (blockId) {
+          whereClause = `_parent_id = ${pageId} AND id = "${blockId}"`;
+        } else if (typeof blockOrder === "number" && blockOrder >= 0) {
+          whereClause = `_parent_id = ${pageId} AND _order = ${blockOrder + 1}`;
+        } else {
+          continue;
+        }
+
+        const check = execFileSync("sqlite3", [dbPath, "-json", `SELECT id FROM ${table} WHERE ${whereClause} LIMIT 1;`], { encoding: "utf8" }).trim();
+        if (check && check !== "[]") {
+          const escapedVal = String(value).replace(/'/g, "''");
+          execFileSync("sqlite3", [dbPath, `UPDATE ${table} SET "${colName}" = '${escapedVal}' WHERE ${whereClause};`]);
+          return;
+        }
+      }
+    } catch {
+      // Gracefully ignore if column does not match or CMS isn't updated
+    }
   }
 
   public getRawDocument(): { doc: YAML.Document.Parsed; text: string } {
@@ -21,7 +133,55 @@ export class NodeMutator {
 
   public getNode(pointer: NodePointer): InspectorNodeState {
     const { doc } = this.getRawDocument();
-    const rawNode = doc.getIn(pointer.path);
+    
+    // Resolve pointer path: handle both object pages (pages.home.sections.0) and array pages (pages.0.sections.0)
+    let resolvedPath = [...pointer.path];
+    let rawNode = doc.getIn(resolvedPath);
+
+    if (!rawNode) {
+      // Try resolving through pages array if pointer uses named page slug like ['pages', 'home', 'sections', 0]
+      if (resolvedPath[0] === "pages" && typeof resolvedPath[1] === "string") {
+        const pagesNode = doc.getIn(["pages"]);
+        const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
+        if (Array.isArray(pagesArr)) {
+          const targetSlug = resolvedPath[1];
+          const pageIndex = pagesArr.findIndex((p: any) => 
+            p.slug === targetSlug || 
+            (targetSlug === "home" && (p.slug === "/" || p.slug === "home" || p.isHome)) ||
+            p.id === targetSlug ||
+            p.id === `page-${targetSlug}`
+          );
+          if (pageIndex >= 0) {
+            const alternativePath = ["pages", pageIndex, ...resolvedPath.slice(2)];
+            rawNode = doc.getIn(alternativePath);
+            if (rawNode) {
+              resolvedPath = alternativePath;
+              pointer.path = alternativePath;
+            }
+          }
+        }
+      }
+    }
+
+    // Try finding by section id if still not found
+    if (!rawNode && pointer.id) {
+      const pagesNode = doc.getIn(["pages"]);
+      const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
+      if (Array.isArray(pagesArr)) {
+        for (let pIdx = 0; pIdx < pagesArr.length; pIdx++) {
+          const secArr = pagesArr[pIdx]?.sections;
+          if (Array.isArray(secArr)) {
+            const sIdx = secArr.findIndex((s: any) => s.id === pointer.id);
+            if (sIdx >= 0) {
+              resolvedPath = ["pages", pIdx, "sections", sIdx];
+              rawNode = doc.getIn(resolvedPath);
+              pointer.path = resolvedPath;
+              break;
+            }
+          }
+        }
+      }
+    }
 
     if (!rawNode) {
       throw new Error(`Node at path ${pointer.path.join(".")} not found`);
@@ -30,49 +190,82 @@ export class NodeMutator {
     const nodeObj = typeof (rawNode as any)?.toJSON === "function" ? (rawNode as any).toJSON() : rawNode;
 
     const fields: InspectorField[] = [];
-    const sectionType = nodeObj.type || pointer.type || "Section";
+    const sectionType = nodeObj.componentType || nodeObj.type || pointer.type || "Section";
     const sectionId = nodeObj.id || pointer.id || "";
 
-    // Generate fields from content object
-    if (nodeObj.content && typeof nodeObj.content === "object") {
-      for (const [k, v] of Object.entries(nodeObj.content)) {
+    // Check if live CMS record exists with edited values in Payload
+    const sectionIndex = typeof pointer.path[pointer.path.length - 1] === "number"
+      ? (pointer.path[pointer.path.length - 1] as number)
+      : -1;
+    const pageSlug = pointer.pageSlug || (typeof pointer.path[1] === "string" ? pointer.path[1] : "home");
+    const cmsRecord = this.getCmsBlockRecord(pageSlug, sectionIndex, pointer.id);
+
+    // Generate fields from props or content object
+    const propsObj = (nodeObj.props && typeof nodeObj.props === "object") ? nodeObj.props : (nodeObj.content && typeof nodeObj.content === "object") ? nodeObj.content : null;
+    const propsPrefix = nodeObj.props ? "props" : "content";
+
+    if (propsObj) {
+      for (const [k, v] of Object.entries(propsObj)) {
+        // Overlay current value from CMS if present
+        let currentValue = v;
+        if (cmsRecord) {
+          if (k in cmsRecord && cmsRecord[k] !== null && cmsRecord[k] !== undefined) {
+            currentValue = cmsRecord[k];
+          } else if (k === "headline" && cmsRecord.heading) {
+            currentValue = cmsRecord.heading;
+          } else if (k === "subheadline" && cmsRecord.subheading) {
+            currentValue = cmsRecord.subheading;
+          }
+        }
+
         if (typeof v === "string") {
-          const isLongText = v.length > 60 || k.toLowerCase().includes("sub") || k.toLowerCase().includes("desc");
+          const isLongText = String(currentValue).length > 60 || k.toLowerCase().includes("sub") || k.toLowerCase().includes("desc");
           fields.push({
-            key: `content.${k}`,
+            key: `${propsPrefix}.${k}`,
             label: this.humanizeKey(k),
             type: isLongText ? "textarea" : "text",
-            value: v
+            value: currentValue
           });
         } else if (typeof v === "boolean") {
           fields.push({
-            key: `content.${k}`,
+            key: `${propsPrefix}.${k}`,
             label: this.humanizeKey(k),
             type: "boolean",
-            value: v
+            value: typeof currentValue === "boolean" ? currentValue : Boolean(currentValue)
           });
         } else if (typeof v === "number") {
           fields.push({
-            key: `content.${k}`,
+            key: `${propsPrefix}.${k}`,
             label: this.humanizeKey(k),
             type: "number",
-            value: v
+            value: Number(currentValue)
           });
-        } else if (k === "cta" && typeof v === "object" && v !== null) {
-          if ((v as any).label) {
+        } else if ((k === "primaryCta" || k === "secondaryCta" || k === "cta") && typeof v === "object" && v !== null) {
+          let ctaLabel = (v as any).label;
+          let ctaTarget = (v as any).href || (v as any).targetPageId || (v as any).targetUrl;
+
+          if (cmsRecord) {
+            const prefix = k === "secondaryCta" ? "secondary_cta" : (k === "primaryCta" ? "primary_cta" : "cta");
+            if (cmsRecord[`${prefix}_label`]) ctaLabel = cmsRecord[`${prefix}_label`];
+            if (cmsRecord[`${prefix}_url`]) ctaTarget = cmsRecord[`${prefix}_url`];
+            if (cmsRecord[`${prefix}_target_page_id`]) ctaTarget = cmsRecord[`${prefix}_target_page_id`];
+          }
+
+          if (ctaLabel !== undefined) {
             fields.push({
-              key: `content.cta.label`,
-              label: "Button Label",
+              key: `${propsPrefix}.${k}.label`,
+              label: `${this.humanizeKey(k)} Label`,
               type: "text",
-              value: (v as any).label
+              value: ctaLabel
             });
           }
-          if ((v as any).href) {
+          if (ctaTarget !== undefined) {
+            const linkKey = (v as any).href ? "href" : "targetPageId";
             fields.push({
-              key: `content.cta.href`,
-              label: "Button Link",
+              key: `${propsPrefix}.${k}.${linkKey}`,
+              label: `${this.humanizeKey(k)} Link/Target`,
               type: "text",
-              value: (v as any).href
+              value: ctaTarget
             });
           }
         }
@@ -81,7 +274,10 @@ export class NodeMutator {
 
     // Determine available variants based on section type
     const availableVariants = this.getVariantsForType(sectionType);
-    const currentVariant = nodeObj.variant || "default";
+    let currentVariant = nodeObj.variant || "default";
+    if (cmsRecord && cmsRecord.variant) {
+      currentVariant = cmsRecord.variant;
+    }
 
     if (availableVariants.length > 0) {
       fields.push({
@@ -95,10 +291,6 @@ export class NodeMutator {
     }
 
     // Determine index and sibling count for move up / move down
-    const sectionIndex = typeof pointer.path[pointer.path.length - 1] === "number"
-      ? (pointer.path[pointer.path.length - 1] as number)
-      : -1;
-
     let canMoveUp = false;
     let canMoveDown = false;
 
@@ -138,6 +330,36 @@ export class NodeMutator {
 
     const serialized = doc.toString();
     fs.writeFileSync(this.filePath, serialized, "utf8");
+
+    // Also synchronize change to CMS SQLite database if present
+    try {
+      // Find pageSlug and sectionIndex from nodePath
+      // nodePath typically looks like ['pages', 0, 'sections', 0, 'props', 'headline'] or ['pages', 'home', ...]
+      const pageKey = nodePath[1];
+      let pageSlug = typeof pageKey === "string" ? pageKey : "home";
+      if (typeof pageKey === "number") {
+        const pagesNode = doc.getIn(["pages"]);
+        const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
+        if (Array.isArray(pagesArr) && pagesArr[pageKey]) {
+          pageSlug = pagesArr[pageKey].slug || (pagesArr[pageKey].isHome ? "home" : "home");
+          if (pageSlug === "/") pageSlug = "home";
+        }
+      }
+
+      const secIdxPos = nodePath.indexOf("sections");
+      const blockIndex = secIdxPos >= 0 && typeof nodePath[secIdxPos + 1] === "number"
+        ? (nodePath[secIdxPos + 1] as number)
+        : undefined;
+
+      const propParts = secIdxPos >= 0 ? nodePath.slice(secIdxPos + 2) : [];
+      const propKey = propParts.join(".");
+
+      if (propKey) {
+        this.syncCmsProperty(pageSlug, blockIndex, undefined, propKey, parsedValue);
+      }
+    } catch {
+      // Ignore background CMS sync failure
+    }
 
     return {
       success: true,
