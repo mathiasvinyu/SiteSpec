@@ -62,11 +62,18 @@ const COMPONENT_MAP: Record<string, any> = {
       );
     }
 
+    const blockId = block.id || (block as any).key || `blk-${index}`;
+    const blockVariant = block.variant || 'default';
+    const nodePath = (block as any).nodePath || `pages.home.sections.${index}`;
+
     return (
       <div
         class="sitespec-block-wrapper"
+        data-sitespec-node={enableStudioOverlay ? nodePath : undefined}
+        data-sitespec-type={enableStudioOverlay ? blockType : undefined}
+        data-sitespec-id={enableStudioOverlay ? blockId : undefined}
+        data-sitespec-variant={enableStudioOverlay ? blockVariant : undefined}
         data-sitespec-block={enableStudioOverlay ? blockType : undefined}
-        data-sitespec-id={enableStudioOverlay ? (block.id || `blk-${index}`) : undefined}
       >
         <Component {...block} />
       </div>

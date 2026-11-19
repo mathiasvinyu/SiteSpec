@@ -8,6 +8,7 @@ import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
 import { ProcessOrchestrator } from "./process-orchestrator.js";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { StudioTokenModifier } from "./token-modifier.js";
+import { NodeMutator } from "./node-mutator.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -113,6 +114,63 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         req.on("error", reject);
       });
     };
+
+    // Feature 034: Serve Preview Bridge Script
+    if (url.pathname === "/sitespec-preview-bridge.js" && req.method === "GET") {
+      try {
+        const bridgePath = path.resolve(__dirname || process.cwd(), "preview-bridge.js");
+        const altBridgePath = path.resolve(process.cwd(), "src/studio/preview-bridge.js");
+        const actualPath = fs.existsSync(bridgePath) ? bridgePath : altBridgePath;
+        if (fs.existsSync(actualPath)) {
+          const content = fs.readFileSync(actualPath, "utf8");
+          res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+          res.end(content);
+          return;
+        }
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+    }
+
+    // Feature 034: In-Context Spec Node Endpoints
+    if (url.pathname === "/api/studio/spec-node/get" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const mutator = new NodeMutator(targetDir);
+        const nodeState = mutator.getNode(body.pointer);
+        return sendJson(200, { success: true, node: nodeState });
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/spec-node/update" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const mutator = new NodeMutator(targetDir);
+        const result = mutator.updateNode(body.path, body.value);
+        return sendJson(200, result);
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/spec-node/reorder" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
+        const mutator = new NodeMutator(targetDir);
+        const result = mutator.reorderNodes(body.pageSlug, body.fromIndex, body.toIndex);
+        return sendJson(200, result);
+      } catch (err: any) {
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
 
     // 0. API: Project Switcher Endpoints
     if (url.pathname === "/api/studio/projects" && req.method === "GET") {
@@ -660,6 +718,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       align-items: stretch;
       padding: 0;
       overflow: hidden;
+      position: relative;
     }
     .preview-frame-wrapper {
       width: 100%;
@@ -676,6 +735,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       transition: max-width 0.25s ease;
       display: flex;
       flex-direction: column;
+      position: relative;
     }
     .preview-frame-wrapper iframe {
       width: 100%;
@@ -684,6 +744,97 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       border: none;
       background: #fff;
       display: block;
+    }
+
+    /* Inspector Drawer Styles */
+    .inspector-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 360px;
+      background: #0f172a;
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .inspector-drawer.active {
+      transform: translateX(0);
+    }
+    .inspector-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1120;
+    }
+    .inspector-header h4 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .inspector-breadcrumbs {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: monospace;
+      padding: 0.25rem 0.5rem;
+      background: rgba(255,255,255,0.04);
+      border-radius: 4px;
+      word-break: break-all;
+    }
+    .inspector-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .inspector-field-group label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .inspector-field-group input,
+    .inspector-field-group textarea,
+    .inspector-field-group select {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      color: #fff;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .inspector-field-group input:focus,
+    .inspector-field-group textarea:focus,
+    .inspector-field-group select:focus {
+      border-color: #3b82f6;
+    }
+    .inspector-actions {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
+      background: #0b1120;
     }
     .offline-placeholder {
       flex: 1;
@@ -1117,6 +1268,24 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
               <h3>Web server is stopped</h3>
               <p>Click "Start Servers" above to boot Astro and Payload CMS simultaneously.</p>
               <button class="btn btn-primary" onclick="toggleServers()">▶ Start Servers</button>
+            </div>
+          </div>
+
+          <!-- Feature 034: In-Context Inspector Drawer -->
+          <div id="inspector-drawer" class="inspector-drawer">
+            <div class="inspector-header">
+              <h4 id="inspector-title">🔍 Component Inspector</h4>
+              <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" onclick="closeInspector()">✕</button>
+            </div>
+            <div class="inspector-body">
+              <div id="inspector-breadcrumbs" class="inspector-breadcrumbs">pages.home</div>
+              <div id="inspector-fields-container" style="display: flex; flex-direction: column; gap: 1rem;">
+                <p style="color: #94a3b8; font-size: 0.85rem;">Click any section in the preview to inspect and edit its properties.</p>
+              </div>
+            </div>
+            <div class="inspector-actions">
+              <button id="inspector-btn-up" class="btn btn-secondary" style="flex: 1;" onclick="moveCurrentNode('up')">↑ Move Up</button>
+              <button id="inspector-btn-down" class="btn btn-secondary" style="flex: 1;" onclick="moveCurrentNode('down')">↓ Move Down</button>
             </div>
           </div>
         </div>
@@ -1555,6 +1724,190 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       document.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('preview-wrapper').style.maxWidth = width + 'px';
+    }
+
+    let activeSelectedNodeState = null;
+
+    // Feature 034: In-Context Canvas Inspector Logic
+    window.addEventListener('message', async function(event) {
+      const msg = event.data;
+      if (!msg || msg.source !== 'sitespec:canvas') return;
+
+      if (msg.type === 'sitespec:canvas:select') {
+        const payload = msg.payload;
+        openInspectorForNode(payload);
+      } else if (msg.type === 'sitespec:canvas:deselect') {
+        closeInspector();
+      }
+    });
+
+    async function openInspectorForNode(payload) {
+      const drawer = document.getElementById('inspector-drawer');
+      const titleEl = document.getElementById('inspector-title');
+      const breadcrumbsEl = document.getElementById('inspector-breadcrumbs');
+      const fieldsContainer = document.getElementById('inspector-fields-container');
+      const btnUp = document.getElementById('inspector-btn-up');
+      const btnDown = document.getElementById('inspector-btn-down');
+
+      if (!drawer) return;
+      drawer.classList.add('active');
+
+      breadcrumbsEl.textContent = payload.breadcrumbs ? payload.breadcrumbs.map(b => b.label).join(' > ') : (payload.node?.path?.join('.') || '');
+      titleEl.textContent = '🔍 ' + (payload.node?.type || 'Section') + (payload.node?.id ? ' (' + payload.node.id + ')' : '');
+
+      fieldsContainer.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">Loading node properties...</p>';
+
+      try {
+        const res = await fetch('/api/studio/spec-node/get', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pointer: payload.node })
+        });
+        const data = await res.json();
+        if (data.success && data.node) {
+          activeSelectedNodeState = data.node;
+          renderInspectorFields(data.node);
+
+          btnUp.disabled = !data.node.canMoveUp;
+          btnDown.disabled = !data.node.canMoveDown;
+          btnUp.style.opacity = data.node.canMoveUp ? '1' : '0.4';
+          btnDown.style.opacity = data.node.canMoveDown ? '1' : '0.4';
+        } else {
+          fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.85rem;">Error: ' + (data.error || 'Failed to load node') + '</p>';
+        }
+      } catch (err) {
+        fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.85rem;">Error: ' + err.message + '</p>';
+      }
+    }
+
+    function renderInspectorFields(nodeState) {
+      const container = document.getElementById('inspector-fields-container');
+      container.innerHTML = '';
+
+      if (!nodeState.fields || nodeState.fields.length === 0) {
+        container.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">No editable content properties found for this component.</p>';
+        return;
+      }
+
+      nodeState.fields.forEach(field => {
+        const group = document.createElement('div');
+        group.className = 'inspector-field-group';
+
+        const label = document.createElement('label');
+        label.textContent = field.label;
+        group.appendChild(label);
+
+        let input;
+        if (field.type === 'select') {
+          input = document.createElement('select');
+          (field.options || []).forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt.value;
+            option.textContent = opt.label;
+            if (opt.value === field.value) option.selected = true;
+            input.appendChild(option);
+          });
+          input.onchange = () => saveFieldChange(field.key, input.value, field.isVariant);
+        } else if (field.type === 'textarea') {
+          input = document.createElement('textarea');
+          input.rows = 3;
+          input.value = field.value || '';
+          input.onblur = () => saveFieldChange(field.key, input.value);
+        } else {
+          input = document.createElement('input');
+          input.type = field.type === 'number' ? 'number' : 'text';
+          input.value = field.value !== undefined ? field.value : '';
+          input.onblur = () => saveFieldChange(field.key, input.value);
+          input.onkeydown = (e) => {
+            if (e.key === 'Enter') {
+              input.blur();
+            }
+          };
+        }
+
+        group.appendChild(input);
+        container.appendChild(group);
+      });
+    }
+
+    async function saveFieldChange(fieldKey, value, isVariant = false) {
+      if (!activeSelectedNodeState) return;
+
+      const fullPath = [...activeSelectedNodeState.pointer.path];
+      const keyParts = fieldKey.split('.');
+      keyParts.forEach(k => fullPath.push(isNaN(Number(k)) ? k : Number(k)));
+
+      try {
+        const res = await fetch('/api/studio/spec-node/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: fullPath, value })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showStudioToast('Saved ' + fieldKey + ' to sitespec.yaml', 'success', 'Spec Updated');
+          // Dispatch live reload message to iframe
+          const iframe = document.getElementById('preview-iframe');
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({
+              source: 'sitespec:studio',
+              type: 'sitespec:studio:reload',
+              payload: { soft: true },
+              timestamp: Date.now()
+            }, '*');
+          }
+        } else {
+          showStudioToast(data.error || 'Failed to update specification', 'error', 'Error');
+        }
+      } catch (err) {
+        showStudioToast(err.message, 'error', 'Error');
+      }
+    }
+
+    async function moveCurrentNode(direction) {
+      if (!activeSelectedNodeState) return;
+
+      const pointer = activeSelectedNodeState.pointer;
+      const currentIndex = pointer.path[pointer.path.length - 1];
+      if (typeof currentIndex !== 'number') return;
+
+      const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      const pageSlug = pointer.pageSlug || 'home';
+
+      try {
+        const res = await fetch('/api/studio/spec-node/reorder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pageSlug, fromIndex: currentIndex, toIndex: targetIndex })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showStudioToast('Section reordered in sitespec.yaml', 'success', 'Reordered');
+          // Update local pointer
+          pointer.path[pointer.path.length - 1] = targetIndex;
+          openInspectorForNode({ node: pointer });
+          // Reload canvas
+          const iframe = document.getElementById('preview-iframe');
+          if (iframe && iframe.contentWindow) {
+            iframe.contentWindow.postMessage({
+              source: 'sitespec:studio',
+              type: 'sitespec:studio:reload',
+              payload: { soft: true },
+              timestamp: Date.now()
+            }, '*');
+          }
+        } else {
+          showStudioToast(data.error || 'Failed to reorder sections', 'error', 'Error');
+        }
+      } catch (err) {
+        showStudioToast(err.message, 'error', 'Error');
+      }
+    }
+
+    function closeInspector() {
+      const drawer = document.getElementById('inspector-drawer');
+      if (drawer) drawer.classList.remove('active');
+      activeSelectedNodeState = null;
     }
 
     function reloadPreview() {
