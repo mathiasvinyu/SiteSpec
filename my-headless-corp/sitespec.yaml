@@ -501,15 +501,6 @@ pages:
             agents.
         region: hero
         variant: compact
-      - componentType: logo-cloud
-        emptyState: renderStaticPropsOnly
-        id: sec-trusted-by
-        intent: socialProof
-        props:
-          headline: Trusted by a dozen Mission-Critical Engineering Teams
-          overline: Social Proof
-        region: main
-        variant: default
       - componentType: feature-grid
         emptyState: renderStaticPropsOnly
         id: sec-capabilities
@@ -532,6 +523,15 @@ pages:
             one surface.
         region: main
         variant: bento-box
+      - componentType: logo-cloud
+        emptyState: renderStaticPropsOnly
+        id: sec-trusted-by
+        intent: socialProof
+        props:
+          headline: Trusted by a dozen Mission-Critical Engineering Teams
+          overline: Social Proof
+        region: main
+        variant: default
       - componentType: pricing-table
         emptyState: renderStaticPropsOnly
         id: sec-pricing
@@ -573,7 +573,7 @@ pages:
         id: sec-faq
         intent: educationalContent
         props:
-          headline: Frequently Asked Questions
+          headline: Frequently Asked Questions!
           items:
             - answer: Our eBPF probes operate strictly in kernel space with less than 0.8%
                 total CPU footprint under maximum transaction throughput.
