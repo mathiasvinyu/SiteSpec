@@ -1,4 +1,5 @@
 import { BlueprintCollection, ValidationReport, DiagnosticItem } from "@sitespec/visualization-core";
+import { applySpecAssessment } from "./spec-assessment.js";
 
 export function evaluateGovernanceValidation(blueprints: BlueprintCollection): ValidationReport {
   const diagnostics: DiagnosticItem[] = [];
@@ -32,10 +33,10 @@ export function evaluateGovernanceValidation(blueprints: BlueprintCollection): V
   const scoreFacet = (complete: boolean) => (complete ? 100 : 0);
 
   const overallValid = (hasArch || hasSpec) && diagnostics.filter((d) => d.level === "error").length === 0;
-  const readyForGeneration = hasSpec || (hasArch && hasContent && hasDesign);
+  const readyForGeneration = !hasSpec && hasArch && hasContent && hasDesign;
 
-  return {
-    blueprintStatus: hasSpec ? "approved" : readyForGeneration ? "review" : "draft",
+  const report: ValidationReport = {
+    blueprintStatus: readyForGeneration ? "review" : "draft",
     overallValid,
     readyForGeneration,
     completeness: {
@@ -47,5 +48,7 @@ export function evaluateGovernanceValidation(blueprints: BlueprintCollection): V
     },
     diagnostics
   };
+  return applySpecAssessment(report, blueprints.siteSpec);
+
 }
 

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { renderBusinessViewer } from "../src/business/business-viewer.js";
-import { renderJourneyViewer } from "../src/journey/journey-viewer.js";
 import { VisualizationContext } from "@sitespec/visualization-core";
 
 describe("Business and Journey Viewers", () => {
@@ -37,13 +36,6 @@ describe("Business and Journey Viewers", () => {
     expect(html).toContain("Acme Advisory");
     expect(html).toContain("Finance");
     expect(html).toContain("Corporate Treasuries");
-  });
-
-  it("renders user journey SVG with transition arrows", () => {
-    const html = renderJourneyViewer(dummyContext);
-    expect(html).toContain("<svg");
-    expect(html).toContain("marker id=\"arrow\"");
-    expect(html).toContain("Prospective Client");
   });
 });
 

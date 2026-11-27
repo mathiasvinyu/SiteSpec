@@ -120,6 +120,8 @@ export interface ApprovalManifest {
   approver: string;
   notes?: string;
   signedChecklist: Record<string, boolean>;
+  /** Results of the automated checks at the moment of approval. */
+  automatedGates?: Record<string, boolean>;
 }
 
 export interface BlueprintCollection {

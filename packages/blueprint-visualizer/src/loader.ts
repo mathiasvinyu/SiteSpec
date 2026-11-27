@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import yaml from "yaml";
 import { BlueprintCollection, VisualizationContext, ValidationReport } from "@sitespec/visualization-core";
+import { applySpecAssessment } from "./governance/spec-assessment.js";
 
 export function loadYamlOrJson(filePath: string): Record<string, unknown> {
   const resolved = path.resolve(filePath);
@@ -77,6 +78,12 @@ export function detectAndLoadBlueprints(entryPath: string): BlueprintCollection 
 }
 
 export function createDefaultValidationReport(blueprints: BlueprintCollection): ValidationReport {
+  const presence = createPresenceReport(blueprints);
+  return applySpecAssessment(presence, blueprints.siteSpec);
+}
+
+/** Presence-only scoring of loaded blueprints; says nothing about validity or approval. */
+function createPresenceReport(blueprints: BlueprintCollection): ValidationReport {
   const hasBusiness = Boolean(blueprints.businessProfile);
   const hasArch = Boolean(blueprints.architecture);
   const hasContent = Boolean(blueprints.contentModel);
@@ -86,9 +93,9 @@ export function createDefaultValidationReport(blueprints: BlueprintCollection): 
   const calcScore = (exists: boolean) => (exists ? 100 : 0);
 
   return {
-    blueprintStatus: hasSpec ? "approved" : "review",
+    blueprintStatus: "review",
     overallValid: hasArch || hasSpec,
-    readyForGeneration: hasSpec || (hasArch && hasContent && hasDesign),
+    readyForGeneration: !hasSpec && hasArch && hasContent && hasDesign,
     completeness: {
       businessProfile: { complete: hasBusiness, score: calcScore(hasBusiness), missing: hasBusiness ? [] : ["Business Profile not loaded"] },
       architecture: { complete: hasArch, score: calcScore(hasArch), missing: hasArch ? [] : ["Architecture Blueprint not loaded"] },
