@@ -9,6 +9,13 @@ const EXAMPLE = path.resolve(process.cwd(), "examples/veridian-peak-advisory.sit
 
 function load(): Doc {
   const doc = structuredClone(parseSiteSpec(fs.readFileSync(EXAMPLE, "utf8"))) as Doc;
+  // The example now ships its own research and page mappings; start clean so this
+  // fixture's overlay below is the only source of blueprint data.
+  delete doc.research;
+  delete doc.urlMigration;
+  doc.pages.forEach((p: Doc) => {
+    for (const k of ["purpose", "rationale", "audienceIds", "goalIds", "evidenceIds"]) delete p[k];
+  });
   doc.research = {
     findings: [
       {

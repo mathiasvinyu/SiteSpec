@@ -26,25 +26,23 @@ describe("Canonical Serialization & SHA-256 Content Hashing (User Story 2)", () 
     expect(hashA).toBe(hashB);
 
     // Reorder top-level keys and verify hash invariance
-    const reordered: Record<string, unknown> = {
-      navigation: fromYaml.navigation,
-      pages: fromYaml.pages,
-      pageTemplates: fromYaml.pageTemplates,
-      contentModel: fromYaml.contentModel,
-      designSystem: fromYaml.designSystem,
-      business: fromYaml.business,
-      site: fromYaml.site,
-      metadata: {
-        ...(fromYaml.metadata as Record<string, unknown>),
-        updatedAt: "2030-01-01T00:00:00Z" // volatile timestamp ignored
-      },
-      specVersion: fromYaml.specVersion,
-      $schema: fromYaml.$schema,
-      forms: fromYaml.forms,
-      assets: fromYaml.assets,
-      deploymentProfiles: fromYaml.deploymentProfiles,
-      extensions: fromYaml.extensions
-    };
+    // Reverse the root key order generically so keys added to the schema later
+    // (research, urlMigration, ...) can never be silently left out of this check.
+    const reordered: Record<string, unknown> = Object.fromEntries(
+      Object.entries(fromYaml)
+        .reverse()
+        .map(([key, value]) =>
+          key === "metadata"
+            ? [
+                key,
+                {
+                  ...(value as Record<string, unknown>),
+                  updatedAt: "2030-01-01T00:00:00Z" // volatile timestamp ignored
+                }
+              ]
+            : [key, value]
+        )
+    );
     expect(computeContentHash(reordered)).toBe(hashA);
   });
 

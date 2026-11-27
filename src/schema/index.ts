@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { UrlMigrationSchema, ResearchSchema } from "./blueprint.js";
 import { ContentModelSchema } from "./content-model.js";
 import { DesignSystemSchema } from "./design-system.js";
 import { MetadataSchema } from "./metadata.js";
@@ -44,6 +45,8 @@ export const SiteSpecV1Schema = z
     pageTemplates: z.array(PageTemplateSchema).min(1),
     pages: z.array(PageSchema).min(1),
     navigation: z.array(NavigationSchema).min(1),
+    research: ResearchSchema.optional(),
+    urlMigration: UrlMigrationSchema.optional(),
     forms: z.array(FormSchema).optional(),
     interactiveForms: z.array(InteractiveFormSpecSchema).optional(),
     searchFilters: z.array(SearchFilterSpecSchema).optional(),

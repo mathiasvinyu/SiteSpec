@@ -1,3 +1,4 @@
+import { PageBlueprintShape } from "./blueprint.js";
 import { z } from "zod";
 import { ComponentInstanceSchema, RegionIdSchema } from "./components.js";
 import { FieldDefinitionSchema } from "./content-model.js";
@@ -67,6 +68,7 @@ export const PageSchema = z
     contentTypeId: KebabIdSchema.optional(),
     taxonomyId: KebabIdSchema.optional(),
     templateId: KebabIdSchema,
+    ...PageBlueprintShape,
     seo: PageSeoSchema,
     sections: z.array(ComponentInstanceSchema).min(1),
     extensions: ExtensionsEnvelopeSchema.optional()

@@ -7,7 +7,7 @@ metadata:
   status: "approved"
   createdAt: "2026-10-28T09:00:00Z"
   updatedAt: "2026-10-28T10:30:00Z"
-  contentHash: "sha256:245578062e9d2757628ccc6f3a8c6838318afa33b32899f6d700ffbedbc4c9da"
+  contentHash: "sha256:05459e39177b671446bffd1330a19ea1d969cd6971c1841ea1ab937aa88a182b"
   authors:
     - name: "Platform Architecture Team"
       role: "Specification Architect"
@@ -523,6 +523,10 @@ pages:
     path: "/"
     isHome: true
     templateId: "tpl-standard-marketing"
+    purpose: "Orient visitors and route them to the right service or a discovery call"
+    audienceIds: ["industrial-executives", "facility-directors"]
+    goalIds: ["primary-consultation-booking"]
+    evidenceIds: ["finding-roi-first", "finding-proof-needed"]
     seo:
       title: "Industrial Decarbonization & Thermal Engineering"
       description: "Veridian Peak Advisory engineers capital-grade waste heat recovery, microgrids, and net-zero roadmaps for European manufacturers."
@@ -661,6 +665,10 @@ pages:
     isHome: false
     contentTypeId: "service"
     templateId: "tpl-standard-marketing"
+    purpose: "Let each audience find the service that matches their decarbonization problem"
+    audienceIds: ["industrial-executives", "facility-directors"]
+    goalIds: ["primary-consultation-booking"]
+    evidenceIds: ["finding-roi-first", "finding-legacy-urls"]
     seo:
       title: "Industrial Energy & Decarbonization Engineering Services"
       description: "Explore our turnkey engineering practices across waste-heat recovery, industrial microgrids, and EU/UK carbon compliance."
@@ -710,6 +718,10 @@ pages:
     isHome: false
     contentTypeId: "service"
     templateId: "tpl-collection-detail"
+    purpose: "Explain one service in engineering terms and lead to a booking"
+    audienceIds: ["facility-directors"]
+    goalIds: ["primary-consultation-booking"]
+    evidenceIds: ["finding-proof-needed"]
     seo:
       title: "{item.title} — Industrial Engineering"
       description: "{item.shortSummary}"
@@ -743,6 +755,10 @@ pages:
     isHome: false
     contentTypeId: "case-study"
     templateId: "tpl-standard-marketing"
+    purpose: "Give comparable, quantified proof in one place"
+    audienceIds: ["industrial-executives"]
+    goalIds: ["case-study-validation"]
+    evidenceIds: ["finding-roi-first", "finding-proof-needed"]
     seo:
       title: "Verified Industrial Decarbonization Case Studies"
       description: "Read audited engineering outcomes across European steel, chemical, and food processing facilities."
@@ -791,6 +807,10 @@ pages:
     isHome: false
     contentTypeId: "case-study"
     templateId: "tpl-collection-detail"
+    purpose: "Show the measured outcome of a single engagement"
+    audienceIds: ["industrial-executives", "facility-directors"]
+    goalIds: ["case-study-validation"]
+    evidenceIds: ["finding-roi-first"]
     seo:
       title: "{item.title} | Case Study"
       description: "How Veridian Peak delivered verified energy savings for {item.clientName}."
@@ -824,6 +844,9 @@ pages:
     path: "/about"
     isHome: false
     templateId: "tpl-standard-marketing"
+    purpose: "Establish credibility and team depth before a first call"
+    audienceIds: ["industrial-executives"]
+    goalIds: ["primary-consultation-booking"]
     seo:
       title: "About Our Chartered Engineering Practice & Partners"
       description: "Meet the principal thermodynamic and grid engineers leading Veridian Peak Advisory across London and Munich."
@@ -887,6 +910,10 @@ pages:
     path: "/contact"
     isHome: false
     templateId: "tpl-standard-marketing"
+    purpose: "Capture a discovery request with minimal friction"
+    audienceIds: ["industrial-executives", "facility-directors"]
+    goalIds: ["primary-consultation-booking"]
+    evidenceIds: ["finding-contact-friction"]
     seo:
       title: "Book a Technical Discovery Assessment"
       description: "Contact Veridian Peak Advisory in London or Munich to scope your facility's decarbonization and heat-recovery potential."
@@ -915,6 +942,8 @@ pages:
     path: "/privacy-policy"
     isHome: false
     templateId: "tpl-standard-marketing"
+    purpose: "Meet legal disclosure obligations"
+    audienceIds: ["industrial-executives", "facility-directors"]
     seo:
       title: "Privacy & Data Protection Policy"
       description: "How Veridian Peak Advisory Ltd processes business contact and enquiry data under UK and EU GDPR."
@@ -999,6 +1028,70 @@ deploymentProfiles:
     securityPosture:
       enforceHttps: true
       contentSecurityPolicyMode: "strict"
+
+research:
+  iaRationale: "Navigation follows the two decisions both audiences make: understand the service offer, then validate it against comparable case studies, with one consistent path to the discovery booking."
+  sources:
+    - id: "src-workshop"
+      type: "stakeholderWorkshop"
+      title: "Leadership positioning workshop (illustrative sample data)"
+      date: "2026-09-08"
+    - id: "src-exec-interviews"
+      type: "interview"
+      title: "Plant and sustainability leader interviews (illustrative sample data)"
+      date: "2026-09-15"
+      participants: "Six operations and sustainability leads"
+    - id: "src-analytics"
+      type: "analytics"
+      title: "Legacy site analytics review (illustrative sample data)"
+      date: "2026-09-20"
+    - id: "src-content-audit"
+      type: "contentAudit"
+      title: "Legacy site content and inbound-link audit (illustrative sample data)"
+      date: "2026-09-22"
+  findings:
+    - id: "finding-roi-first"
+      statement: "Executives look for quantified return before technical detail."
+      sourceIds: ["src-exec-interviews", "src-analytics"]
+      confidence: "medium"
+      audienceIds: ["industrial-executives"]
+      implication: "Lead service and case-study pages with measured outcomes."
+    - id: "finding-proof-needed"
+      statement: "Facility directors want comparable plant references before booking a call."
+      sourceIds: ["src-exec-interviews", "src-workshop"]
+      confidence: "medium"
+      audienceIds: ["facility-directors"]
+      implication: "Surface case studies from service pages."
+    - id: "finding-legacy-urls"
+      statement: "Legacy capability URLs still receive inbound links."
+      sourceIds: ["src-content-audit"]
+      confidence: "high"
+      implication: "Redirect retired paths to the closest current page."
+    - id: "finding-contact-friction"
+      statement: "Visitors abandon the legacy contact form before completing it."
+      sourceIds: ["src-analytics"]
+      confidence: "low"
+      implication: "Shorten the discovery request form."
+
+urlMigration:
+  urlMap:
+    - id: "legacy-capabilities"
+      legacyPath: "/capabilities"
+      action: "redirect"
+      targetPageId: "page-services-index"
+    - id: "legacy-projects"
+      legacyPath: "/projects"
+      action: "redirect"
+      targetPageId: "page-case-studies-index"
+    - id: "legacy-team"
+      legacyPath: "/our-team"
+      action: "merge"
+      targetPageId: "page-about"
+      note: "Team profiles are consolidated into the About page."
+    - id: "legacy-news"
+      legacyPath: "/news"
+      action: "retire"
+      note: "No replacement; content is outdated."
 
 extensions:
   x-sitespec-studio:

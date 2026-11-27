@@ -1,3 +1,4 @@
+import { runBlueprintConsistencyChecks } from "./blueprint-checks.js";
 import { ContentType, FieldDefinition, SiteSpecV1, ValidationDiagnostic } from "../types/sitespec.js";
 import { meetsContrastTarget } from "./wcag-contrast.js";
 
@@ -198,6 +199,8 @@ export function runStage3ConsistencyValidation(spec: SiteSpecV1): ValidationDiag
 
   // 7. VAL-CON-007: Advisory Quality Warnings (Non-blocking 'warning' severity)
   emitAdvisoryWarnings(spec, diagnostics);
+
+  diagnostics.push(...runBlueprintConsistencyChecks(spec));
 
   return diagnostics;
 }

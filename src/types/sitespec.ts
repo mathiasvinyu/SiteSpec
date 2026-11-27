@@ -471,6 +471,11 @@ export interface Page {
   contentTypeId?: string;
   taxonomyId?: string;
   templateId: string;
+  purpose?: string;
+  rationale?: string;
+  audienceIds?: string[];
+  goalIds?: string[];
+  evidenceIds?: string[];
   seo: {
     title: string;
     description: string;
@@ -552,6 +557,54 @@ export interface DeploymentProfile {
   extensions?: ExtensionsEnvelope;
 }
 
+export type ResearchSourceType =
+  | "interview"
+  | "survey"
+  | "analytics"
+  | "stakeholderWorkshop"
+  | "contentAudit"
+  | "competitorReview"
+  | "usabilityTest"
+  | "other";
+
+export interface ResearchSource {
+  id: string;
+  type: ResearchSourceType;
+  title: string;
+  date?: string;
+  participants?: string;
+  notes?: string;
+}
+
+export interface ResearchFinding {
+  id: string;
+  statement: string;
+  sourceIds: string[];
+  confidence: "low" | "medium" | "high";
+  audienceIds?: string[];
+  implication?: string;
+}
+
+export interface Research {
+  sources: ResearchSource[];
+  findings: ResearchFinding[];
+  iaRationale?: string;
+}
+
+export type MigrationAction = "redirect" | "merge" | "retire" | "keep";
+
+export interface UrlMigrationEntry {
+  id: string;
+  legacyPath: string;
+  action: MigrationAction;
+  targetPageId?: string;
+  note?: string;
+}
+
+export interface UrlMigration {
+  urlMap: UrlMigrationEntry[];
+}
+
 export interface SiteSpecV1 {
   $schema?: string;
   specVersion: string;
@@ -563,6 +616,8 @@ export interface SiteSpecV1 {
   pageTemplates: PageTemplate[];
   pages: Page[];
   navigation: Navigation[];
+  research?: Research;
+  urlMigration?: UrlMigration;
   forms?: Form[];
   assets?: AssetDescriptor[];
   deploymentProfiles?: DeploymentProfile[];

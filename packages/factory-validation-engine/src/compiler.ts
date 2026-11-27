@@ -26,6 +26,10 @@ export class ArchetypeCompiler {
 
   public static compileArchetypeToSiteSpec(archetype: ArchetypeDefinition): CompiledSiteSpecResult {
     const base = this.getBaseSpec();
+    // The canonical example carries Veridian-specific research evidence and legacy URL
+    // mappings; they reference Veridian page ids and must not leak into archetype specs.
+    delete (base as Record<string, unknown>).research;
+    delete (base as Record<string, unknown>).urlMigration;
 
     // 1. Spec Metadata & Site Identity
     base.metadata.id = `sitespec-${archetype.id}`;

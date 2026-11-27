@@ -1,3 +1,4 @@
+import { runBlueprintReferentialChecks } from "./blueprint-checks.js";
 import { ComponentInstance, NavigationItem, SiteSpecV1, ValidationDiagnostic } from "../types/sitespec.js";
 
 function checkUniqueIds(
@@ -401,6 +402,8 @@ export function runStage2ReferentialValidation(spec: SiteSpecV1): ValidationDiag
 
     walkNavItems(nav.items, `$.navigation[${nIdx}].items`);
   });
+
+  diagnostics.push(...runBlueprintReferentialChecks(spec));
 
   return diagnostics;
 }
