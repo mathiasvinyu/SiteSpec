@@ -4,6 +4,9 @@ import path from "node:path";
 export default defineConfig({
   resolve: {
     alias: {
+      "@sitespec/core": path.resolve(__dirname, "src/index.ts"),
+      "@sitespec/factory-validation-engine": path.resolve(__dirname, "packages/factory-validation-engine/src/index.ts"),
+      "@sitespec/pattern-library": path.resolve(__dirname, "packages/pattern-library/src/index.ts"),
       "@sitespec/diff-engine": path.resolve(__dirname, "packages/diff-engine/src/index.ts"),
       "@sitespec/change-analysis": path.resolve(__dirname, "packages/change-analysis/src/index.ts"),
       "@sitespec/impact-analysis": path.resolve(__dirname, "packages/impact-analysis/src/index.ts"),

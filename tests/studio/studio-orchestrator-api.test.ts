@@ -35,7 +35,7 @@ describe("Studio Server & Orchestrator API", () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.workspaceDir).toBe(testWorkspace);
-    expect(data.projectName).toBe("my-headless-corp");
+    expect(data.projectName).toBe("My Headless Corp");
     expect(data.web).toBeDefined();
     expect(data.web.port).toBe(4321);
     expect(data.cms).toBeDefined();

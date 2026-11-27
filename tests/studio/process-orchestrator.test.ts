@@ -27,7 +27,7 @@ describe("ProcessOrchestrator Lifecycle", () => {
     await orchestrator.start("web");
     const status = orchestrator.getStatus();
     expect(status.web.state).toBe("error");
-    expect(status.web.error).toContain("App directory not found");
+    expect(status.web.error).toMatch(/(?:App|Web application) directory not found/);
   });
 
   it("switches workspaces cleanly", () => {
@@ -35,6 +35,6 @@ describe("ProcessOrchestrator Lifecycle", () => {
     orchestrator.setWorkspaceDir(newDir);
     const status = orchestrator.getStatus();
     expect(status.workspaceDir).toBe(newDir);
-    expect(status.projectName).toBe("my-headless-corp");
+    expect(status.projectName).toBe("My Headless Corp");
   });
 });

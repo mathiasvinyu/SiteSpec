@@ -11,7 +11,6 @@
   "dependencies": {
     "@sitespec/audit-trail": "*",
     "@sitespec/blueprint-diff": "*",
-    "@sitespec/canonical": "*",
     "@sitespec/diff-engine": "*",
     "@sitespec/governance-model": "*",
     "@sitespec/refinement-assistant": "*",
@@ -27,4 +26,3 @@
     "typescript": "^5.5.4"
   }
 }
-

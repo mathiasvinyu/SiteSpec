@@ -11,17 +11,18 @@
   "scripts": {
     "build": "tsc && cp src/studio/preview-bridge.js dist/studio/preview-bridge.js",
     "test": "vitest run",
-    "sitespec": "node ./dist/cli/sitespec.js",
-    "studio": "node ./dist/cli/sitespec.js studio",
+    "sitespec": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts",
+    "studio": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts studio",
     "create": "node ./packages/create-sitespec/bin/create-sitespec.js",
     "test:browser": "playwright test",
     "test:browser:ui": "playwright test --ui",
     "test:browser:headed": "playwright test --headed",
-    "preview": "node ./dist/cli/sitespec.js preview examples/veridian-peak-advisory.sitespec.yaml",
-    "validate:example": "node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
-    "export:schema": "node ./dist/cli/sitespec.js export-schema --out schemas/v1/sitespec.schema.json"
+    "preview": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts preview examples/veridian-peak-advisory.sitespec.yaml",
+    "validate:example": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
+    "export:schema": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts export-schema --out schemas/v1/sitespec.schema.json"
   },
   "dependencies": {
+    "commander": "^15.1.0",
     "yaml": "^2.6.0",
     "zod": "^3.23.8",
     "zod-to-json-schema": "^3.23.5"
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.0",
     "@types/node": "^20.14.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.4",
     "vitest": "^2.1.0"
   },

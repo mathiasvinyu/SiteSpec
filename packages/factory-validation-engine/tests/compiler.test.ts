@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ArchetypeRegistry } from '../src/archetypes/registry.js';
 import { ArchetypeCompiler } from '../src/compiler.js';
-import { loadAndValidateSpec } from '../../astro-generator/dist/pipeline/01-load-spec.js';
+import { loadAndValidateSpec } from '../../astro-generator/src/pipeline/01-load-spec.js';
 
 describe('ArchetypeCompiler Unit Tests', () => {
   it('should compile all 10 registered archetypes into schema-valid SiteSpecs', () => {
