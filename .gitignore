@@ -24,3 +24,12 @@ playwright-report/
 test-results/
 studio-site/
 
+# Examples & Demo Sites
+examples/
+my-demo-site
+my-demo-site/
+my-headless-corp
+my-headless-corp/
+demo-sites/
+demos/
+

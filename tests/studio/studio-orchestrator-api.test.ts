@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import http from "node:http";
+import fs from "node:fs";
 import path from "node:path";
 import { startStudioServer } from "../../src/studio/server.js";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
@@ -7,7 +8,9 @@ import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
 describe("Studio Server & Orchestrator API", () => {
   let server: http.Server;
   const testPort = 3567;
-  const testWorkspace = path.resolve(process.cwd(), "my-headless-corp");
+  const testWorkspace = fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp"))
+    ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
+    : path.resolve(process.cwd(), "my-headless-corp");
 
   beforeAll(async () => {
     server = startStudioServer({

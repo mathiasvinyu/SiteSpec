@@ -86,7 +86,7 @@ function main(): void {
     const projectName = args[1] || "my-sitespec-site";
     let archetype = "saas";
     let cms: "payload" | "none" = "payload";
-    let outDir = projectName;
+    let outDir = path.join("demo-sites", projectName);
 
     for (let i = 2; i < args.length; i++) {
       if (args[i] === "--archetype" && args[i + 1]) {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
+import fs from "node:fs";
 import path from "node:path";
 
 describe("ProcessOrchestrator Lifecycle", () => {
@@ -31,7 +32,9 @@ describe("ProcessOrchestrator Lifecycle", () => {
   });
 
   it("switches workspaces cleanly", () => {
-    const newDir = path.resolve(process.cwd(), "my-headless-corp");
+    const newDir = fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp"))
+      ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
+      : path.resolve(process.cwd(), "my-headless-corp");
     orchestrator.setWorkspaceDir(newDir);
     const status = orchestrator.getStatus();
     expect(status.workspaceDir).toBe(newDir);

@@ -27,14 +27,16 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
   const port = options.port || 3456;
   const outDir = options.outDir || path.resolve(process.cwd(), "studio-site");
   
-  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or check my-headless-corp
+  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or check demo-sites/my-headless-corp / my-headless-corp
   let activeWorkspaceDir = options.workspaceDir
     ? path.resolve(options.workspaceDir)
     : fs.existsSync(path.resolve(process.cwd(), "sitespec.yaml"))
       ? process.cwd()
-      : fs.existsSync(path.resolve(process.cwd(), "my-headless-corp/sitespec.yaml"))
-        ? path.resolve(process.cwd(), "my-headless-corp")
-        : process.cwd();
+      : fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp/sitespec.yaml"))
+        ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
+        : fs.existsSync(path.resolve(process.cwd(), "my-headless-corp/sitespec.yaml"))
+          ? path.resolve(process.cwd(), "my-headless-corp")
+          : process.cwd();
 
   const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
 
@@ -48,7 +50,20 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       const entries = fs.readdirSync(rootDir, { withFileTypes: true });
       for (const ent of entries) {
         if (ent.isDirectory() && !ent.name.startsWith(".") && ent.name !== "node_modules" && ent.name !== "dist" && ent.name !== "tmp") {
-          scanDirs.push(path.join(rootDir, ent.name));
+          const subDir = path.join(rootDir, ent.name);
+          scanDirs.push(subDir);
+          if (ent.name === "demo-sites" || ent.name === "demos") {
+            try {
+              const subEntries = fs.readdirSync(subDir, { withFileTypes: true });
+              for (const subEnt of subEntries) {
+                if (subEnt.isDirectory() && !subEnt.name.startsWith(".")) {
+                  scanDirs.push(path.join(subDir, subEnt.name));
+                }
+              }
+            } catch {
+              // ignore unreadable subdirectories
+            }
+          }
         }
       }
     } catch {
