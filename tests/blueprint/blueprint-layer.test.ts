@@ -7,7 +7,7 @@ import { PageSchema } from "../../src/schema/pages-navigation.js";
 import { ResearchSchema, UrlMigrationSchema } from "../../src/schema/blueprint.js";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE = path.resolve(process.cwd(), "examples/veridian-peak-advisory.sitespec.yaml");
+const EXAMPLE = path.resolve(process.cwd(), "fixtures/reference-project/sitespec.yaml");
 const CONTRACT = path.resolve(process.cwd(), "specs/001-define-sitespec-v1/contracts/sitespec.schema.json");
 
 type Doc = Record<string, any>;
@@ -21,7 +21,7 @@ const run = (doc: Doc) => validateSiteSpec(rehash(doc) as any, { verifyContentHa
 const codes = (items: Array<{ code: string }>) => items.map((i) => i.code);
 
 describe("Blueprint layer: research, traceability and URL migration", () => {
-  it("validates the Veridian example with zero errors and zero warnings", () => {
+  it("validates the reference project with zero errors and zero warnings", () => {
     const result = run(load());
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);

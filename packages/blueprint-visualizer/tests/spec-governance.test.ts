@@ -10,7 +10,7 @@ import { renderApprovalWorkflow, APPROVAL_SCRIPT } from "../src/governance/appro
 import { signApprovalManifest } from "../src/governance/manifest-signer.js";
 
 type Doc = Record<string, any>;
-const EXAMPLE = path.resolve(process.cwd(), "examples/veridian-peak-advisory.sitespec.yaml");
+const EXAMPLE = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
 const load = (): Doc => structuredClone(yaml.parse(fs.readFileSync(EXAMPLE, "utf8")));
 const rehash = (d: Doc): Doc => {
   d.metadata.contentHash = computeContentHash(d);

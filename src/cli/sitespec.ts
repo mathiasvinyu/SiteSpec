@@ -26,8 +26,10 @@ import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { handleReviewCli } from "@sitespec/review-workflow";
 import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visualizer";
 import { handleAnalystCli } from "@sitespec/cli-analyst";
-import { initializeSiteSpec, ARCHETYPES } from "./init-command.js";
+import { initializeSiteSpec, ARCHETYPES, DEFAULT_TEMPLATE, SAMPLE_TEMPLATES } from "./init-command.js";
 import { runGenerateCommand } from "./generate-command.js";
+import { stampContentHash } from "./content-hash-stamp.js";
+import { REFERENCE_PROJECT_SPEC } from "./reference-project.js";
 import { startStudioServer } from "../studio/server.js";
 import { spinHeadlessWorkspace } from "./spin-orchestrator.js";
 import { generateSiteSpecFromDiscovery } from "../studio/discovery-engine.js";
@@ -50,8 +52,8 @@ function printUsage(): void {
   console.log(`Usage:
   sitespec studio [--port 3456] [--dir <workspace>] [--out <dir>]
   sitespec spin <project-name> [--archetype professional-services|local-business|saas|contractor] [--cms payload|none] [--out <dir>]
-  sitespec init [--name "Site Name"] [--template professional-services|local-business|saas|enterprise] [--out <dir>]
-  sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean] [--cms payload|none]
+  sitespec init [--name "Site Name"] [--template research-first|professional-services|local-business|saas|enterprise|contractor] [--out <dir>]   (default: research-first)
+  sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean] [--draft] [--strict-warnings] [--cms payload|none]\n    (refuses unless the spec is valid, approved, hash-verified and free of TODO placeholders; --draft builds a preview anyway)
 
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
@@ -167,7 +169,7 @@ function main(): void {
   if (command === "init") {
 
     let name = "My New Website";
-    let template = "professional-services";
+    let template = DEFAULT_TEMPLATE;
     let outDir = ".";
 
     for (let i = 1; i < args.length; i++) {
@@ -186,10 +188,23 @@ function main(): void {
     try {
       const res = initializeSiteSpec({ name, template, outDir });
       console.log(`✓ Created new SiteSpec blueprint at ${res.outPath} using "${template}" template.`);
-      console.log(`\nNext steps:`);
-      console.log(`  1. Review & customize your spec: ${res.outPath}`);
-      console.log(`  2. Validate: sitespec validate ${res.outPath}`);
-      console.log(`  3. Generate website: sitespec generate ${res.outPath}`);
+      if (SAMPLE_TEMPLATES.includes(template)) {
+        console.log(`\n⚠ "${template}" is a complete sample site for a fictional business. Only the site name and domain were replaced;`);
+        console.log(`  all other copy (descriptions, legal text, contacts, audiences) still belongs to the sample.`);
+        console.log(`  For a real project, start blank instead: sitespec init --name "${name}" --template research-first`);
+        console.log(`\nNext steps:`);
+        console.log(`  1. Replace the sample copy in: ${res.outPath}`);
+        console.log(`  2. Validate: sitespec validate ${res.outPath}`);
+        console.log(`  3. Generate website: sitespec generate ${res.outPath}`);
+      } else {
+        console.log(`\nNext steps (research first, then structure, then build):`);
+        console.log(`  1. Fill in audiences and goals, then record research sources and findings in: ${res.outPath}`);
+        console.log(`  2. Replace each TODO (find them with: grep -n TODO ${res.outPath})`);
+        console.log(`  3. Validate as you go: sitespec validate ${res.outPath} --strict-warnings`);
+        console.log(`  4. Re-stamp the content hash after editing: sitespec hash ${res.outPath} --write`);
+        console.log(`  5. Generate website: sitespec generate ${res.outPath}`);
+        console.log(`\nFull walkthrough: docs/research-to-spec.md`);
+      }
       process.exit(0);
     } catch (err: any) {
       console.error(`Error initializing SiteSpec: ${err.message}`);
@@ -206,6 +221,8 @@ function main(): void {
 
     let outDir = "dist-site";
     let clean = false;
+    let draft = false;
+    let strictWarnings = false;
 
     for (let i = 2; i < args.length; i++) {
       if (args[i] === "--out" && args[i + 1]) {
@@ -213,12 +230,16 @@ function main(): void {
         i++;
       } else if (args[i] === "--clean") {
         clean = true;
+      } else if (args[i] === "--draft") {
+        draft = true;
+      } else if (args[i] === "--strict-warnings") {
+        strictWarnings = true;
       }
     }
 
-    runGenerateCommand({ specFile: fileArg, outDir, clean })
+    runGenerateCommand({ specFile: fileArg, outDir, clean, draft, strictWarnings })
       .then((res) => {
-        console.log(`✓ Successfully compiled website to ${res.outDir}`);
+        console.log(`✓ Successfully compiled ${res.draft ? "DRAFT " : ""}website to ${res.outDir}`);
         console.log(`  Generated ${res.filesCount} production files.`);
         process.exit(0);
       })
@@ -280,7 +301,7 @@ function main(): void {
   }
 
   if (command === "visualize") {
-    const fileArg = args[1] || "examples/veridian-peak-advisory.sitespec.yaml";
+    const fileArg = args[1] || REFERENCE_PROJECT_SPEC;
     const filePath = path.resolve(process.cwd(), fileArg);
     if (!fs.existsSync(filePath)) {
       console.error(`Error: Blueprint/specification file not found at ${filePath}`);
@@ -322,7 +343,7 @@ function main(): void {
   }
 
   if (command === "preview") {
-    const fileArg = args[1] || "examples/veridian-peak-advisory.sitespec.yaml";
+    const fileArg = args[1] || REFERENCE_PROJECT_SPEC;
     const filePath = path.resolve(process.cwd(), fileArg);
     if (!fs.existsSync(filePath)) {
       console.error(`Error: Specification file not found at ${filePath}`);
@@ -359,12 +380,17 @@ function main(): void {
     const digest = computeContentHash(parsed);
 
     if (writeInPlace) {
-      if (parsed.metadata && typeof parsed.metadata === "object") {
-        (parsed.metadata as Record<string, unknown>).contentHash = digest;
+      // Edit only the hash value so the author's key order and comments survive.
+      let updated = stampContentHash(content, digest);
+      if (updated === null) {
+        // No existing contentHash entry to edit in place: fall back to re-serializing the document.
+        if (parsed.metadata && typeof parsed.metadata === "object") {
+          (parsed.metadata as Record<string, unknown>).contentHash = digest;
+        }
+        const ext = filePath.endsWith(".json") ? "json" : "yaml";
+        updated = formatSiteSpec(parsed as unknown as SiteSpecV1, ext);
       }
-      const ext = filePath.endsWith(".json") ? "json" : "yaml";
-      const formatted = formatSiteSpec(parsed as unknown as SiteSpecV1, ext);
-      fs.writeFileSync(filePath, formatted, "utf8");
+      fs.writeFileSync(filePath, updated, "utf8");
       console.log(`Updated contentHash in ${fileArg}: ${digest}`);
     } else {
       console.log(digest);
@@ -463,7 +489,7 @@ function main(): void {
     }
 
     const specIdx = args.indexOf("--spec");
-    const specArg = specIdx !== -1 ? args[specIdx + 1] : "examples/veridian-peak-advisory.sitespec.yaml";
+    const specArg = specIdx !== -1 ? args[specIdx + 1] : REFERENCE_PROJECT_SPEC;
     const authorIdx = args.indexOf("--author");
     const authorArg = authorIdx !== -1 ? args[authorIdx + 1] : "CLI User";
     const asJson = args.includes("--json");
@@ -573,7 +599,7 @@ function main(): void {
     if (subCmd === "apply") {
       const propId = args[2];
       const specIdx = args.indexOf("--spec");
-      const specArg = specIdx !== -1 ? args[specIdx + 1] : "examples/veridian-peak-advisory.sitespec.yaml";
+      const specArg = specIdx !== -1 ? args[specIdx + 1] : REFERENCE_PROJECT_SPEC;
       const specPath = path.resolve(process.cwd(), specArg);
       let baselineSpec: any = {};
       if (fs.existsSync(specPath)) {

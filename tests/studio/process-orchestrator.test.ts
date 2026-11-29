@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { initializeSiteSpec } from "../../src/cli/init-command.js";
 
 describe("ProcessOrchestrator Lifecycle", () => {
   let orchestrator: ProcessOrchestrator;
@@ -32,12 +34,16 @@ describe("ProcessOrchestrator Lifecycle", () => {
   });
 
   it("switches workspaces cleanly", () => {
-    const newDir = fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp"))
-      ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
-      : path.resolve(process.cwd(), "my-headless-corp");
-    orchestrator.setWorkspaceDir(newDir);
-    const status = orchestrator.getStatus();
-    expect(status.workspaceDir).toBe(newDir);
-    expect(status.projectName).toBe("My Headless Corp");
+    // A real project folder: it contains a sitespec.yaml, which is where the project name comes from.
+    const newDir = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-workspace-"));
+    try {
+      initializeSiteSpec({ name: "My Headless Corp", outDir: newDir });
+      orchestrator.setWorkspaceDir(newDir);
+      const status = orchestrator.getStatus();
+      expect(status.workspaceDir).toBe(newDir);
+      expect(status.projectName).toBe("My Headless Corp");
+    } finally {
+      fs.rmSync(newDir, { recursive: true, force: true });
+    }
   });
 });

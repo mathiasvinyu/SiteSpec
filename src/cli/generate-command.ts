@@ -2,11 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseSiteSpec } from "../canonical/serializer.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
+import { evaluateGenerationGate, formatGateRefusal } from "./generation-gate.js";
 
 export interface GenerateCliOptions {
   specFile: string;
   outDir?: string;
   clean?: boolean;
+  /** Build a preview from an unapproved spec. Skips the approval, hash and placeholder checks. */
+  draft?: boolean;
+  /** Refuse to generate while the validator still reports warnings. */
+  strictWarnings?: boolean;
 }
 
 export async function runGenerateCommand(options: GenerateCliOptions) {
@@ -16,6 +21,15 @@ export async function runGenerateCommand(options: GenerateCliOptions) {
   }
 
   const rawYaml = fs.readFileSync(specPath, "utf8");
+
+  const gate = evaluateGenerationGate(rawYaml, { draft: options.draft, strictWarnings: options.strictWarnings });
+  if (!gate.ok) {
+    throw new Error(formatGateRefusal(gate));
+  }
+  for (const notice of gate.notices) {
+    console.warn(`⚠ ${notice}`);
+  }
+
   const spec = parseSiteSpec(rawYaml) as any;
 
   const outDir = options.outDir
@@ -32,6 +46,7 @@ export async function runGenerateCommand(options: GenerateCliOptions) {
 
   return {
     success: result.success,
+    draft: gate.draft,
     outDir,
     filesCount: result.filesWritten.length,
     filesWritten: result.filesWritten

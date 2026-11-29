@@ -1,18 +1,21 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { initializeSiteSpec } from "../../src/cli/init-command.js";
 import { startStudioServer } from "../../src/studio/server.js";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
 
 describe("Studio Server & Orchestrator API", () => {
   let server: http.Server;
   const testPort = 3567;
-  const testWorkspace = fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp"))
-    ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
-    : path.resolve(process.cwd(), "my-headless-corp");
+  // Each run builds its own project folder, so the test needs nothing from untracked files.
+  let testWorkspace: string;
 
   beforeAll(async () => {
+    testWorkspace = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-studio-"));
+    initializeSiteSpec({ name: "My Headless Corp", outDir: testWorkspace });
     server = startStudioServer({
       port: testPort,
       workspaceDir: testWorkspace
@@ -24,6 +27,7 @@ describe("Studio Server & Orchestrator API", () => {
   afterAll(async () => {
     ProcessOrchestrator.getInstance().stopAllSync();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    fs.rmSync(testWorkspace, { recursive: true, force: true });
   });
 
   it("serves /api/orchestrator/status with current workspace and process slots", async () => {

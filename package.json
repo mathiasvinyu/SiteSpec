@@ -17,8 +17,9 @@
     "test:browser": "playwright test",
     "test:browser:ui": "playwright test --ui",
     "test:browser:headed": "playwright test --headed",
-    "preview": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts preview examples/veridian-peak-advisory.sitespec.yaml",
-    "validate:example": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash",
+    "preview": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts preview fixtures/reference-project/sitespec.yaml",
+    "test:journey": "vitest run tests/journey",
+    "validate:example": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts validate fixtures/reference-project/sitespec.yaml --verify-hash",
     "export:schema": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts export-schema --out schemas/v1/sitespec.schema.json"
   },
   "dependencies": {

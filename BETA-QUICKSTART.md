@@ -9,16 +9,16 @@ Welcome to the **SiteSpec Beta v1** testing cycle! SiteSpec is a framework-agnos
 > [!IMPORTANT]
 > **Working Directory**: Unless explicitly stated otherwise, **all commands in this guide must be run from the repository root directory**:
 > ```bash
-> cd /Volumes/Sandbox/SiteSpec   # or your local clone root
+> cd path/to/SiteSpec   # your local clone root
 > ```
 
 - **Node.js**: `v20.0.0` or higher (`node -v`)
 - **Package Manager**: `pnpm` (recommended, `pnpm -v`) or standard `npm`
-- **Initial Build Check**: Make sure workspace dependencies and types are built:
+- **Install**: no build step is needed; all commands run from source via `tsx`.
   ```bash
   pnpm install
-  pnpm build
   ```
+  If pnpm 10+ reports ignored build scripts for esbuild, the repo's `pnpm-workspace.yaml` already approves it (`allowBuilds`).
 
 ---
 
@@ -31,14 +31,14 @@ You can test SiteSpec across three distinct pathways depending on your focus:
 ### Pathway A: Visual Discovery & Studio Wizard (No Code)
 *Best for*: Testing the guided questionnaire UI and interactive specification builder.
 
-1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+1. **Working directory**: Repository root (your local clone)
 2. **Launch the Studio server**:
    ```bash
    # Option 1 (via npm/pnpm script from root):
    pnpm studio --port 3456
 
    # Option 2 (direct node invocation from root):
-   node ./dist/cli/sitespec.js studio --port 3456
+   pnpm sitespec studio --port 3456
    ```
 3. **Open in browser**:
    Navigate to [`http://localhost:3456`](http://localhost:3456).
@@ -56,7 +56,7 @@ You can test SiteSpec across three distinct pathways depending on your focus:
 ### Pathway B: Direct Project Scaffolding (`create-sitespec`)
 *Best for*: Testing CLI scaffolding and immediate static website compilation.
 
-1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+1. **Working directory**: Repository root (your local clone)
 2. **Execute scaffolder**:
 
    **Interactive mode** (prompts for project name and archetype):
@@ -85,11 +85,11 @@ You can test SiteSpec across three distinct pathways depending on your focus:
 ### Pathway C: Unified Headless Monorepo (`sitespec spin`)
 *Best for*: Testing dual-app full-stack architecture (Astro frontend + Payload CMS admin backend).
 
-1. **Working directory**: Repository root (`/Volumes/Sandbox/SiteSpec`)
+1. **Working directory**: Repository root (your local clone)
 2. **Spin the monorepo**:
    ```bash
    # From repository root:
-   node ./dist/cli/sitespec.js spin my-headless-corp --archetype professional-services --cms payload
+   pnpm sitespec spin my-headless-corp --archetype professional-services --cms payload
    ```
 
 3. **Inspect the generated monorepo structure**:
@@ -115,33 +115,33 @@ You can test SiteSpec across three distinct pathways depending on your focus:
 
 ---
 
-## 3. Pre-Packaged Starter Specifications
+## 3. Pre-Packaged Sample Specifications
 
-To inspect, validate, and compile existing enterprise specifications without building one from scratch:
+These are complete sample sites for fictional businesses. They show what a finished spec looks like. For a real project, start from the blank research-first starter instead: `pnpm sitespec init --name "Your Client"` (see `docs/research-to-spec.md`).
 
-**All sample commands below are run from repository root (`/Volumes/Sandbox/SiteSpec`)**:
+**All sample commands below are run from repository root (your local clone)**:
 
 | Sector | Example File Path | Description |
 | :--- | :--- | :--- |
-| **Professional Services** | `examples/veridian-peak-advisory.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
-| **Digital Products** | `examples/validation-matrix/saas-cloudpulse.sitespec.yaml` | Cloud observability platform (3-tier pricing, SOC2 compliance). |
-| **Local Business** | `examples/validation-matrix/vet-paws-care.sitespec.yaml` | Veterinary hospital (patient onboarding, services index). |
-| **Complex Enterprise** | `examples/validation-matrix/enterprise-omnicorp.sitespec.yaml` | Global logistics & supply chain (13 routes, multi-tier navigation). |
+| **Professional Services** | `src/templates/professional-services.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
+| **Digital Products** | `src/templates/saas.sitespec.yaml` | Cloud observability platform (3-tier pricing, SOC2 compliance). |
+| **Local Business** | `src/templates/local-business.sitespec.yaml` | Veterinary hospital (patient onboarding, services index). |
+| **Complex Enterprise** | `src/templates/enterprise.sitespec.yaml` | Global logistics & supply chain (13 routes, multi-tier navigation). |
 
 ### 1. Validate a spec (3-stage validation gate: syntactic, referential, contrast):
 ```bash
-node ./dist/cli/sitespec.js validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash
+pnpm sitespec validate src/templates/professional-services.sitespec.yaml --verify-hash
 ```
 
 ### 2. Preview a spec design system without compiling:
 ```bash
-node ./dist/cli/sitespec.js preview examples/veridian-peak-advisory.sitespec.yaml --port 4173
+pnpm sitespec preview src/templates/professional-services.sitespec.yaml --port 4173
 ```
 Open [`http://localhost:4173`](http://localhost:4173) to preview typography, color tokens, and route trees.
 
 ### 3. Compile a spec directly into clean Astro code:
 ```bash
-node ./dist/cli/sitespec.js generate examples/veridian-peak-advisory.sitespec.yaml --out ./tmp/my-compiled-site --clean
+pnpm sitespec generate src/templates/professional-services.sitespec.yaml --out ./tmp/my-compiled-site --clean
 ```
 
 ---

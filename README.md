@@ -55,30 +55,77 @@ Within the platform's five-layer architecture (`Intent & Discovery → Canonical
 ### Prerequisites
 
 - **Node.js**: `>= 20.0.0`
-- **npm**: `>= 10.x`
+- **pnpm**: `>= 10` (`npm i -g pnpm`). This repository is a pnpm workspace; use pnpm, not npm.
 - Zero external services or API keys required.
 
-### Installation & Build
+### Install
 
 ```bash
-npm install
-npm run build
+pnpm install
 ```
+
+No build step is needed. Every command below runs straight from source through `tsx`
+(`pnpm sitespec ...`, `pnpm studio`). `pnpm build` is **not** required, and the
+`dist/` output it produces is currently incomplete.
+
+### Start a new site (research first)
+
+```bash
+# 1. Scaffold a blank, research-first blueprint (every placeholder is marked TODO)
+pnpm sitespec init --name "Acme Logistics" --out ../acme
+
+# 2. Do the research and record it in ../acme/sitespec.yaml
+#    (audiences, goals, research sources, findings, then pages that cite them)
+grep -n TODO ../acme/sitespec.yaml
+
+# 3. Validate as you go; --strict-warnings makes unserved audiences and uncited findings fail
+pnpm sitespec validate ../acme/sitespec.yaml --strict-warnings
+
+# 4. Preview while you work (draft builds skip the approval checks and are labelled DRAFT)
+pnpm sitespec preview ../acme/sitespec.yaml
+pnpm sitespec generate ../acme/sitespec.yaml --out ../acme-site --clean --draft
+cd ../acme-site && npm install && npm run build
+
+# 5. When the client signs off: set metadata.status to approved (see the guide), stamp the hash, build for real
+pnpm sitespec hash ../acme/sitespec.yaml --write
+pnpm sitespec generate ../acme/sitespec.yaml --out ../acme-site --clean
+```
+
+`generate` is gated. Without `--draft` it refuses unless the spec is valid, approved with sign-off,
+hash-verified and free of `TODO` placeholders, and it tells you which of those failed.
+
+The full walkthrough, including how research findings are traced to pages, is in
+[`docs/research-to-spec.md`](docs/research-to-spec.md).
+
+> `init` defaults to the blank `research-first` starter. The other templates
+> (`professional-services`, `local-business`, `saas`, `enterprise`, `contractor`) are complete
+> sample sites for fictional businesses. Use them to explore what a finished spec looks like,
+> not as the starting point for a real client.
 
 ### Run the Test Suite
 
 ```bash
-npm test
+pnpm test              # everything
+pnpm test:journey      # the research -> approval -> generate acceptance test
 ```
 
-### Validate the Reference Business Blueprint
+The journey test walks a new project through scaffold, research, validation, sign-off and generation.
+Set `SITESPEC_JOURNEY_BUILD=1` to also install and `astro build` the generated site (needs network, ~30s).
 
-Validate the complete multi-page B2B website specification ([`examples/veridian-peak-advisory.sitespec.yaml`](examples/veridian-peak-advisory.sitespec.yaml)) across all three validation stages (`VAL-SYN`, `VAL-REF`, `VAL-CON`) and verify its canonical SHA-256 content hash:
+Some tests write into tracked folders (`.sitespec/`, `tmp/`). Run `git status` afterwards and
+discard those changes before committing.
+
+### Validate the Reference Project
+
+[`fixtures/reference-project/sitespec.yaml`](fixtures/reference-project/sitespec.yaml) is a complete, approved
+blueprint for a fictional client (Meridian Facility Services). It shows what a finished project looks like:
+research sources and findings, pages that cite them, a URL migration for a legacy site, and a verified hash.
+It passes every validation stage (`VAL-SYN`, `VAL-REF`, `VAL-CON`) with zero warnings and generates without `--draft`.
 
 ```bash
-npm run validate:example
+pnpm validate:example
 # or directly via the CLI:
-npx sitespec validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash
+pnpm sitespec validate fixtures/reference-project/sitespec.yaml --strict-warnings --verify-hash
 ```
 
 ---
@@ -87,18 +134,14 @@ npx sitespec validate examples/veridian-peak-advisory.sitespec.yaml --verify-has
 
 You can preview any SiteSpec v1 blueprint visually in your browser (using the built-in zero-dependency Studio Preview server) or inspect its validation and compatibility status from the terminal.
 
-### Option 1: Interactive Browser Preview (`npm run preview`)
+### Option 1: Interactive Browser Preview (`pnpm preview`)
 
-1. Build the project (if you haven't already):
-   ```bash
-   npm install
-   npm run build
-   ```
+1. Install dependencies (if you haven't already): `pnpm install`
 2. Start the local Studio Preview server:
    ```bash
-   npm run preview
+   pnpm preview
    # Or specify any custom .sitespec.yaml / .sitespec.json file and port:
-   npx sitespec preview examples/veridian-peak-advisory.sitespec.yaml --port 4173
+   pnpm sitespec preview src/templates/professional-services.sitespec.yaml --port 4173
    ```
 3. Open **http://localhost:4173** in your browser. The top studio bar lets you switch between two interactive views:
    - **Live Website Preview**: Renders all static and dynamic collection routes (`/`, `/services`, `/services/waste-heat-recovery`, `/case-studies`, `/case-studies/nordstahl-annealing-heat-recovery`, `/about`, `/contact`, `/privacy-policy`) styled directly with the specification's `designSystem` tokens, navigation menus, forms, and `contentModel.seedEntries`.
@@ -113,7 +156,7 @@ You can preview any SiteSpec v1 blueprint visually in your browser (using the bu
 To generate a self-contained static HTML file that can be opened directly in any browser or shared with stakeholders without running a local server:
 
 ```bash
-npx sitespec preview examples/veridian-peak-advisory.sitespec.yaml --out dist/preview.html
+pnpm sitespec preview src/templates/professional-services.sitespec.yaml --out dist/preview.html
 open dist/preview.html
 ```
 
@@ -123,14 +166,14 @@ To inspect validation diagnostics, canonical content hashes, and adapter compati
 
 ```bash
 # Human-readable validation summary
-npm run validate:example
+pnpm validate:example
 
 # Structured JSON validation report
-npx sitespec validate examples/veridian-peak-advisory.sitespec.yaml --verify-hash --json
+pnpm sitespec validate src/templates/professional-services.sitespec.yaml --verify-hash --json
 
 # Multi-stack adapter capability pre-flight checks (Astro+WP vs Next.js+Sanity)
-npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml --manifest tests/fixtures/manifests/stack-astro-wp.json
-npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
+pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml --manifest tests/fixtures/manifests/stack-astro-wp.json
+pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
 ---
@@ -144,7 +187,7 @@ The `sitespec` binary provides fast local and CI verification:
 Runs the three-stage validation pipeline (`VAL-SYN`, `VAL-REF`, `VAL-CON`) and reports path-addressed errors and advisory warnings:
 
 ```bash
-npx sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
+pnpm sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
 ```
 
 - `--verify-hash`: Verifies that `metadata.contentHash` matches the canonical SHA-256 digest of the specification.
@@ -156,7 +199,7 @@ npx sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnin
 Launches the interactive local Studio Preview server or exports a standalone HTML preview bundle:
 
 ```bash
-npx sitespec preview [file.sitespec.yaml|json] [--port 4173] [--out preview.html]
+pnpm sitespec preview [file.sitespec.yaml|json] [--port 4173] [--out preview.html]
 ```
 
 ### 3. Compute or Update Content Hash
@@ -165,10 +208,10 @@ Computes the deterministic SHA-256 digest (`sha256:<64-hex>`) of a specification
 
 ```bash
 # Print canonical content hash to stdout
-npx sitespec hash examples/veridian-peak-advisory.sitespec.yaml
+pnpm sitespec hash src/templates/professional-services.sitespec.yaml
 
 # Update metadata.contentHash in-place
-npx sitespec hash examples/veridian-peak-advisory.sitespec.yaml --write
+pnpm sitespec hash src/templates/professional-services.sitespec.yaml --write
 ```
 
 ### 4. Adapter Capability Pre-Flight Check
@@ -176,10 +219,10 @@ npx sitespec hash examples/veridian-peak-advisory.sitespec.yaml --write
 Evaluates whether a validated SiteSpec v1 document is 100% compatible with a target adapter's capability manifest before artefact generation begins:
 
 ```bash
-npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml \
+pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-astro-wp.json
 
-npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml \
+pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
@@ -188,7 +231,7 @@ npx sitespec check-compat examples/veridian-peak-advisory.sitespec.yaml \
 Deterministically generates the JSON Schema (Draft 2020-12) artifact from the canonical Zod schema definitions:
 
 ```bash
-npx sitespec export-schema --out schemas/v1/sitespec.schema.json
+pnpm sitespec export-schema --out schemas/v1/sitespec.schema.json
 ```
 
 ---
@@ -211,7 +254,7 @@ import {
 } from "@sitespec/core";
 
 // 1. Validate a YAML or JSON specification
-const rawYaml = fs.readFileSync("examples/veridian-peak-advisory.sitespec.yaml", "utf8");
+const rawYaml = fs.readFileSync("src/templates/professional-services.sitespec.yaml", "utf8");
 const result = validateSiteSpec(rawYaml, { verifyContentHash: true });
 
 if (!result.valid) {
@@ -396,8 +439,10 @@ SiteSpec v1 enforces a strict boundary between **what exists** (the canonical sp
 
 ```text
 .
-├── examples/
-│   └── veridian-peak-advisory.sitespec.yaml  # Complete reference B2B website specification
+├── fixtures/reference-project/               # Complete approved sample project (tests and demos use it)
+├── src/templates/
+│   ├── research-first.sitespec.yaml          # Blank starter with the research layer scaffolded (init default)
+│   └── professional-services.sitespec.yaml   # Complete reference B2B sample specification
 ├── schemas/
 │   └── v1/
 │       └── sitespec.schema.json              # Generated JSON Schema (Draft 2020-12)

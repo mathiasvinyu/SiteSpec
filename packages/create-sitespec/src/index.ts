@@ -22,7 +22,7 @@ export async function createSiteSpecProject(options: CreateSiteOptions) {
   }
 
   const businessName = options.businessName || options.projectName;
-  const template = options.template || "professional-services";
+  const template = options.template || "research-first";
 
   // 1. Initialize canonical specification
   const initResult = initializeSiteSpec({

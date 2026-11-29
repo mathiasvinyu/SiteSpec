@@ -1,0 +1,688 @@
+# Reference project: a fictional client (Meridian Facility Services).
+# Complete, approved and hash-verified. Used as the tracked fixture for tests and as the default demo spec.
+$schema: https://schemas.sitespec.org/v1/sitespec.schema.json
+specVersion: 1.0.0
+metadata:
+  id: sitespec-meridian-facility-services
+  version: 1.0.0
+  status: approved
+  createdAt: 2026-09-01T08:00:00Z
+  updatedAt: 2026-10-15T14:30:00Z
+  contentHash: sha256:bedd18d4a7f89fa66decbe6d9ceb8e2d2fa1feec02eb1c5d21bfe5e5075bc434
+  authors:
+    - name: Reference Project Team
+      role: Specification Architect
+  approval:
+    approvedBy: Priya Naidoo, Operations Director
+    approvedAt: 2026-10-15T14:30:00Z
+  description: "Reference project: a complete, approved blueprint for a fictional
+    facilities-management company revamping a legacy website. Used as the tracked fixture for
+    research, traceability and URL migration."
+site:
+  id: meridian-facility-services-web
+  name: Meridian Facility Services
+  tagline: Reliable building services for sites that cannot afford downtime
+  primaryDomain: https://www.meridian-facilities.example.com
+  locales:
+    default: en-GB
+    supported:
+      - en-GB
+  audiences:
+    - id: facility-directors
+      name: Facility directors at hospitals, campuses and logistics sites
+      needs:
+        - Proof that a provider can cover multiple sites
+        - A named contact and a fast route to a site survey
+    - id: procurement-leads
+      name: Procurement leads running supplier shortlists
+      needs:
+        - Clear service scope and compliance credentials
+        - A comparable summary they can forward internally
+  goals:
+    - id: primary-conversion
+      name: Facility directors request a site survey
+      priority: primary
+      targetPageId: page-contact
+    - id: shortlist-ready
+      name: Procurement leads can compare services without a call
+      priority: secondary
+      targetPageId: page-services
+  seo:
+    titleTemplate: "{page.title} | Meridian Facility Services"
+    defaultDescription: Meridian Facility Services maintains hospitals, campuses and logistics sites
+      across Southern Africa with accountable, auditable service.
+    defaultOpenGraphImageAssetId: asset-og-default
+    robotsDefault:
+      index: true
+      follow: true
+    structuredDataTypes:
+      - Organization
+  compliance:
+    privacyPolicyPageId: page-privacy
+    cookieConsentRequired: true
+    accessibilityTarget: WCAG-2.1-AA
+business:
+  legalName: Meridian Facility Services (Pty) Ltd
+  brandName: Meridian Facility Services
+  industry: Facilities management
+  foundedYear: 2004
+  summary: "Meridian maintains the buildings that other organisations depend on: hospitals, university
+    campuses and logistics hubs. A single accountable team handles planned maintenance, reactive
+    repairs and compliance records."
+  valueProposition: One accountable provider for every site, with service records you can audit.
+  brandVoice:
+    tone:
+      - calm
+      - accountable
+      - plain-spoken
+    styleGuidelines:
+      - Lead with what is covered and how fast we respond.
+      - Avoid superlatives; use response times and site counts instead.
+  contacts:
+    primaryEmail: surveys@meridian-facilities.example.com
+    primaryPhone: +27 11 555 0142
+  socialProfiles: []
+  trustSignals:
+    - id: trust-iso-9001
+      label: ISO 9001 certified quality management
+      category: certification
+    - id: trust-sites
+      label: 62 sites maintained across 4 countries
+      category: metric
+assets:
+  - id: asset-logo-primary
+    kind: vector
+    logicalPath: brand/meridian-logo-primary.svg
+    altText: Meridian Facility Services logo
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-logo-inverse
+    kind: vector
+    logicalPath: brand/meridian-logo-inverse.svg
+    altText: Meridian Facility Services logo, light version
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-og-default
+    kind: image
+    logicalPath: media/meridian-og-card.jpg
+    altText: Meridian technician inspecting a plant room
+    dimensions:
+      width: 1200
+      height: 630
+designSystem:
+  brand:
+    personality:
+      - calm
+      - accountable
+      - plain-spoken
+    visualDensity: spacious
+    surfaceStyle: bordered
+    cornerStyle: rounded
+    logos:
+      primaryAssetId: asset-logo-primary
+      inverseAssetId: asset-logo-inverse
+  colors:
+    contrastTarget: WCAG-AA
+    palette:
+      forest:
+        "100": "#E3F5EE"
+        "600": "#248267"
+        "700": "#1B6650"
+        "800": "#144D3C"
+        "900": "#0D3328"
+        "950": "#071F18"
+      amber:
+        "100": "#FDF3E1"
+        "500": "#E5921F"
+        "600": "#C97A10"
+      slate:
+        "50": "#F8FAFC"
+        "100": "#EEF3F6"
+        "200": "#D5DEE4"
+        "400": "#7B8C98"
+        "600": "#4A5A65"
+        "800": "#233038"
+        "950": "#0B1114"
+      white: "#FFFFFF"
+    semantic:
+      light:
+        backgroundPrimary: "#F8FAFC"
+        backgroundSecondary: "#EEF3F6"
+        backgroundMuted: "#E3F5EE"
+        backgroundInverse: "#071F18"
+        surfaceCard: "#FFFFFF"
+        surfaceOverlay: "#0B1114"
+        textPrimary: "#0B1114"
+        textSecondary: "#233038"
+        textMuted: "#4A5A65"
+        textInverse: "#F8FAFC"
+        textOnBrand: "#FFFFFF"
+        actionPrimary: "#2B6CB0"
+        actionPrimaryHover: "#144D3C"
+        actionSecondary: "#38A169"
+        linkDefault: "#0D3328"
+        focusRing: "#248267"
+        borderSubtle: "#D5DEE4"
+        borderStrong: "#7B8C98"
+        statusSuccess: "#1B6650"
+        statusWarning: "#C97A10"
+        statusError: "#B42318"
+        statusInfo: "#1D4ED8"
+  typography:
+    fontFamilies:
+      heading:
+        name: Plus Jakarta Sans
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 600
+          - 700
+      body:
+        name: Inter
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 400
+          - 500
+          - 600
+      mono:
+        name: JetBrains Mono
+        fallbackStack: monospace
+        source: webFont
+        weights:
+          - 500
+    scale:
+      display:
+        fontSize: 3.5rem
+        lineHeight: "1.1"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h1:
+        fontSize: 2.75rem
+        lineHeight: "1.15"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h2:
+        fontSize: 2.125rem
+        lineHeight: "1.2"
+        letterSpacing: -0.015em
+        fontWeight: 700
+      h3:
+        fontSize: 1.5rem
+        lineHeight: "1.3"
+        letterSpacing: -0.01em
+        fontWeight: 600
+      h4:
+        fontSize: 1.25rem
+        lineHeight: "1.4"
+        letterSpacing: 0em
+        fontWeight: 600
+      lead:
+        fontSize: 1.25rem
+        lineHeight: "1.6"
+        letterSpacing: 0em
+        fontWeight: 400
+      body:
+        fontSize: 1.0rem
+        lineHeight: "1.65"
+        letterSpacing: 0em
+        fontWeight: 400
+      bodySmall:
+        fontSize: 0.875rem
+        lineHeight: "1.5"
+        letterSpacing: 0em
+        fontWeight: 400
+      caption:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.02em
+        fontWeight: 500
+      overline:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.08em
+        fontWeight: 600
+      button:
+        fontSize: 0.9375rem
+        lineHeight: "1.2"
+        letterSpacing: 0.01em
+        fontWeight: 600
+  spacing:
+    baseUnit: 0.25rem
+    tokens:
+      none: 0rem
+      xs: 0.5rem
+      sm: 0.75rem
+      md: 1.25rem
+      lg: 2.0rem
+      xl: 3.0rem
+      2xl: 4.5rem
+      sectionY: 5.5rem
+      sectionYLarge: 7.5rem
+  layout:
+    maxContainerWidth: 1280px
+    columns: 12
+    gutter: 1.5rem
+    breakpoints:
+      sm: 640
+      md: 768
+      lg: 1024
+      xl: 1280
+      2xl: 1536
+  effects:
+    radii:
+      none: 0px
+      sm: 4px
+      md: 8px
+      lg: 12px
+      full: 9999px
+    elevation:
+      none:
+        offsetY: 0px
+        blur: 0px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0
+      sm:
+        offsetY: 1px
+        blur: 3px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.08
+      md:
+        offsetY: 6px
+        blur: 16px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.1
+      lg:
+        offsetY: 16px
+        blur: 32px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.12
+    motion:
+      durations:
+        fast: 150ms
+        normal: 250ms
+        slow: 400ms
+      easingProfile: standard
+      respectReducedMotion: true
+contentModel:
+  taxonomies: []
+  contentTypes:
+    - id: testimonial
+      name: Testimonial
+      pluralName: Testimonials
+      kind: collection
+      routeable: false
+      identifierField: quote
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: quote
+          direction: asc
+      fields:
+        - id: quote
+          label: Quote
+          type: shortText
+          required: true
+        - id: author
+          label: Author
+          type: shortText
+          required: true
+  relationships: []
+  seedEntries:
+    testimonial:
+      - id: testimonial-hospital
+        quote: Response times stopped being a negotiation. We get a report after every call-out.
+        author: Facility Director, regional hospital group
+      - id: testimonial-campus
+        quote: One contract, one contact, and records our auditors accept first time.
+        author: Estates Manager, university campus
+pageTemplates:
+  - id: tpl-standard-marketing
+    name: Standard Marketing Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: fullBleed
+      - id: main
+        disposition: contained
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+  - id: tpl-collection-detail
+    name: Collection Detail Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: contained
+      - id: main
+        disposition: twoColumnAsymmetric
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+research:
+  sources:
+    - id: src-stakeholder-workshop
+      type: stakeholderWorkshop
+      title: Kickoff workshop with Meridian operations and sales leads
+      date: 2026-09-03
+      participants: Operations Director, Head of Sales, two account managers
+      notes: Sales say most enquiries start with a request to survey a single site.
+    - id: src-analytics-review
+      type: analytics
+      title: 12-month analytics review of the legacy site
+      date: 2026-09-08
+      notes: Three legacy URLs bring in most organic traffic; the services page has the highest exit rate.
+    - id: src-content-audit
+      type: contentAudit
+      title: Content audit of 48 legacy pages
+      date: 2026-09-10
+      notes: Service descriptions are duplicated across five pages; compliance credentials are buried in a
+        PDF.
+  findings:
+    - id: finding-survey-first
+      statement: Most enquiries begin as a request to survey one site, not a request for a full contract.
+      sourceIds:
+        - src-stakeholder-workshop
+      confidence: high
+      audienceIds:
+        - facility-directors
+      implication: Make the site survey the primary call to action on every page.
+    - id: finding-legacy-urls
+      statement: Three legacy URLs (/capabilities, /our-team, /news) attract the majority of organic
+        search visits.
+      sourceIds:
+        - src-analytics-review
+      confidence: high
+      implication: Redirect or retire each legacy URL deliberately so search visibility is not lost in the
+        revamp.
+    - id: finding-scope-clarity
+      statement: Procurement visitors leave the services page without finding scope or credentials, which
+        sit in a downloadable PDF.
+      sourceIds:
+        - src-analytics-review
+        - src-content-audit
+      confidence: medium
+      audienceIds:
+        - procurement-leads
+      implication: Put scope and credentials on one services page that can be forwarded as a link.
+  iaRationale: Five pages replace 48. Home and Contact serve the survey-first behaviour, Services
+    consolidates the duplicated scope and credentials for procurement, About absorbs the team page,
+    and Privacy covers the enquiry form.
+pages:
+  - id: page-home
+    slug: home
+    path: /
+    isHome: true
+    kind: static
+    title: Home
+    templateId: tpl-standard-marketing
+    purpose: Show facility directors that Meridian can cover their site and make a survey one click away.
+    rationale: Survey-first behaviour (finding-survey-first) means the home page leads with the survey
+      call to action.
+    audienceIds:
+      - facility-directors
+    goalIds:
+      - primary-conversion
+    evidenceIds:
+      - finding-survey-first
+    seo:
+      title: Home | Meridian Facility Services
+      description: Hospital, campus and logistics-site maintenance with one accountable team. Request a
+        site survey today.
+      canonicalStrategy: self
+    sections:
+      - id: sec-home-hero
+        componentType: hero-banner
+        intent: brandIntroduction
+        variant: default
+        region: hero
+        emptyState: renderStaticPropsOnly
+        props:
+          overline: FACILITY SERVICES
+          headline: Buildings that stay open, because someone is accountable
+          subheadline: Planned maintenance, reactive repairs and compliance records from one team across 62
+            sites.
+          primaryCta:
+            label: Request a site survey
+            targetPageId: page-contact
+      - id: sec-home-cta
+        componentType: cta-banner
+        intent: conversionAction
+        variant: default
+        region: beforeFooter
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Start with one site
+          subheadline: A survey takes half a day and comes with a written scope.
+          primaryCta:
+            label: Request a site survey
+            targetPageId: page-contact
+  - id: page-services
+    slug: services
+    path: /services
+    isHome: false
+    kind: static
+    title: Services
+    templateId: tpl-standard-marketing
+    purpose: Let procurement leads read scope and credentials in one place and forward the link.
+    rationale: Scope and credentials were scattered across five pages and a PDF (finding-scope-clarity).
+    audienceIds:
+      - procurement-leads
+    goalIds:
+      - shortlist-ready
+    evidenceIds:
+      - finding-scope-clarity
+      - finding-legacy-urls
+    seo:
+      title: Services | Meridian Facility Services
+      description: Planned maintenance, reactive repairs and statutory compliance for hospitals, campuses
+        and logistics hubs, with ISO 9001 certified processes.
+      canonicalStrategy: self
+    sections:
+      - id: sec-services-scope
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: What is covered
+          content: Planned preventive maintenance, 24-hour reactive repairs, statutory inspections and the
+            compliance records that go with them. Every call-out produces a written report.
+  - id: page-about
+    slug: about
+    path: /about
+    isHome: false
+    kind: static
+    title: About
+    templateId: tpl-standard-marketing
+    purpose: Show who is accountable and how long Meridian has done this work.
+    rationale: The legacy team page is merged here so the people behind the service stay visible.
+    audienceIds:
+      - facility-directors
+      - procurement-leads
+    goalIds:
+      - primary-conversion
+    evidenceIds:
+      - finding-legacy-urls
+    seo:
+      title: About | Meridian Facility Services
+      description: Meridian has maintained critical buildings since 2004, with a named account lead and an
+        auditable service record for every site.
+      canonicalStrategy: self
+    sections:
+      - id: sec-about-story
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Since 2004
+          content: Meridian was founded to give critical buildings one accountable maintenance partner. Every
+            site has a named account lead.
+  - id: page-contact
+    slug: contact
+    path: /contact
+    isHome: false
+    kind: static
+    title: Contact
+    templateId: tpl-standard-marketing
+    purpose: Convert interest into a scheduled site survey.
+    rationale: The survey request is the primary conversion (finding-survey-first).
+    audienceIds:
+      - facility-directors
+    goalIds:
+      - primary-conversion
+    evidenceIds:
+      - finding-survey-first
+    seo:
+      title: Contact | Meridian Facility Services
+      description: Request a half-day site survey. Tell us about the site and we will confirm a date and a
+        named contact within one working day.
+      canonicalStrategy: self
+    sections:
+      - id: sec-contact-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Request a site survey
+          content: Tell us about the site and we will confirm a survey date and a named contact within one
+            working day.
+  - id: page-privacy
+    slug: privacy-policy
+    path: /privacy-policy
+    isHome: false
+    kind: static
+    title: Privacy Policy
+    templateId: tpl-standard-marketing
+    purpose: Disclose how enquiry details are used, as required for the contact form.
+    audienceIds:
+      - facility-directors
+    seo:
+      title: Privacy Policy | Meridian Facility Services
+      description: How Meridian Facility Services collects, uses and protects the details you submit
+        through our enquiry form.
+      canonicalStrategy: self
+    sections:
+      - id: sec-privacy-body
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Privacy Statement
+          content: We use the details you submit only to respond to your enquiry and never share them with
+            third parties.
+navigation:
+  - id: nav-primary-header
+    name: Primary Header Navigation
+    placement: primaryHeader
+    items:
+      - id: nav-item-services
+        label: Services
+        targetType: page
+        pageId: page-services
+      - id: nav-item-about
+        label: About
+        targetType: page
+        pageId: page-about
+      - id: nav-item-contact
+        label: Contact
+        targetType: page
+        pageId: page-contact
+  - id: nav-footer
+    name: Footer Navigation
+    placement: footerColumns
+    items:
+      - id: nav-footer-col-company
+        label: Company
+        targetType: group
+        children:
+          - id: nav-footer-about
+            label: About
+            targetType: page
+            pageId: page-about
+          - id: nav-footer-privacy
+            label: Privacy Policy
+            targetType: page
+            pageId: page-privacy
+forms:
+  - id: form-general-inquiry
+    name: Site Survey Request Form
+    intent: leadCapture
+    fields:
+      - id: fullName
+        label: Full Name
+        type: shortText
+        required: true
+      - id: email
+        label: Email Address
+        type: email
+        required: true
+      - id: message
+        label: Message
+        type: longText
+        required: false
+    consent:
+      required: true
+      label: I consent to data processing in accordance with the Privacy Policy.
+      privacyPageId: page-privacy
+    submissionPolicy:
+      submitButtonLabel: Send enquiry
+      successMessage: Thanks for getting in touch. We will reply shortly.
+      spamProtectionLevel: standard
+deploymentProfiles:
+  - id: profile-default-production
+    name: Production Edge-Cached Hybrid Delivery
+    renderingMode: staticWithIncrementalRebuild
+    requiredCapabilities:
+      - staticPreRendering
+      - webhookTriggeredRebuild
+      - formSubmissionHandler
+      - httpSecurityHeaders
+    redirects: []
+    securityPosture:
+      enforceHttps: true
+      contentSecurityPolicyMode: strict
+extensions: {}
+urlMigration:
+  urlMap:
+    - id: legacy-capabilities
+      legacyPath: /capabilities
+      action: redirect
+      targetPageId: page-services
+      note: Capabilities content is consolidated into Services.
+    - id: legacy-team
+      legacyPath: /our-team
+      action: merge
+      targetPageId: page-about
+      note: Team profiles move into the About page.
+    - id: legacy-news
+      legacyPath: /news
+      action: retire
+      note: Out-of-date press items; no replacement.

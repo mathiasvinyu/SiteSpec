@@ -29,8 +29,7 @@ function resolveBaseTemplate(archetype: string): string {
   const candidatePaths = [
     path.resolve(__dirname, "../templates", filename),
     path.resolve(__dirname, "../../templates", filename),
-    path.resolve(__dirname, "../../../packages/create-sitespec/templates", filename),
-    path.resolve(__dirname, "../../examples/veridian-peak-advisory.sitespec.yaml")
+    path.resolve(__dirname, "../../../packages/create-sitespec/templates", filename)
   ];
 
   for (const p of candidatePaths) {

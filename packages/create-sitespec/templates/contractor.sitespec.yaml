@@ -6,7 +6,7 @@ metadata:
   status: approved
   createdAt: 2026-10-28T09:00:00Z
   updatedAt: 2026-10-28T10:30:00Z
-  contentHash: sha256:407b993a157bbe20b03886e65a6df8038c4581e03955030a21fe97f6780b670b
+  contentHash: sha256:38a28315b043c2b1b94104201cf775137a607fa6d7ba2e328178826105dd9830
   authors:
     - name: Platform Architecture Team
       role: Specification Architect

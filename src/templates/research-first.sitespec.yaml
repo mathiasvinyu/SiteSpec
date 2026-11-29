@@ -1,0 +1,547 @@
+# SiteSpec research-first starter
+# Every value marked "TODO" is a placeholder. Find them all with:  grep -n TODO sitespec.yaml
+# Work top to bottom: audiences + goals -> research sources -> findings -> pages (cite findings via evidenceIds).
+# Validate often:  pnpm sitespec validate sitespec.yaml --strict-warnings
+# Guide: docs/research-to-spec.md
+$schema: https://schemas.sitespec.org/v1/sitespec.schema.json
+specVersion: 1.0.0
+metadata:
+  id: sitespec-research-first-starter
+  version: 0.1.0
+  status: draft
+  createdAt: 2026-01-01T00:00:00Z
+  updatedAt: 2026-01-01T00:00:00Z
+  contentHash: sha256:2da9afbedac120efd81cf101f15bc2f0b21224a967d9bed2e464dadaa6b5e8b9
+  authors:
+    - name: "TODO: Your Name"
+      role: Specification Architect
+  description: "TODO: One line on what this website is for."
+site:
+  id: todo-site-web
+  name: "TODO: Site Name"
+  tagline: "TODO: One-sentence promise to the primary audience"
+  primaryDomain: https://www.todo-site.example.com
+  locales:
+    default: en-GB
+    supported:
+      - en-GB
+  audiences:
+    - id: primary-audience
+      name: "TODO: Who the site is mainly for"
+      needs:
+        - "TODO: What this audience needs to get done"
+  goals:
+    - id: primary-conversion
+      name: "TODO: The one outcome that makes the site worth building"
+      priority: primary
+      targetPageId: page-contact
+  seo:
+    titleTemplate: "{page.title} | TODO: Brand Name"
+    defaultDescription: "TODO: Default meta description, 150-160 characters."
+    defaultOpenGraphImageAssetId: asset-og-default
+    robotsDefault:
+      index: true
+      follow: true
+    structuredDataTypes:
+      - Organization
+  compliance:
+    privacyPolicyPageId: page-privacy
+    cookieConsentRequired: true
+    accessibilityTarget: WCAG-2.1-AA
+business:
+  legalName: "TODO: Legal Entity Name"
+  brandName: "TODO: Brand Name"
+  industry: "TODO: industry"
+  foundedYear: 2000
+  summary: "TODO: What the organization does, in two sentences."
+  valueProposition: "TODO: Why the primary audience should choose this organization."
+  brandVoice:
+    tone:
+      - "TODO: tone"
+    styleGuidelines:
+      - "TODO: one concrete writing rule, e.g. words or styles to avoid"
+  contacts:
+    primaryEmail: todo@example.com
+  socialProfiles: []
+  trustSignals: []
+assets:
+  - id: asset-logo-primary
+    kind: vector
+    logicalPath: brand/logo-primary.svg
+    altText: "TODO: Brand Name logo"
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-logo-inverse
+    kind: vector
+    logicalPath: brand/logo-inverse.svg
+    altText: "TODO: Brand Name logo, light version"
+    dimensions:
+      width: 220
+      height: 48
+  - id: asset-og-default
+    kind: image
+    logicalPath: media/og-card.jpg
+    altText: "TODO: Brand Name social sharing card"
+    dimensions:
+      width: 1200
+      height: 630
+designSystem:
+  brand:
+    personality:
+      - clear
+      - trustworthy
+      - approachable
+    visualDensity: spacious
+    surfaceStyle: bordered
+    cornerStyle: rounded
+    logos:
+      primaryAssetId: asset-logo-primary
+      inverseAssetId: asset-logo-inverse
+  colors:
+    contrastTarget: WCAG-AA
+    palette:
+      forest:
+        "100": "#E3F5EE"
+        "600": "#248267"
+        "700": "#1B6650"
+        "800": "#144D3C"
+        "900": "#0D3328"
+        "950": "#071F18"
+      amber:
+        "100": "#FDF3E1"
+        "500": "#E5921F"
+        "600": "#C97A10"
+      slate:
+        "50": "#F8FAFC"
+        "100": "#EEF3F6"
+        "200": "#D5DEE4"
+        "400": "#7B8C98"
+        "600": "#4A5A65"
+        "800": "#233038"
+        "950": "#0B1114"
+      white: "#FFFFFF"
+    semantic:
+      light:
+        backgroundPrimary: "#F8FAFC"
+        backgroundSecondary: "#EEF3F6"
+        backgroundMuted: "#E3F5EE"
+        backgroundInverse: "#071F18"
+        surfaceCard: "#FFFFFF"
+        surfaceOverlay: "#0B1114"
+        textPrimary: "#0B1114"
+        textSecondary: "#233038"
+        textMuted: "#4A5A65"
+        textInverse: "#F8FAFC"
+        textOnBrand: "#FFFFFF"
+        actionPrimary: "#2B6CB0"
+        actionPrimaryHover: "#144D3C"
+        actionSecondary: "#38A169"
+        linkDefault: "#0D3328"
+        focusRing: "#248267"
+        borderSubtle: "#D5DEE4"
+        borderStrong: "#7B8C98"
+        statusSuccess: "#1B6650"
+        statusWarning: "#C97A10"
+        statusError: "#B42318"
+        statusInfo: "#1D4ED8"
+  typography:
+    fontFamilies:
+      heading:
+        name: Plus Jakarta Sans
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 600
+          - 700
+      body:
+        name: Inter
+        fallbackStack: sans-serif
+        source: webFont
+        weights:
+          - 400
+          - 500
+          - 600
+      mono:
+        name: JetBrains Mono
+        fallbackStack: monospace
+        source: webFont
+        weights:
+          - 500
+    scale:
+      display:
+        fontSize: 3.5rem
+        lineHeight: "1.1"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h1:
+        fontSize: 2.75rem
+        lineHeight: "1.15"
+        letterSpacing: -0.02em
+        fontWeight: 700
+      h2:
+        fontSize: 2.125rem
+        lineHeight: "1.2"
+        letterSpacing: -0.015em
+        fontWeight: 700
+      h3:
+        fontSize: 1.5rem
+        lineHeight: "1.3"
+        letterSpacing: -0.01em
+        fontWeight: 600
+      h4:
+        fontSize: 1.25rem
+        lineHeight: "1.4"
+        letterSpacing: 0em
+        fontWeight: 600
+      lead:
+        fontSize: 1.25rem
+        lineHeight: "1.6"
+        letterSpacing: 0em
+        fontWeight: 400
+      body:
+        fontSize: 1.0rem
+        lineHeight: "1.65"
+        letterSpacing: 0em
+        fontWeight: 400
+      bodySmall:
+        fontSize: 0.875rem
+        lineHeight: "1.5"
+        letterSpacing: 0em
+        fontWeight: 400
+      caption:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.02em
+        fontWeight: 500
+      overline:
+        fontSize: 0.75rem
+        lineHeight: "1.4"
+        letterSpacing: 0.08em
+        fontWeight: 600
+      button:
+        fontSize: 0.9375rem
+        lineHeight: "1.2"
+        letterSpacing: 0.01em
+        fontWeight: 600
+  spacing:
+    baseUnit: 0.25rem
+    tokens:
+      none: 0rem
+      xs: 0.5rem
+      sm: 0.75rem
+      md: 1.25rem
+      lg: 2.0rem
+      xl: 3.0rem
+      2xl: 4.5rem
+      sectionY: 5.5rem
+      sectionYLarge: 7.5rem
+  layout:
+    maxContainerWidth: 1280px
+    columns: 12
+    gutter: 1.5rem
+    breakpoints:
+      sm: 640
+      md: 768
+      lg: 1024
+      xl: 1280
+      2xl: 1536
+  effects:
+    radii:
+      none: 0px
+      sm: 4px
+      md: 8px
+      lg: 12px
+      full: 9999px
+    elevation:
+      none:
+        offsetY: 0px
+        blur: 0px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0
+      sm:
+        offsetY: 1px
+        blur: 3px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.08
+      md:
+        offsetY: 6px
+        blur: 16px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.1
+      lg:
+        offsetY: 16px
+        blur: 32px
+        spread: 0px
+        color: "#0B1114"
+        opacity: 0.12
+    motion:
+      durations:
+        fast: 150ms
+        normal: 250ms
+        slow: 400ms
+      easingProfile: standard
+      respectReducedMotion: true
+contentModel:
+  taxonomies: []
+  contentTypes:
+    - id: testimonial
+      name: Testimonial
+      pluralName: Testimonials
+      kind: collection
+      routeable: false
+      identifierField: quote
+      publishingPolicy:
+        supportsDrafts: true
+        defaultSort:
+          field: quote
+          direction: asc
+      fields:
+        - id: quote
+          label: Quote
+          type: shortText
+          required: true
+        - id: author
+          label: Author
+          type: shortText
+          required: true
+  relationships: []
+  seedEntries:
+    testimonial:
+      - id: testimonial-example
+        quote: "TODO: A real client quote."
+        author: "TODO: Name, Role, Organization"
+pageTemplates:
+  - id: tpl-standard-marketing
+    name: Standard Marketing Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: fullBleed
+      - id: main
+        disposition: contained
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+  - id: tpl-collection-detail
+    name: Collection Detail Page
+    regions:
+      - id: header
+        disposition: fullBleed
+      - id: hero
+        disposition: contained
+      - id: main
+        disposition: twoColumnAsymmetric
+      - id: beforeFooter
+        disposition: fullBleed
+      - id: footer
+        disposition: fullBleed
+    chrome:
+      showPrimaryHeader: true
+      showUtilityHeader: true
+      showBreadcrumbs: true
+      showFooter: true
+research:
+  sources:
+    - id: stakeholder-kickoff
+      type: stakeholderWorkshop
+      title: "TODO: Kickoff workshop with client stakeholders"
+      date: 2026-01-01
+      participants: "TODO: names and roles"
+      notes: "TODO: What was learned."
+    - id: competitor-scan
+      type: competitorReview
+      title: "TODO: Review of 3-5 comparable sites"
+      date: 2026-01-01
+      notes: "TODO: Patterns worth copying or avoiding."
+  findings:
+    - id: finding-primary-need
+      statement: "TODO: One observed fact about what the primary audience needs."
+      sourceIds:
+        - stakeholder-kickoff
+      confidence: medium
+      audienceIds:
+        - primary-audience
+      implication: "TODO: What this means for the site structure."
+    - id: finding-conversion-path
+      statement: "TODO: One observed fact about how people reach the primary goal."
+      sourceIds:
+        - competitor-scan
+      confidence: low
+      audienceIds:
+        - primary-audience
+      implication: "TODO: What this means for the conversion path."
+  iaRationale: "TODO: Why the pages below, in this order, follow from the findings above."
+pages:
+  - id: page-home
+    slug: home
+    path: /
+    isHome: true
+    kind: static
+    title: Home
+    templateId: tpl-standard-marketing
+    purpose: "TODO: What this page must achieve for the primary audience."
+    rationale: "TODO: Which finding justifies this page."
+    audienceIds:
+      - primary-audience
+    goalIds:
+      - primary-conversion
+    evidenceIds:
+      - finding-primary-need
+    seo:
+      title: "Home | TODO: Brand Name"
+      description: "TODO: Home page description. TODO: write 50-160 characters for this page."
+      canonicalStrategy: self
+    sections:
+      - id: sec-home-hero
+        componentType: hero-banner
+        intent: brandIntroduction
+        variant: default
+        region: hero
+        emptyState: renderStaticPropsOnly
+        props:
+          overline: "TODO: OVERLINE"
+          headline: "TODO: Headline that states the promise"
+          subheadline: "TODO: Supporting sentence."
+          primaryCta:
+            label: "TODO: Call to action"
+            targetPageId: page-contact
+      - id: sec-home-cta
+        componentType: cta-banner
+        intent: conversionAction
+        variant: default
+        region: beforeFooter
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: "TODO: Closing call to action"
+          subheadline: "TODO: Supporting line."
+          primaryCta:
+            label: "TODO: Get in touch"
+            targetPageId: page-contact
+  - id: page-contact
+    slug: contact
+    path: /contact
+    isHome: false
+    kind: static
+    title: Contact
+    templateId: tpl-standard-marketing
+    purpose: "TODO: Convert interest into an enquiry."
+    rationale: "TODO: Which finding justifies this page."
+    audienceIds:
+      - primary-audience
+    goalIds:
+      - primary-conversion
+    evidenceIds:
+      - finding-conversion-path
+    seo:
+      title: "Contact | TODO: Brand Name"
+      description: "TODO: Contact page description. TODO: write 50-160 characters for this page."
+      canonicalStrategy: self
+    sections:
+      - id: sec-contact-info
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: "TODO: How to reach us"
+          content: "TODO: Contact details and expectations for response time."
+  - id: page-privacy
+    slug: privacy-policy
+    path: /privacy-policy
+    isHome: false
+    kind: static
+    title: Privacy Policy
+    templateId: tpl-standard-marketing
+    purpose: Legal disclosure required for the contact form.
+    audienceIds:
+      - primary-audience
+    seo:
+      title: "Privacy Policy | TODO: Brand Name"
+      description: "TODO: Privacy policy description. TODO: write 50-160 characters for this page."
+      canonicalStrategy: self
+    sections:
+      - id: sec-privacy-body
+        componentType: rich-text-block
+        intent: educationalContent
+        variant: default
+        region: main
+        emptyState: renderStaticPropsOnly
+        props:
+          headline: Privacy Statement
+          content: "TODO: Replace with the legal privacy policy supplied by the client."
+navigation:
+  - id: nav-primary-header
+    name: Primary Header Navigation
+    placement: primaryHeader
+    items:
+      - id: nav-item-contact
+        label: Contact
+        targetType: page
+        pageId: page-contact
+  - id: nav-footer
+    name: Footer Navigation
+    placement: footerColumns
+    items:
+      - id: nav-footer-col-legal
+        label: Legal
+        targetType: group
+        children:
+          - id: nav-footer-privacy
+            label: Privacy Policy
+            targetType: page
+            pageId: page-privacy
+          - id: nav-footer-contact
+            label: Contact
+            targetType: page
+            pageId: page-contact
+forms:
+  - id: form-general-inquiry
+    name: General Enquiry Form
+    intent: leadCapture
+    fields:
+      - id: fullName
+        label: Full Name
+        type: shortText
+        required: true
+      - id: email
+        label: Email Address
+        type: email
+        required: true
+      - id: message
+        label: Message
+        type: longText
+        required: false
+    consent:
+      required: true
+      label: I consent to data processing in accordance with the Privacy Policy.
+      privacyPageId: page-privacy
+    submissionPolicy:
+      submitButtonLabel: Send enquiry
+      successMessage: Thanks for getting in touch. We will reply shortly.
+      spamProtectionLevel: standard
+deploymentProfiles:
+  - id: profile-default-production
+    name: Production Edge-Cached Hybrid Delivery
+    renderingMode: staticWithIncrementalRebuild
+    requiredCapabilities:
+      - staticPreRendering
+      - webhookTriggeredRebuild
+      - formSubmissionHandler
+      - httpSecurityHeaders
+    redirects: []
+    securityPosture:
+      enforceHttps: true
+      contentSecurityPolicyMode: strict
+extensions: {}

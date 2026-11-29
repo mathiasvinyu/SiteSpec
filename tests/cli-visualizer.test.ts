@@ -7,7 +7,7 @@ describe("CLI Visualizer Integration", () => {
     const outPath = "dist/cli-test-review.html";
     if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
 
-    const output = execSync("pnpm run sitespec visualize examples/veridian-peak-advisory.sitespec.yaml --out dist/cli-test-review.html").toString();
+    const output = execSync("pnpm run sitespec visualize src/templates/professional-services.sitespec.yaml --out dist/cli-test-review.html").toString();
     expect(output).toContain("Exported standalone review bundle");
     expect(fs.existsSync(outPath)).toBe(true);
 

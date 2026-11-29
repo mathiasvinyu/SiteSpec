@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import yaml from 'yaml';
 import { ArchetypeDefinition } from './archetypes/base.js';
 
@@ -17,7 +18,8 @@ export class ArchetypeCompiler {
 
   public static getBaseSpec(): any {
     if (!this.baseCanonicalSpec) {
-      const canonicalPath = path.resolve('examples/veridian-peak-advisory.sitespec.yaml');
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const canonicalPath = path.resolve(here, '../../../src/templates/professional-services.sitespec.yaml');
       const raw = fs.readFileSync(canonicalPath, 'utf8');
       this.baseCanonicalSpec = yaml.parse(raw);
     }
