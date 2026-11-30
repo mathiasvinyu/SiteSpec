@@ -99,6 +99,21 @@ The preview renders the pages with your design tokens and includes the blueprint
 (validation, sitemap, content model, tokens). `pnpm studio` is a separate guided wizard that picks an
 archetype template and overlays your copy; it does not collect research.
 
+### Inspect the blueprint
+
+```bash
+pnpm sitespec visualize ../acme/sitespec.yaml     # http://localhost:4200
+```
+
+Every tab is derived from the spec and says so when the spec defines nothing for it (there is no sample data).
+The ones that matter most for this process:
+
+- **User Journeys** and **Lineage Traceability**: each page traced to the audiences it serves, the goals it
+  supports and the findings (and their sources) that justify it, plus the gaps: audiences no page serves,
+  pages that name no audience, goals no page supports, findings no page cites.
+- **Governance & Review**: how finished each part of the spec is (the share of its text that is not a `TODO`
+  placeholder) and the four rules the generation gate applies, each shown as holding or not.
+
 ## 5. Review and approve
 
 Statuses are `draft`, `in_review`, `approved`, `archived`. To approve, set both the status and the

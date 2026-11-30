@@ -1,5 +1,5 @@
-import { computeContentHash, deriveTraceability, validateSiteSpec, TraceabilityReport } from "@sitespec/core";
-import { DiagnosticItem, ValidationReport } from "@sitespec/visualization-core";
+import { computeContentHash, deriveTraceability, validateSiteSpec, findPlaceholders, tallyStrings, TraceabilityReport } from "@sitespec/core";
+import { DiagnosticItem, FacetCompleteness, GateCheck, ValidationReport } from "@sitespec/visualization-core";
 
 export type LifecycleView = ValidationReport["blueprintStatus"];
 
@@ -18,6 +18,27 @@ export interface SpecAssessment {
   lifecycle: LifecycleView;
   recordedApproval?: { approvedBy: string; approvedAt: string };
   traceability: TraceabilityReport;
+  /** Paths of strings that still contain a TODO placeholder. */
+  placeholderPaths: string[];
+  /** The generation gate's rules, each with its current state. */
+  gateChecks: GateCheck[];
+  /** How finished each part of the spec is, from the share of its text that is not placeholder. */
+  facets: Record<"businessProfile" | "architecture" | "contentModel" | "designSystem", FacetCompleteness>;
+}
+
+function facetFor(name: string, section: unknown): FacetCompleteness {
+  const { strings, placeholders } = tallyStrings(section);
+  if (strings === 0) {
+    return { complete: false, score: 0, missing: [`${name} is empty`], detail: "Nothing defined" };
+  }
+  const paths = findPlaceholders(section).slice(0, 5);
+  return {
+    complete: placeholders === 0,
+    // Floor, so only a section with no placeholders at all can read 100.
+    score: Math.floor((100 * (strings - placeholders)) / strings),
+    missing: paths,
+    detail: placeholders === 0 ? undefined : `${placeholders} TODO placeholder${placeholders === 1 ? "" : "s"}`
+  };
 }
 
 const LIFECYCLE: Record<string, LifecycleView> = {
@@ -52,7 +73,44 @@ export function assessSiteSpec(spec: Record<string, unknown>): SpecAssessment {
   const recorded = typeof metadata.status === "string" ? LIFECYCLE[metadata.status] : undefined;
   const lifecycle: LifecycleView = result.valid && recorded ? recorded : "draft";
 
+  const placeholderPaths = findPlaceholders(spec);
+  const approved = metadata.status === "approved" && Boolean(approval && approval.approvedBy && approval.approvedAt);
+  const gateChecks: GateCheck[] = [
+    {
+      id: "validation",
+      label: "Passes validation",
+      pass: result.valid,
+      detail: `${result.errors.length} error${result.errors.length === 1 ? "" : "s"}, ${result.warnings.length} warning${result.warnings.length === 1 ? "" : "s"}`
+    },
+    {
+      id: "approval",
+      label: "Approved with sign-off",
+      pass: approved,
+      detail: approved ? `Approved by ${String(approval?.approvedBy)}` : `Status is ${String(metadata.status ?? "unset")}; no sign-off recorded`
+    },
+    {
+      id: "hash",
+      label: "Content hash matches the content",
+      pass: storedHash === contentHash,
+      detail: storedHash === contentHash ? "Verified" : storedHash ? "Edited since the hash was stamped" : "No hash stamped"
+    },
+    {
+      id: "placeholders",
+      label: "No TODO placeholders left",
+      pass: placeholderPaths.length === 0,
+      detail: placeholderPaths.length === 0 ? "None" : `${placeholderPaths.length} remaining`
+    }
+  ];
+
   return {
+    placeholderPaths,
+    gateChecks,
+    facets: {
+      businessProfile: facetFor("Business profile", spec.business),
+      architecture: facetFor("Architecture", { pages: spec.pages, navigation: spec.navigation }),
+      contentModel: facetFor("Content model", spec.contentModel),
+      designSystem: facetFor("Design system", spec.designSystem)
+    },
     valid: result.valid,
     readyForGeneration: result.readyForGeneration,
     errorCount: result.errors.length,
@@ -74,19 +132,36 @@ export function assessSiteSpec(spec: Record<string, unknown>): SpecAssessment {
 export function applySpecAssessment(report: ValidationReport, spec: Record<string, unknown> | undefined): ValidationReport {
   if (!spec) return report;
   const a = assessSiteSpec(spec);
+  const placeholderDiagnostics: DiagnosticItem[] =
+    a.placeholderPaths.length === 0
+      ? []
+      : [
+          {
+            facet: "sitespec",
+            level: "warning",
+            nodeId: a.placeholderPaths[0],
+            message: `${a.placeholderPaths.length} unresolved TODO placeholder(s). An approved build is refused until they are replaced.`,
+            recommendation: "Replace each TODO, or build a preview with --draft."
+          }
+        ];
+  const overall = tallyStrings(spec);
+  const siteSpecDone = a.valid && a.placeholderPaths.length === 0;
+  const overallScore = overall.strings === 0 ? 0 : Math.floor((100 * (overall.strings - overall.placeholders)) / overall.strings);
   return {
     ...report,
     blueprintStatus: a.lifecycle,
     overallValid: a.valid,
     readyForGeneration: a.readyForGeneration,
     completeness: {
-      ...report.completeness,
+      ...a.facets,
       siteSpec: {
-        complete: a.valid,
-        score: a.valid ? 100 : 0,
-        missing: a.valid ? [] : a.diagnostics.filter((d) => d.level === "error").slice(0, 5).map((d) => d.message)
+        complete: siteSpecDone,
+        score: a.valid ? overallScore : 0,
+        missing: a.valid ? a.placeholderPaths.slice(0, 5) : a.diagnostics.filter((d) => d.level === "error").slice(0, 5).map((d) => d.message),
+        detail: a.valid ? (siteSpecDone ? undefined : "Valid, but unfinished") : "Fails validation"
       }
     },
-    diagnostics: [...report.diagnostics, ...a.diagnostics]
+    diagnostics: [...report.diagnostics, ...a.diagnostics, ...placeholderDiagnostics],
+    gateChecks: a.gateChecks
   };
 }

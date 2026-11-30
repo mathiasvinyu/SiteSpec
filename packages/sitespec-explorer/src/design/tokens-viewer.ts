@@ -1,32 +1,26 @@
-import { VisualizationContext } from "@sitespec/visualization-core";
+import { VisualizationContext, escapeHtml } from "@sitespec/visualization-core";
+import { readSpacing } from "./design-data.js";
 
 export function renderTokensViewer(context: VisualizationContext): string {
-  const spacing = [
-    { name: "xs (4px)", size: 4 },
-    { name: "sm (8px)", size: 8 },
-    { name: "md (16px)", size: 16 },
-    { name: "lg (24px)", size: 24 },
-    { name: "xl (32px)", size: 32 },
-    { name: "2xl (48px)", size: 48 }
-  ];
+  const designDoc = (context.blueprints.designSystem || context.blueprints.siteSpec || {}) as Record<string, unknown>;
+  const { baseUnit, tokens } = readSpacing(designDoc);
+  const widest = Math.max(1, ...tokens.map((t) => t.px));
 
   return `
-    <div class="card">
-      <h3 class="card-title">Spacing & Elevation Primitives</h3>
+    <div class="card" data-spacing>
+      <h3 class="card-title">Spacing Scale</h3>
+      ${tokens.length === 0 ? `<div data-empty style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">No spacing tokens defined</div>` : `
       <div style="margin-top: 12px;">
-        <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
-          Spacing Scale
+        ${baseUnit ? `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Base unit ${escapeHtml(baseUnit)}</div>` : ""}
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          ${tokens.map((t) => `
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 12px;">
+              <span style="width: 110px; font-weight: 600;">${escapeHtml(t.name)}</span>
+              <span style="width: 60px; font-family: monospace; color: var(--text-muted);">${escapeHtml(t.value)}</span>
+              <div style="height: 10px; width: ${Math.max(2, Math.round((t.px / widest) * 140))}px; background: #6366F1; border-radius: 3px;"></div>
+            </div>`).join("")}
         </div>
-        <div style="display: flex; align-items: flex-end; gap: 12px; height: 60px; padding: 8px 0;">
-          ${spacing.map((sp) => `
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
-              <div style="width: ${sp.size}px; height: ${sp.size}px; background: #6366F1; border-radius: 4px;"></div>
-              <span style="font-size: 10px; color: var(--text-muted);">${sp.name.split(" ")[0]}</span>
-            </div>
-          `).join("")}
-        </div>
-      </div>
+      </div>`}
     </div>
   `;
 }
-

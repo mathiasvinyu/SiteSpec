@@ -85,10 +85,20 @@ export interface TraceabilityChain {
   confidence: "explicit" | "derived" | "unlinked";
 }
 
+/** One line of the generation checklist: a rule that must hold before an approved site can be built. */
+export interface GateCheck {
+  id: string;
+  label: string;
+  pass: boolean;
+  detail: string;
+}
+
 export interface FacetCompleteness {
   complete: boolean;
   score: number; // 0 to 100
   missing: string[];
+  /** Short human summary shown beside the score, for example "12 TODO placeholders". */
+  detail?: string;
 }
 
 export interface DiagnosticItem {
@@ -111,6 +121,8 @@ export interface ValidationReport {
     siteSpec: FacetCompleteness;
   };
   diagnostics: DiagnosticItem[];
+  /** Present when the report was derived from a real SiteSpec: the same rules the generation gate applies. */
+  gateChecks?: GateCheck[];
 }
 
 export interface ApprovalManifest {

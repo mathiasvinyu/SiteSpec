@@ -4,6 +4,14 @@ import { adaptContentModelToGraph } from "./adapter.js";
 import { renderFieldViewer } from "./field-viewer.js";
 import { renderTaxonomyViewer } from "./taxonomy-viewer.js";
 
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+function counts(nodes: Array<{ category: string }>, edges: unknown[]): string {
+  const entities = nodes.filter((n) => n.category === "entity").length;
+  const taxonomies = nodes.filter((n) => n.category === "taxonomy").length;
+  return [plural(entities, "Entity", "Entities"), plural(edges.length, "Relation", "Relations"), ...(taxonomies ? [plural(taxonomies, "Taxonomy", "Taxonomies")] : [])].join(" • ");
+}
+
 export function renderContentEntityExplorer(context: VisualizationContext): string {
   const contentDoc = context.blueprints.contentModel || context.blueprints.siteSpec || {};
   const { nodes, edges } = adaptContentModelToGraph(contentDoc);
@@ -22,12 +30,14 @@ export function renderContentEntityExplorer(context: VisualizationContext): stri
               </p>
             </div>
             <div style="font-size: 13px; color: var(--text-muted); background: var(--bg-secondary); padding: 4px 12px; border-radius: 6px;">
-              ${nodes.length} Entities • ${edges.length} Relations
+              ${counts(nodes, edges)}
             </div>
           </div>
         </div>
         <div class="card" style="flex: 1; overflow: auto; padding: 24px; background: #FAFBFD; display: flex; justify-content: center;">
-          ${graphResult.svg}
+          ${nodes.length === 0
+            ? `<div data-empty style="align-self: center; font-size: 13px; color: var(--text-muted);">No content types are defined in this specification yet.</div>`
+            : graphResult.svg}
         </div>
       </div>
       <div style="width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px;">

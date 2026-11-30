@@ -24,7 +24,7 @@ export function renderPageDetailPanel(node?: TreeNode): string {
       </div>
 
       <div style="font-size: 13px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
-        <div><strong>Template:</strong> <span style="color: var(--text-secondary);">${escapeHtml(meta.template || "Standard Page")}</span></div>
+        <div><strong>Template:</strong> <span style="color: var(--text-secondary);">${escapeHtml(meta.templateId || meta.template || "Not set")}</span></div>
         <div><strong>Auth Required:</strong> <span style="color: var(--text-secondary);">${meta.auth ? "Yes" : "Public"}</span></div>
         <div><strong>Child Pages:</strong> <span style="color: var(--text-secondary);">${node.children.length} sub-pages</span></div>
       </div>

@@ -1,4 +1,4 @@
-import { VisualizationContext, escapeHtml } from "@sitespec/visualization-core";
+import { VisualizationContext, GateCheck, escapeHtml } from "@sitespec/visualization-core";
 import { renderDiagnosticViewer } from "./diagnostic-viewer.js";
 import { renderApprovalWorkflow } from "./approval-workflow.js";
 
@@ -42,10 +42,13 @@ export function renderGovernanceDashboard(context: VisualizationContext): string
                   ${f.data.complete ? "✓ Complete" : "Pending"}
                 </span>
               </div>
+              ${f.data.detail ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">${escapeHtml(f.data.detail)}</div>` : ""}
             </div>
           `).join("")}
         </div>
       </div>
+
+      ${renderGateChecklist(report.gateChecks)}
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         ${renderDiagnosticViewer(report.diagnostics)}
@@ -55,3 +58,25 @@ export function renderGovernanceDashboard(context: VisualizationContext): string
   `;
 }
 
+
+/** The generation gate's rules and whether each currently holds. Omitted when the report has no real spec behind it. */
+function renderGateChecklist(checks: GateCheck[] | undefined): string {
+  if (!checks || checks.length === 0) return "";
+  const open = checks.filter((c) => !c.pass).length;
+  return `
+    <div class="card" style="margin-bottom: 0;" data-gate-checklist>
+      <h3 class="card-title">Generation gate</h3>
+      <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
+        ${open === 0 ? "Every rule holds: an approved build can be generated." : `${open} of ${checks.length} rules do not hold yet. Use a draft build to preview in the meantime.`}
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 12px;">
+        ${checks.map((c) => `
+          <div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; background: ${c.pass ? "#F0FDF4" : "#FEF2F2"};">
+            <span style="font-size: 13px; font-weight: 600; color: ${c.pass ? "#15803D" : "#B91C1C"};">${c.pass ? "✓" : "✗"} ${escapeHtml(c.label)}</span>
+            <span style="font-size: 12px; color: var(--text-secondary);">${escapeHtml(c.detail)}</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}

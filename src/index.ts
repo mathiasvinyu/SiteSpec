@@ -32,3 +32,4 @@ export * from "./cli/init-command.js";
 export * from "./cli/generate-command.js";
 export * from "./studio/index.js";
 export * from "./blueprint/traceability.js";
+export * from "./blueprint/placeholders.js";

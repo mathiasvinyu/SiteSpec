@@ -1,5 +1,8 @@
 import { parseSiteSpec } from "../canonical/serializer.js";
 import { validateSiteSpec } from "../validator/index.js";
+import { findPlaceholders } from "../blueprint/placeholders.js";
+
+export { findPlaceholders };
 
 export interface GenerationGateOptions {
   /**
@@ -21,22 +24,6 @@ export interface GenerationGateResult {
   warningCount: number;
   /** JSON-path style locations of strings that still contain a TODO placeholder. */
   todoPaths: string[];
-}
-
-const PLACEHOLDER = /(^|\W)TODO\b/;
-
-/** Collects the path of every string value that still holds a TODO placeholder. */
-export function findPlaceholders(node: unknown, path = "$", out: string[] = []): string[] {
-  if (typeof node === "string") {
-    if (PLACEHOLDER.test(node)) out.push(path);
-  } else if (Array.isArray(node)) {
-    node.forEach((item, i) => findPlaceholders(item, `${path}[${i}]`, out));
-  } else if (node && typeof node === "object") {
-    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
-      findPlaceholders(value, `${path}.${key}`, out);
-    }
-  }
-  return out;
 }
 
 function summarisePaths(paths: string[], limit = 5): string {

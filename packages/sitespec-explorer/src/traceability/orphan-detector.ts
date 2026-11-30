@@ -5,10 +5,11 @@ export function findOrphanedElements(chains: TraceabilityChain[]): Array<{ id: s
 
   for (const c of chains) {
     if (c.confidence === "unlinked") {
+      const missing = c.steps.filter((step) => step.id === "").map((step) => step.type.replace("-", " "));
       orphans.push({
         id: c.id,
-        type: "section",
-        reason: "Section exists in SiteSpec without upstream architecture or business objective mapping."
+        type: "chain",
+        reason: `Chain is broken: no ${missing.join(", no ")} linked to this page.`
       });
     }
   }
