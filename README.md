@@ -81,10 +81,9 @@ grep -n TODO ../acme/sitespec.yaml
 # 3. Validate as you go; --strict-warnings makes unserved audiences and uncited findings fail
 pnpm sitespec validate ../acme/sitespec.yaml --strict-warnings
 
-# 4. Preview while you work (draft builds skip the approval checks and are labelled DRAFT)
-pnpm sitespec preview ../acme/sitespec.yaml
-pnpm sitespec generate ../acme/sitespec.yaml --out ../acme-site --clean --draft
-cd ../acme-site && npm install && npm run build
+# 4. See the real site while you work: it rebuilds every time you save the spec
+#    (a draft preview: it skips the approval checks and shows what is still a TODO)
+pnpm sitespec dev ../acme/sitespec.yaml
 
 # 5. When the client signs off: set metadata.status to approved (see the guide), stamp the hash, build for real
 pnpm sitespec hash ../acme/sitespec.yaml --write
@@ -107,6 +106,7 @@ The full walkthrough, including how research findings are traced to pages, is in
 ```bash
 pnpm test              # everything
 pnpm test:journey      # the research -> approval -> generate acceptance test
+pnpm test:preview      # the live preview (set SITESPEC_PREVIEW_E2E=1 to include the real Astro dev server)
 ```
 
 The journey test walks a new project through scaffold, research, validation, sign-off and generation.
@@ -129,6 +129,23 @@ pnpm sitespec validate fixtures/reference-project/sitespec.yaml --strict-warning
 ```
 
 ---
+
+## Live preview: see the real site as you build it
+
+```bash
+pnpm sitespec dev path/to/sitespec.yaml        # opens a preview at http://localhost:4400
+```
+
+`sitespec dev` generates the actual Astro site into `.sitespec/preview/` next to your spec, runs it in dev mode, and
+rebuilds whenever you save the spec. The browser updates in place (typically well under a second), so what you see is
+what will ship, not a separate approximation. The first run installs the site's dependencies (about a minute, once).
+
+- A bar shows whether the preview is up to date, how many pages it has and how many `TODO` placeholders are still on
+  screen, and lets you pick a page and a device width.
+- If the spec has a problem while you are mid-edit, the **last good build stays on screen** and the problems are
+  listed with their validation codes. Fix the spec and save; the preview recovers by itself.
+- `--port` changes the preview port and `--no-install` skips the dependency install.
+- `sitespec init` adds a `.gitignore` entry for `.sitespec/preview/`, `node_modules/` and `dist/`.
 
 ## Previewing the Application & Blueprint
 
@@ -194,7 +211,14 @@ pnpm sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warni
 - `--strict-warnings`: Treats non-blocking advisory warnings (`VAL-CON-007`) as non-zero exit failures.
 - `--json`: Outputs the structured `ValidationResult` payload as formatted JSON.
 
-### 2. Preview a Specification in Browser or Export HTML
+### 2. Live Preview, and the Blueprint Preview
+
+```bash
+pnpm sitespec dev <file.sitespec.yaml> [--port 4400] [--no-install]
+```
+
+Runs the real generated site in dev mode and rebuilds on every save (see "Live preview" above). The older blueprint
+preview below renders the spec itself rather than the generated site.
 
 Launches the interactive local Studio Preview server or exports a standalone HTML preview bundle:
 

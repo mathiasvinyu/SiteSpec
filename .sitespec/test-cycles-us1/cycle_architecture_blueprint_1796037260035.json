@@ -1,5 +1,5 @@
 {
-  "id": "cycle_architecture_blueprint_1795082482243",
+  "id": "cycle_architecture_blueprint_1796037260035",
   "targetType": "Architecture Blueprint",
   "targetId": "arch-1",
   "targetVersion": "1.0.0",
@@ -10,19 +10,19 @@
   "authorName": "Alex Author",
   "assignments": [
     {
-      "id": "assign_1795082482243_author",
+      "id": "assign_1796037260035_author",
       "actorId": "author-1",
       "actorName": "Alex Author",
       "role": "Author",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-1",
-      "assignedAt": "2026-11-19T10:01:22.243Z",
+      "assignedAt": "2026-11-30T11:14:20.035Z",
       "assignedBy": "author-1"
     }
   ],
   "gates": [
     {
-      "id": "gate_1795082482243",
+      "id": "gate_1796037260035",
       "gateType": "Architecture",
       "name": "Architecture Blueprint Gate",
       "status": "Changes Requested",
@@ -33,6 +33,6 @@
       "blockingChangeRequestCount": 0
     }
   ],
-  "createdAt": "2026-11-19T10:01:22.243Z",
-  "updatedAt": "2026-11-19T10:01:22.244Z"
+  "createdAt": "2026-11-30T11:14:20.035Z",
+  "updatedAt": "2026-11-30T11:14:20.043Z"
 }

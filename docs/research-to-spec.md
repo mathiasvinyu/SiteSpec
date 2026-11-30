@@ -92,12 +92,20 @@ path is still served by a live page but marked something other than `keep`.
 ## 4. Look at it
 
 ```bash
-pnpm sitespec preview ../acme/sitespec.yaml     # http://localhost:4173
+pnpm sitespec dev ../acme/sitespec.yaml     # http://localhost:4400
 ```
 
-The preview renders the pages with your design tokens and includes the blueprint inspector
-(validation, sitemap, content model, tokens). `pnpm studio` is a separate guided wizard that picks an
-archetype template and overlays your copy; it does not collect research.
+This runs the **real generated site** in Astro dev mode and rebuilds it each time you save the spec, so you see
+every research and structure decision reflected in the actual pages. It is a draft preview: it needs a valid spec
+but not an approved one, and the bar tells you how many `TODO` placeholders are still on screen.
+
+- Saving a spec with a problem does not break the preview. The last good build stays on screen and the problems
+  are listed with their codes until you fix them.
+- Adding a page makes it appear; deleting one removes it (the generator deletes the files for pages that no longer
+  exist). Dependencies are installed once, on the first run, into `.sitespec/preview/`.
+- `pnpm sitespec preview` is the older blueprint preview that renders the spec itself rather than the generated
+  site. `pnpm studio` is a separate guided wizard that picks an archetype template and overlays your copy; it does
+  not collect research.
 
 ### Inspect the blueprint
 
@@ -167,7 +175,7 @@ This refuses unless **all** of these hold, and the refusal lists each failure wi
 4. No string in the spec still contains a `TODO` placeholder.
 
 Add `--strict-warnings` to also refuse while the validator reports warnings. A refused build never
-touches the output folder, so `--clean` cannot wipe a previous build.
+touches the output folder.
 
 ## What is and is not enforced
 
@@ -186,3 +194,5 @@ touches the output folder, so `--clean` cannot wipe a previous build.
   `targetPageId`) must match an existing id.
 - Pages linked from navigation must be `static` or `collectionIndex`, not `system`.
 - Test runs rewrite tracked files under `.sitespec/` and `tmp/`. Discard those before committing.
+- `generate --clean` currently behaves like a normal sync: it does not delete files the generator did not write.
+- `site.tagline` is not rendered by any generated page, so editing it changes nothing in the preview.

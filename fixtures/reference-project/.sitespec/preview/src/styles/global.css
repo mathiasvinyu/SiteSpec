@@ -1,0 +1,96 @@
+@import './reset.css';
+@import './tokens.css';
+
+/* Global application layout styling */
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  background-color: var(--color-bg-primary, #ffffff);
+  color: var(--color-text-primary, #0f172a);
+  transition: background-color var(--motion-duration-normal) var(--motion-ease-default),
+              color var(--motion-duration-normal) var(--motion-ease-default);
+  overflow-x: hidden;
+}
+
+main {
+  min-height: 80vh;
+}
+
+/* Atmospheric Primitives */
+.ambient-bg {
+  background: var(--ambient-gradient);
+}
+
+.glass-panel {
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--surface-glass-border);
+}
+
+.glow-card {
+  transition: transform var(--motion-duration-normal) var(--motion-ease-default),
+              box-shadow var(--motion-duration-normal) var(--motion-ease-default),
+              border-color var(--motion-duration-normal) var(--motion-ease-default);
+}
+
+.glow-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px -10px var(--border-glow);
+  border-color: var(--color-action-primary, #4f46e5);
+}
+
+/* Fluid Keyframe Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--motion-duration-slow) var(--motion-ease-default) forwards;
+}
+
+.animate-fade-up {
+  animation: fadeUp var(--motion-duration-slow) var(--motion-ease-default) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

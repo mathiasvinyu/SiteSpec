@@ -1,0 +1,46 @@
+{
+  "primaryHeader": [
+    {
+      "id": "nav-item-services",
+      "label": "Services",
+      "url": "/services",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-about",
+      "label": "About",
+      "url": "/about",
+      "isExternal": false
+    },
+    {
+      "id": "nav-item-contact",
+      "label": "Contact",
+      "url": "/contact",
+      "isExternal": false
+    }
+  ],
+  "footer": {
+    "columns": [
+      {
+        "id": "nav-footer-col-company",
+        "title": "Company",
+        "items": [
+          {
+            "id": "nav-footer-about",
+            "label": "About",
+            "url": "/about",
+            "isExternal": false
+          },
+          {
+            "id": "nav-footer-privacy",
+            "label": "Privacy Policy",
+            "url": "/privacy-policy",
+            "isExternal": false
+          }
+        ]
+      }
+    ],
+    "legalLinks": [],
+    "copyrightNotice": "&copy; 2026 Meridian Facility Services. All rights reserved."
+  }
+}

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { computeContentHash } from "../canonical/hash.js";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
+import { resolveSpecFile } from "../canonical/spec-resolver.js";
 import { AdapterCapabilityManifest, checkAdapterCompatibility } from "../governance/capabilities.js";
 import { exportJsonSchema } from "../schema/index.js";
 import { renderPreviewHtml, startPreviewServer } from "../preview/server.js";
@@ -30,6 +31,7 @@ import { initializeSiteSpec, ARCHETYPES, DEFAULT_TEMPLATE, SAMPLE_TEMPLATES } fr
 import { runGenerateCommand } from "./generate-command.js";
 import { stampContentHash } from "./content-hash-stamp.js";
 import { REFERENCE_PROJECT_SPEC } from "./reference-project.js";
+import { LivePreview } from "../preview/live-preview.js";
 import { startStudioServer } from "../studio/server.js";
 import { spinHeadlessWorkspace } from "./spin-orchestrator.js";
 import { generateSiteSpecFromDiscovery } from "../studio/discovery-engine.js";
@@ -57,6 +59,9 @@ function printUsage(): void {
 
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
   sitespec diff <file-v1.yaml|json> <file-v2.yaml|json> [--html] [--out diff.html] [--json]
+  sitespec dev <file.sitespec.yaml> [--port 4400] [--no-install]
+    (live preview: the real generated site, rebuilt every time you save the spec)
+
   sitespec preview <file.sitespec.yaml|json> [--port 4173] [--out preview.html]
   sitespec visualize <blueprint-or-sitespec> [--port 4200] [--out bundle.html]
   sitespec hash <file.sitespec.yaml|json> [--write]
@@ -251,17 +256,31 @@ function main(): void {
   }
 
   if (command === "validate") {
-
-    const fileArg = args[1];
-    if (!fileArg) {
-      console.error("Error: Missing specification file path.");
-      process.exit(1);
+    let fileArg = args[1];
+    if (!fileArg || fileArg.startsWith("--")) {
+      const cwdSpec = path.join(process.cwd(), "sitespec.yaml");
+      if (fs.existsSync(cwdSpec)) {
+        fileArg = cwdSpec;
+      } else {
+        fileArg = REFERENCE_PROJECT_SPEC;
+      }
     }
     const verifyHash = args.includes("--verify-hash");
     const strictWarnings = args.includes("--strict-warnings");
     const asJson = args.includes("--json");
 
-    const filePath = path.resolve(process.cwd(), fileArg);
+    const resolvedPath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(resolvedPath)) {
+      console.error(`Error: Specification file not found at ${resolvedPath}`);
+      process.exit(1);
+    }
+    let filePath: string;
+    try {
+      filePath = resolveSpecFile(resolvedPath);
+    } catch (err) {
+      console.error(`Error: ${(err as Error).message}`);
+      process.exit(1);
+    }
     const content = fs.readFileSync(filePath, "utf8");
     const result = validateSiteSpec(content, { verifyContentHash: verifyHash });
 
@@ -342,11 +361,62 @@ function main(): void {
     return;
   }
 
+  if (command === "dev") {
+    let fileArg = args[1];
+    if (!fileArg || fileArg.startsWith("--")) {
+      const cwdSpec = path.join(process.cwd(), "sitespec.yaml");
+      if (fs.existsSync(cwdSpec)) {
+        fileArg = cwdSpec;
+      } else {
+        fileArg = REFERENCE_PROJECT_SPEC;
+      }
+    }
+    const resolvedPath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(resolvedPath)) {
+      console.error(`Error: Specification file not found at ${resolvedPath}`);
+      process.exit(1);
+    }
+    let filePath: string;
+    try {
+      filePath = resolveSpecFile(resolvedPath);
+    } catch (err) {
+      console.error(`Error: ${(err as Error).message}`);
+      process.exit(1);
+    }
+    const portIdx = args.indexOf("--port");
+    const port = portIdx !== -1 && args[portIdx + 1] ? Number(args[portIdx + 1]) : 4400;
+
+    const live = new LivePreview({ specFile: filePath, port, install: !args.includes("--no-install"), log: (line) => console.log(line) });
+    let announced = false;
+    live.on("status", (s) => {
+      if (announced || !s.shellUrl) return;
+      announced = true;
+      console.log(`\nSiteSpec live preview\n  Spec:     ${filePath}\n  Preview:  ${s.shellUrl}\n\nSave the spec to update the preview. Press Ctrl+C to stop.\n`);
+    });
+    const shutdown = (): void => {
+      void live.stop().then(() => process.exit(0));
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
+    live.start().catch((err) => {
+      console.error(`Error: ${(err as Error).message}`);
+      process.exit(1);
+    });
+    return;
+  }
+
   if (command === "preview") {
     const fileArg = args[1] || REFERENCE_PROJECT_SPEC;
-    const filePath = path.resolve(process.cwd(), fileArg);
-    if (!fs.existsSync(filePath)) {
-      console.error(`Error: Specification file not found at ${filePath}`);
+    const resolvedPath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(resolvedPath)) {
+      console.error(`Error: Specification file not found at ${resolvedPath}`);
+      process.exit(1);
+    }
+    let filePath: string;
+    try {
+      filePath = resolveSpecFile(resolvedPath);
+    } catch (err) {
+      console.error(`Error: ${(err as Error).message}`);
       process.exit(1);
     }
 
@@ -374,7 +444,12 @@ function main(): void {
       process.exit(1);
     }
     const writeInPlace = args.includes("--write");
-    const filePath = path.resolve(process.cwd(), fileArg);
+    const resolvedPath = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(resolvedPath)) {
+      console.error(`Error: Specification file not found at ${resolvedPath}`);
+      process.exit(1);
+    }
+    const filePath = resolveSpecFile(resolvedPath);
     const content = fs.readFileSync(filePath, "utf8");
     const parsed = parseSiteSpec(content);
     const digest = computeContentHash(parsed);
@@ -408,7 +483,12 @@ function main(): void {
       process.exit(1);
     }
 
-    const specPath = path.resolve(process.cwd(), fileArg);
+    const resolvedSpec = path.resolve(process.cwd(), fileArg);
+    if (!fs.existsSync(resolvedSpec)) {
+      console.error(`Error: Specification file not found at ${resolvedSpec}`);
+      process.exit(1);
+    }
+    const specPath = resolveSpecFile(resolvedSpec);
     const manifestPath = path.resolve(process.cwd(), manifestArg);
 
     const specContent = fs.readFileSync(specPath, "utf8");

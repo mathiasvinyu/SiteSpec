@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseSiteSpec } from "../canonical/serializer.js";
+import { resolveSpecFile } from "../canonical/spec-resolver.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
 import { evaluateGenerationGate, formatGateRefusal } from "./generation-gate.js";
 
@@ -15,11 +16,11 @@ export interface GenerateCliOptions {
 }
 
 export async function runGenerateCommand(options: GenerateCliOptions) {
-  const specPath = path.resolve(process.cwd(), options.specFile);
-  if (!fs.existsSync(specPath)) {
-    throw new Error(`Specification file not found at ${specPath}`);
+  const rawPath = path.resolve(process.cwd(), options.specFile);
+  if (!fs.existsSync(rawPath)) {
+    throw new Error(`Specification file not found at ${rawPath}`);
   }
-
+  const specPath = resolveSpecFile(rawPath);
   const rawYaml = fs.readFileSync(specPath, "utf8");
 
   const gate = evaluateGenerationGate(rawYaml, { draft: options.draft, strictWarnings: options.strictWarnings });

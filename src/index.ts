@@ -9,6 +9,7 @@ export * from "./schema/pages-navigation.js";
 export * from "./schema/index.js";
 export * from "./canonical/hash.js";
 export * from "./canonical/serializer.js";
+export * from "./canonical/spec-resolver.js";
 export * from "./validator/wcag-contrast.js";
 export * from "./validator/stage1-syntactic.js";
 export * from "./validator/stage2-referential.js";

@@ -1,7 +1,7 @@
 {
   "name": "@sitespec/core",
   "version": "1.0.0",
-  "description": "SiteSpec v1 — Canonical, framework-agnostic, CMS-agnostic website specification model and validator",
+  "description": "SiteSpec v1 \u2014 Canonical, framework-agnostic, CMS-agnostic website specification model and validator",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,6 +19,7 @@
     "test:browser:headed": "playwright test --headed",
     "preview": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts preview fixtures/reference-project/sitespec.yaml",
     "test:journey": "vitest run tests/journey",
+    "test:preview": "vitest run tests/preview",
     "validate:example": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts validate fixtures/reference-project/sitespec.yaml --verify-hash",
     "export:schema": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts export-schema --out schemas/v1/sitespec.schema.json"
   },

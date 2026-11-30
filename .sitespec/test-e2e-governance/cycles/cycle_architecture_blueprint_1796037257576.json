@@ -1,5 +1,5 @@
 {
-  "id": "cycle_architecture_blueprint_1795082480287",
+  "id": "cycle_architecture_blueprint_1796037257576",
   "targetType": "Architecture Blueprint",
   "targetId": "arch-blueprint-v1",
   "targetVersion": "1.0.0",
@@ -10,39 +10,39 @@
   "authorName": "Alex Author",
   "assignments": [
     {
-      "id": "assign_1795082480287_author",
+      "id": "assign_1796037257576_author",
       "actorId": "user_author_1",
       "actorName": "Alex Author",
       "role": "Author",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-blueprint-v1",
-      "assignedAt": "2026-11-19T10:01:20.286Z",
+      "assignedAt": "2026-11-30T11:14:17.575Z",
       "assignedBy": "user_author_1"
     },
     {
-      "id": "assign_1795082480291_user_reviewer_1",
+      "id": "assign_1796037257579_user_reviewer_1",
       "actorId": "user_reviewer_1",
       "actorName": "Sam Reviewer",
       "role": "Reviewer",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-blueprint-v1",
-      "assignedAt": "2026-11-19T10:01:20.291Z",
+      "assignedAt": "2026-11-30T11:14:17.579Z",
       "assignedBy": "user_author_1"
     },
     {
-      "id": "assign_1795082480291_user_approver_1",
+      "id": "assign_1796037257579_user_approver_1",
       "actorId": "user_approver_1",
       "actorName": "Pat Approver",
       "role": "Approver",
       "targetType": "Architecture Blueprint",
       "targetId": "arch-blueprint-v1",
-      "assignedAt": "2026-11-19T10:01:20.291Z",
+      "assignedAt": "2026-11-30T11:14:17.579Z",
       "assignedBy": "user_author_1"
     }
   ],
   "gates": [
     {
-      "id": "gate_1795082480287",
+      "id": "gate_1796037257576",
       "gateType": "Architecture",
       "name": "Architecture Blueprint Gate",
       "status": "Approved",
@@ -53,19 +53,19 @@
       ],
       "decisions": [
         {
-          "id": "decision_1795082480300_user_approver_1",
-          "gateId": "gate_1795082480287",
+          "id": "decision_1796037257584_user_approver_1",
+          "gateId": "gate_1796037257576",
           "actorId": "user_approver_1",
           "actorName": "Pat Approver",
           "decision": "Approve",
           "rationale": "All architectural boundaries and routes verified.",
-          "timestamp": "2026-11-19T10:01:20.300Z",
+          "timestamp": "2026-11-30T11:14:17.584Z",
           "targetContentHash": "sha256:arch-blueprint-hash-1"
         }
       ],
       "blockingChangeRequestCount": 0
     }
   ],
-  "createdAt": "2026-11-19T10:01:20.286Z",
-  "updatedAt": "2026-11-19T10:01:20.300Z"
+  "createdAt": "2026-11-30T11:14:17.575Z",
+  "updatedAt": "2026-11-30T11:14:17.584Z"
 }

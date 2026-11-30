@@ -1,0 +1,293 @@
+---
+interface TestimonialItem {
+  quote: string;
+  authorName?: string;
+  name?: string;
+  authorRole?: string;
+  role?: string;
+  company?: string;
+  companyName?: string;
+  rating?: number;
+  avatarUrl?: string;
+}
+
+interface Props {
+  headline?: string;
+  heading?: string;
+  subheadline?: string;
+  subheading?: string;
+  overline?: string;
+  variant?: 'carousel' | 'grid' | 'single-spotlight';
+  items?: TestimonialItem[];
+  testimonials?: TestimonialItem[];
+}
+
+const {
+  headline,
+  heading,
+  subheadline,
+  subheading,
+  overline = 'CLIENT ENDORSEMENTS',
+  variant = 'carousel',
+  items = [],
+  testimonials = []
+} = Astro.props;
+
+const title = headline || heading || 'What Our Clients Say';
+const subtitle = subheadline || subheading || 'Trusted by industry leaders to deliver mission-critical outcomes.';
+
+const rawItems = items.length > 0 ? items : testimonials;
+
+const defaultItems: TestimonialItem[] = [
+  {
+    quote: "SiteSpec transformed our digital delivery velocity. Compiling complete production sites from verified blueprints cut our time-to-market by 75%.",
+    authorName: "Sarah Lin",
+    authorRole: "Chief Technology Officer",
+    company: "Apex Global Dynamics",
+    rating: 5
+  },
+  {
+    quote: "The rigor of specification-driven governance ensures zero design drift and flawless WCAG compliance across every regional team.",
+    authorName: "Marcus Sterling",
+    authorRole: "Head of Digital Operations",
+    company: "Veridian Peak Advisory",
+    rating: 5
+  },
+  {
+    quote: "Our marketing and engineering teams are finally working from the exact same source of truth. It's an indispensable leap forward.",
+    authorName: "Elena Rodriguez",
+    authorRole: "VP of Product Strategy",
+    company: "CloudPulse Systems",
+    rating: 5
+  }
+];
+
+const activeItems = (rawItems.length > 0 ? rawItems : defaultItems).map((it) => ({
+  quote: it.quote,
+  authorName: it.authorName || it.name || 'Verified Client',
+  authorRole: it.authorRole || it.role || 'Client Representative',
+  company: it.company || it.companyName || '',
+  rating: Math.min(5, Math.max(1, it.rating || 5)),
+  avatarUrl: it.avatarUrl
+}));
+
+const carouselId = `testimonials-carousel-${Math.random().toString(36).substring(2, 9)}`;
+---
+
+<section
+  id={carouselId}
+  class="testimonials-section"
+  style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc); position: relative; overflow: hidden;"
+  aria-label={title}
+>
+  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
+    <!-- Section Header -->
+    <div style="text-align: center; margin-bottom: 3.5rem;">
+      {overline && (
+        <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-sm, 0.875rem); font-weight: 700; color: var(--color-action-primary, #004aad); margin-bottom: 0.75rem;">
+          {overline}
+        </p>
+      )}
+      <h2 style="font-size: var(--text-3xl, 2.5rem); font-family: var(--font-heading, inherit); font-weight: 800; color: var(--color-text-primary, #0f172a); margin-bottom: 1rem; letter-spacing: -0.02em;">
+        {title}
+      </h2>
+      {subtitle && (
+        <p style="font-size: var(--text-lg, 1.125rem); color: var(--color-text-secondary, #475569); max-width: 640px; margin: 0 auto; line-height: 1.6;">
+          {subtitle}
+        </p>
+      )}
+    </div>
+
+    <!-- Carousel Viewport & Controls -->
+    <div class="carousel-container" style="position: relative;">
+      <!-- Navigation Arrows -->
+      <button
+        type="button"
+        class="carousel-nav carousel-prev"
+        aria-label="Previous testimonial"
+        style="position: absolute; left: -1.25rem; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; background: #ffffff; border: 1px solid var(--color-border-subtle, #cbd5e1); box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; color: var(--color-text-primary, #0f172a); transition: all 0.2s ease;"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="carousel-nav carousel-next"
+        aria-label="Next testimonial"
+        style="position: absolute; right: -1.25rem; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; background: #ffffff; border: 1px solid var(--color-border-subtle, #cbd5e1); box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; color: var(--color-text-primary, #0f172a); transition: all 0.2s ease;"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <!-- Carousel Track / Scroller -->
+      <div
+        class="carousel-track"
+        tabindex="0"
+        role="region"
+        aria-label="Testimonial slider"
+        style="display: flex; gap: 1.5rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; padding: 0.5rem 0.25rem 1.5rem 0.25rem;"
+      >
+        {activeItems.map((item, index) => (
+          <article
+            class="carousel-slide"
+            data-index={index}
+            style="flex: 0 0 calc(33.333% - 1rem); min-width: 300px; max-width: 400px; scroll-snap-align: start; background: var(--color-surface-card, #ffffff); padding: 2.25rem; border-radius: var(--radius-lg, 12px); border: 1px solid var(--color-border-subtle, #e2e8f0); box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,0.04)); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;"
+          >
+            <div>
+              <!-- Star Rating -->
+              <div
+                class="star-rating"
+                aria-label={`Rating: ${item.rating} out of 5 stars`}
+                style="display: flex; gap: 0.25rem; margin-bottom: 1.25rem; color: #f59e0b;"
+              >
+                {Array.from({ length: item.rating }).map(() => (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                ))}
+              </div>
+
+              <!-- Quote -->
+              <blockquote style="font-size: 1.05rem; line-height: 1.65; color: var(--color-text-primary, #1e293b); font-style: italic; margin-bottom: 2rem;">
+                "{item.quote}"
+              </blockquote>
+            </div>
+
+            <!-- Author & Credential Badge -->
+            <div style="display: flex; align-items: center; gap: 1rem; border-top: 1px solid var(--color-border-subtle, #f1f5f9); padding-top: 1.25rem;">
+              {item.avatarUrl ? (
+                <img
+                  src={item.avatarUrl}
+                  alt={item.authorName}
+                  style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--color-action-primary, #004aad);"
+                />
+              ) : (
+                <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--color-action-primary, #004aad); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0;">
+                  {item.authorName.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                </div>
+              )}
+              <div>
+                <div style="font-weight: 700; font-size: 1rem; color: var(--color-text-primary, #0f172a);">
+                  {item.authorName}
+                </div>
+                {(item.authorRole || item.company) && (
+                  <div style="font-size: 0.85rem; color: var(--color-text-muted, #64748b); line-height: 1.35; margin-top: 0.15rem;">
+                    {[item.authorRole, item.company].filter(Boolean).join(' • ')}
+                  </div>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <!-- Pagination Indicators (Dots) -->
+      <div
+        class="carousel-dots"
+        style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem;"
+      >
+        {activeItems.map((_, index) => (
+          <button
+            type="button"
+            class={`carousel-dot ${index === 0 ? 'active' : ''}`}
+            data-target-index={index}
+            aria-label={`Go to testimonial slide ${index + 1}`}
+            style="width: 10px; height: 10px; border-radius: 50%; border: none; background: #cbd5e1; cursor: pointer; padding: 0; transition: all 0.25s ease;"
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .carousel-track::-webkit-scrollbar {
+    display: none;
+  }
+  .carousel-nav:hover {
+    background: #f8fafc !important;
+    transform: translateY(-50%) scale(1.05) !important;
+  }
+  .carousel-slide:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+    transform: translateY(-2px);
+  }
+  .carousel-dot.active {
+    background: var(--color-action-primary, #004aad) !important;
+    width: 24px !important;
+    border-radius: 8px !important;
+  }
+  @media (max-width: 768px) {
+    .carousel-slide {
+      flex: 0 0 85% !important;
+      min-width: 85% !important;
+    }
+    .carousel-nav {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  function initTestimonialsCarousel() {
+    const sections = document.querySelectorAll('.testimonials-section');
+    sections.forEach((section) => {
+      const track = section.querySelector<HTMLElement>('.carousel-track');
+      const prevBtn = section.querySelector<HTMLButtonElement>('.carousel-prev');
+      const nextBtn = section.querySelector<HTMLButtonElement>('.carousel-next');
+      const dots = section.querySelectorAll<HTMLButtonElement>('.carousel-dot');
+      const slides = section.querySelectorAll<HTMLElement>('.carousel-slide');
+
+      if (!track || slides.length === 0) return;
+
+      const updateActiveDot = () => {
+        const scrollLeft = track.scrollLeft;
+        const slideWidth = slides[0].offsetWidth;
+        const activeIdx = Math.round(scrollLeft / slideWidth);
+
+        dots.forEach((dot, idx) => {
+          if (idx === activeIdx) {
+            dot.classList.add('active');
+          } else {
+            dot.classList.remove('active');
+          }
+        });
+      };
+
+      track.addEventListener('scroll', updateActiveDot, { passive: true });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          const slideWidth = slides[0].offsetWidth;
+          track.scrollBy({ left: -slideWidth, behavior: 'smooth' });
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          const slideWidth = slides[0].offsetWidth;
+          track.scrollBy({ left: slideWidth, behavior: 'smooth' });
+        });
+      }
+
+      dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+          const targetSlide = slides[index];
+          if (targetSlide) {
+            targetSlide.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+          }
+        });
+      });
+    });
+  }
+
+  // Initialize on load and on Astro page transitions
+  if (typeof document !== 'undefined') {
+    initTestimonialsCarousel();
+    document.addEventListener('astro:page-load', initTestimonialsCarousel);
+  }
+</script>
