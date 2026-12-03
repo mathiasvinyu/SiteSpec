@@ -163,6 +163,10 @@ describe("research to site journey", () => {
       const out = execSync("npm run build", { cwd: outDir, stdio: "pipe", timeout: 240_000 }).toString();
       expect(out).toMatch(/page\(s\) built/);
       expect(fs.existsSync(path.join(outDir, "dist", "index.html"))).toBe(true);
+      // Every rendered block carries the id of the spec section it came from.
+      const html = fs.readFileSync(path.join(outDir, "dist", "index.html"), "utf8");
+      expect(html).toContain('data-block-id="sec-home-hero"');
+      expect(html).toContain('data-block-id="sec-home-cta"');
     },
     540_000
   );

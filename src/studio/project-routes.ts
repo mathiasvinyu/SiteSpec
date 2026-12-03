@@ -1,0 +1,158 @@
+import fs from "node:fs";
+import path from "node:path";
+import type http from "node:http";
+import { SpecEditor, type EditOp, type PathSegment } from "../blueprint/spec-editor.js";
+import { initializeSiteSpec } from "../cli/init-command.js";
+import { evaluateGenerationGate } from "../cli/generation-gate.js";
+import { runGenerateCommand } from "../cli/generate-command.js";
+import type { PreviewManager } from "./preview-manager.js";
+import { StudioEditError, unwrapEdit } from "./edit-errors.js";
+import { approveProject, NotReadyError } from "./project-actions.js";
+import { buildProjectModel, locateSection } from "./project-model.js";
+
+export interface ProjectRouteContext {
+  previews: PreviewManager;
+  req: http.IncomingMessage;
+  url: URL;
+  workspaceDir: string;
+  readBody: () => Promise<string>;
+  sendJson: (status: number, data: unknown) => void;
+}
+
+/** Fields only the approve action may write, so a sign-off cannot be forged through the general edit route. */
+const PROTECTED: Array<[string, string]> = [
+  ["metadata", "status"],
+  ["metadata", "approval"],
+  ["metadata", "contentHash"]
+];
+const BANNED_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
+
+function checkPath(p: unknown): PathSegment[] {
+  if (!Array.isArray(p) || p.length === 0) throw new BadRequest("Every operation needs a non-empty path.");
+  for (const seg of p) {
+    const ok = typeof seg === "string" || (typeof seg === "number" && Number.isInteger(seg) && seg >= 0) || (typeof seg === "object" && seg !== null && typeof (seg as { id?: unknown }).id === "string");
+    if (!ok) throw new BadRequest("A path may only contain names, list positions and { id } lookups.");
+    if (typeof seg === "string" && BANNED_SEGMENTS.has(seg)) throw new BadRequest(`The path segment "${seg}" is not allowed.`);
+  }
+  const head = p.slice(0, 2).map(String);
+  if (PROTECTED.some(([a, b]) => head[0] === a && head[1] === b)) {
+    throw new BadRequest("Status, approval and the content hash cannot be edited directly. Use the approve action.", "PROTECTED_PATH");
+  }
+  return p as PathSegment[];
+}
+
+function checkOps(ops: unknown): EditOp[] {
+  if (!Array.isArray(ops) || ops.length === 0 || ops.length > 200) throw new BadRequest("Send between 1 and 200 operations.");
+  return ops.map((raw) => {
+    const op = raw as Record<string, unknown>;
+    const path = checkPath(op.path);
+    switch (op.op) {
+      case "set":
+        return { op: "set", path, value: op.value };
+      case "delete":
+        return { op: "delete", path };
+      case "remove":
+        if (typeof op.id !== "string") throw new BadRequest("remove needs the id of the item.");
+        return { op: "remove", path, id: op.id };
+      case "upsert": {
+        const value = op.value as { id?: unknown } | undefined;
+        if (!value || typeof value !== "object" || typeof value.id !== "string") throw new BadRequest("upsert needs an item with an id.");
+        return { op: "upsert", path, value: value as { id: string } & Record<string, unknown> };
+      }
+      default:
+        throw new BadRequest(`Unknown operation "${String(op.op)}".`);
+    }
+  });
+}
+
+class BadRequest extends Error {
+  constructor(
+    message: string,
+    public readonly code = "BAD_REQUEST"
+  ) {
+    super(message);
+  }
+}
+
+const parse = (body: string): Record<string, any> => {
+  if (!body) return {};
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new BadRequest("The request body is not valid JSON.");
+  }
+};
+
+/** Handles /api/studio/project/*. Returns true if the request was one of these routes. */
+export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<boolean> {
+  const { req, url, sendJson } = ctx;
+  // Exactly this route or something beneath it. A bare prefix would also swallow the existing /api/studio/projects.
+  const base = "/api/studio/project";
+  if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return false;
+
+  try {
+    const body = req.method === "POST" ? parse(await ctx.readBody()) : {};
+    const workspace = path.resolve(String(body.workspaceDir || url.searchParams.get("workspaceDir") || ctx.workspaceDir));
+    const specFile = path.join(workspace, "sitespec.yaml");
+
+    if (url.pathname === "/api/studio/project/create" && req.method === "POST") {
+      if (fs.existsSync(specFile)) {
+        return sendJson(409, { success: false, code: "SPEC_EXISTS", error: "This folder already has a specification. Open it instead of creating a new one." }), true;
+      }
+      const name = String(body.name ?? "").trim();
+      if (name.length < 1 || name.length > 120) return sendJson(400, { success: false, code: "BAD_REQUEST", error: "Give the project a name." }), true;
+      initializeSiteSpec({ name, outDir: workspace });
+      return sendJson(201, { success: true, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (!fs.existsSync(specFile)) {
+      return sendJson(404, { success: false, code: "NO_SPEC", error: "There is no sitespec.yaml in this workspace yet.", hint: "Create a project to start from the research-first template." }), true;
+    }
+
+    if (url.pathname === "/api/studio/project" && req.method === "GET") {
+      return sendJson(200, { success: true, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/section" && req.method === "GET") {
+      const id = url.searchParams.get("id") ?? "";
+      const found = id ? locateSection(specFile, id) : undefined;
+      if (!found) return sendJson(404, { success: false, code: "NO_SECTION", error: `No section with id "${id}" in this specification.` }), true;
+      return sendJson(200, { success: true, section: found }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/edit" && req.method === "POST") {
+      const ops = checkOps(body.ops);
+      const result = unwrapEdit(new SpecEditor(specFile).apply(ops, { confirmRevokeApproval: body.confirmRevokeApproval === true, ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined }));
+      return sendJson(200, { success: true, changed: result.changed, revokedApproval: result.revokedApproval, introducedWarnings: result.introducedWarnings, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/approve" && req.method === "POST") {
+      const result = approveProject(specFile, { approvedBy: body.approvedBy, ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/generate" && req.method === "POST") {
+      const draft = body.draft === true;
+      // The same rules as the CLI. A refusal lists exactly what is open, so the screen can show it.
+      const gate = evaluateGenerationGate(fs.readFileSync(specFile, "utf8"), { draft });
+      if (!gate.ok) return sendJson(422, { success: false, code: "GATE_REFUSED", error: "The specification did not pass the generation gate.", problems: gate.blockers.map((b) => ({ message: b })) }), true;
+      const outDir = path.join(workspace, "site");
+      const built = await runGenerateCommand({ specFile, outDir, draft });
+      return sendJson(200, { success: built.success, draft: built.draft, outDir, notices: gate.notices }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/preview" && (req.method === "POST" || req.method === "GET")) {
+      if (req.method === "GET") return sendJson(200, { success: true, preview: ctx.previews.status(specFile) ?? null }), true;
+      if (body.action === "stop") return sendJson(200, { success: true, stopped: await ctx.previews.stop(specFile) }), true;
+      if (body.action !== "start") throw new BadRequest('action must be "start" or "stop".');
+      return sendJson(200, { success: true, preview: await ctx.previews.start(specFile) }), true;
+    }
+
+    return sendJson(404, { success: false, code: "NOT_FOUND", error: "Unknown project route." }), true;
+  } catch (err) {
+    if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON()), true;
+    if (err instanceof NotReadyError) return sendJson(422, { success: false, code: "NOT_READY", error: err.message, problems: err.problems }), true;
+    if (err instanceof BadRequest) return sendJson(400, { success: false, code: err.code, error: err.message }), true;
+    return sendJson(500, { success: false, error: (err as Error).message }), true;
+  }
+}

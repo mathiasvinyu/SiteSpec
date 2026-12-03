@@ -1,0 +1,284 @@
+/**
+ * The Studio's staged workflow, end to end over HTTP. A project is created, then completed by following the
+ * model's own "next action" each time, which proves the guidance leads to a finished site. The result must then
+ * pass the same gate the CLI applies.
+ */
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import YAML from "yaml";
+import { startStudioServer } from "../../src/studio/server.js";
+import { parseJsonPath } from "../../src/studio/project-model.js";
+import { evaluateGenerationGate } from "../../src/cli/generation-gate.js";
+import { runGenerateCommand } from "../../src/cli/generate-command.js";
+import { REFERENCE_PROJECT_SPEC } from "../../src/cli/reference-project.js";
+import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
+
+const PORT = 3961;
+let tmp: string;
+let server: http.Server;
+
+const call = async (method: string, url: string, body?: unknown): Promise<{ status: number; json: any }> => {
+  const res = await fetch(`http://127.0.0.1:${PORT}${url}`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return { status: res.status, json: await res.json() };
+};
+const workspace = (name: string): string => path.join(tmp, name);
+const q = (dir: string): string => `workspaceDir=${encodeURIComponent(dir)}`;
+const project = async (dir: string): Promise<any> => (await call("GET", `/api/studio/project?${q(dir)}`)).json.project;
+const specOf = (dir: string): string => fs.readFileSync(path.join(dir, "sitespec.yaml"), "utf8");
+const stage = (p: any, id: string): any => p.stages.find((s: any) => s.id === id);
+
+beforeAll(async () => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-studio-proj-"));
+  server = startStudioServer({ port: PORT, workspaceDir: workspace("default"), outDir: path.join(tmp, "out") });
+  await new Promise<void>((resolve) => (server.listening ? resolve() : server.once("listening", () => resolve())));
+});
+afterAll(async () => {
+  ProcessOrchestrator.getInstance().stopAllSync();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+describe("parseJsonPath", () => {
+  it("turns a JSON path into editor segments", () => {
+    expect(parseJsonPath("$.site.audiences[0].name")).toEqual(["site", "audiences", 0, "name"]);
+    expect(parseJsonPath("$.pages[2].sections[10].props.headline")).toEqual(["pages", 2, "sections", 10, "props", "headline"]);
+    expect(parseJsonPath("$.research")).toEqual(["research"]);
+  });
+});
+
+describe("a new project", () => {
+  const dir = (): string => workspace("new-project");
+
+  it("is created from the research-first starter and starts at the brief", async () => {
+    const r = await call("POST", "/api/studio/project/create", { workspaceDir: dir(), name: "Journey Studio Co" });
+    expect(r.status).toBe(201);
+    const p = r.json.project;
+    expect(p.siteName).toBe("Journey Studio Co");
+    expect(p.lifecycle).toBe("draft");
+    expect(p.current).toBe("brief");
+    expect(stage(p, "brief").status).toBe("in-progress");
+    expect(stage(p, "research").status).toBe("todo");
+    expect(p.next.kind).toBe("edit");
+    expect(p.next.editPath).toEqual(parseJsonPath(p.next.path));
+    expect(p.placeholderCount).toBeGreaterThan(10);
+  });
+
+  it("will not create over an existing project", async () => {
+    const r = await call("POST", "/api/studio/project/create", { workspaceDir: dir(), name: "Again" });
+    expect(r.status).toBe(409);
+    expect(r.json.code).toBe("SPEC_EXISTS");
+  });
+
+  it("refuses to be approved while it is unfinished, and lists what is open", async () => {
+    const r = await call("POST", "/api/studio/project/approve", { workspaceDir: dir(), approvedBy: "Jane Client, Director" });
+    expect(r.status).toBe(422);
+    expect(r.json.code).toBe("NOT_READY");
+    expect(r.json.problems.length).toBeGreaterThan(3);
+    expect(r.json.problems.map((x: any) => x.message).join(" ")).toMatch(/Brief/);
+    expect(YAML.parse(specOf(dir())).metadata.status).toBe("draft");
+  });
+
+  it("is completed by following the next action each time, and every step moves the project forward", async () => {
+    let p = await project(dir());
+    const seen: string[] = [];
+    let steps = 0;
+    while (p.next && p.next.kind === "edit" && p.next.editPath && steps < 80) {
+      const before = p.placeholderCount;
+      const current = YAML.parse(specOf(dir()));
+      let value: any = current;
+      for (const seg of p.next.editPath) value = value?.[seg];
+      const replacement = String(value ?? "").replace(/TODO:?\s*/g, "").trim() || "Written in the studio";
+      const r = await call("POST", "/api/studio/project/edit", { workspaceDir: dir(), ops: [{ op: "set", path: p.next.editPath, value: replacement }] });
+      expect(r.status, `step ${steps}: ${p.next.message}`).toBe(200);
+      p = r.json.project;
+      expect(p.placeholderCount, `step ${steps}`).toBeLessThan(before);
+      if (!seen.includes(p.current)) seen.push(p.current);
+      steps++;
+    }
+    expect(p.placeholderCount).toBe(0);
+    expect(steps).toBeGreaterThan(10);
+    // The guidance walked through the stages in order.
+    expect(seen).toEqual(expect.arrayContaining(["research", "structure", "build"]));
+    expect(seen.indexOf("research")).toBeLessThan(seen.indexOf("structure"));
+    expect(seen.indexOf("structure")).toBeLessThan(seen.indexOf("build"));
+    for (const id of ["brief", "research", "structure", "design", "build"]) expect(stage(p, id).status, id).toBe("done");
+    expect(p.current).toBe("review");
+    expect(p.next.kind).toBe("approve");
+  });
+
+  it("will not accept sign-off without a name", async () => {
+    const r = await call("POST", "/api/studio/project/approve", { workspaceDir: dir(), approvedBy: " " });
+    expect(r.status).toBe(422);
+    expect(YAML.parse(specOf(dir())).metadata.status).toBe("draft");
+  });
+
+  it("records the sign-off and is then ready to publish, which the CLI gate agrees with", async () => {
+    const r = await call("POST", "/api/studio/project/approve", { workspaceDir: dir(), approvedBy: "Jane Client, Director" });
+    expect(r.status).toBe(200);
+    expect(r.json.approvedBy).toBe("Jane Client, Director");
+    const p = r.json.project;
+    expect(p.lifecycle).toBe("approved");
+    expect(p.approvedBy).toBe("Jane Client, Director");
+    for (const s of p.stages) expect(s.status, s.id).toBe("done");
+    expect(p.next.kind).toBe("generate");
+
+    // What the Studio calls ready is exactly what the generation gate accepts, and the site builds.
+    expect(evaluateGenerationGate(specOf(dir())).blockers).toEqual([]);
+    const out = path.join(tmp, "built-site");
+    const built = await runGenerateCommand({ specFile: path.join(dir(), "sitespec.yaml"), outDir: out });
+    expect(built.success).toBe(true);
+    expect(built.draft).toBe(false);
+  });
+
+  it("cannot be approved twice", async () => {
+    const r = await call("POST", "/api/studio/project/approve", { workspaceDir: dir(), approvedBy: "Someone Else" });
+    expect(r.status).toBe(409);
+    expect(YAML.parse(specOf(dir())).metadata.approval.approvedBy).toBe("Jane Client, Director");
+  });
+
+  it("asks before an edit withdraws the approval, and then sends the project back to review", async () => {
+    const ops = [{ op: "set", path: ["site", "tagline"], value: "Changed after sign-off" }];
+    const refused = await call("POST", "/api/studio/project/edit", { workspaceDir: dir(), ops });
+    expect(refused.status).toBe(409);
+    expect(refused.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
+
+    const confirmed = await call("POST", "/api/studio/project/edit", { workspaceDir: dir(), ops, confirmRevokeApproval: true });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.json.revokedApproval).toBe(true);
+    expect(confirmed.json.project.lifecycle).toBe("draft");
+    expect(confirmed.json.project.current).toBe("review");
+    expect(stage(confirmed.json.project, "publish").status).toBe("todo");
+  });
+});
+
+describe("what the edit route refuses", () => {
+  const dir = (): string => workspace("refusals");
+  beforeAll(async () => {
+    await call("POST", "/api/studio/project/create", { workspaceDir: dir(), name: "Refusal Co" });
+  });
+  const edit = (body: Record<string, unknown>) => call("POST", "/api/studio/project/edit", { workspaceDir: dir(), ...body });
+
+  it("will not let the status, approval or hash be written directly", async () => {
+    for (const p of [["metadata", "status"], ["metadata", "approval"], ["metadata", "contentHash"]]) {
+      const r = await edit({ ops: [{ op: "set", path: p, value: p[1] === "status" ? "approved" : { approvedBy: "Forged Person", approvedAt: "2026-01-01T00:00:00Z" } }] });
+      expect(r.status, p.join(".")).toBe(400);
+      expect(r.json.code).toBe("PROTECTED_PATH");
+    }
+    expect(YAML.parse(specOf(dir())).metadata.status).toBe("draft");
+  });
+
+  it("rejects malformed requests without touching the spec", async () => {
+    const before = specOf(dir());
+    expect((await edit({ ops: [] })).status).toBe(400);
+    expect((await edit({ ops: [{ op: "explode", path: ["site", "name"] }] })).status).toBe(400);
+    expect((await edit({ ops: [{ op: "set", path: ["__proto__", "polluted"], value: 1 }] })).status).toBe(400);
+    expect((await edit({ ops: [{ op: "set", path: [], value: 1 }] })).status).toBe(400);
+    expect((await edit({ ops: [{ op: "set", path: [{ nope: 1 }], value: 1 }] })).status).toBe(400);
+    expect((await edit({ ops: [{ op: "upsert", path: ["site", "audiences"], value: { name: "No id" } }] })).status).toBe(400);
+    const raw = await fetch(`http://127.0.0.1:${PORT}/api/studio/project/edit`, { method: "POST", body: "{not json" });
+    expect(raw.status).toBe(400);
+    expect(specOf(dir())).toBe(before);
+  });
+
+  it("refuses an edit that would break the spec, and reports the problem", async () => {
+    const before = specOf(dir());
+    const r = await edit({ ops: [{ op: "set", path: ["pages", { id: "page-home" }, "evidenceIds"], value: ["finding-that-does-not-exist"] }] });
+    expect(r.status).toBe(422);
+    expect(r.json.problems[0].code).toMatch(/^VAL-/);
+    expect(specOf(dir())).toBe(before);
+  });
+
+  it("refuses an edit made against an out-of-date view", async () => {
+    const p = await project(dir());
+    await edit({ ops: [{ op: "set", path: ["site", "tagline"], value: "First change" }] });
+    const r = await edit({ ops: [{ op: "set", path: ["site", "tagline"], value: "Second change" }], ifMatch: p.etag });
+    expect(r.status).toBe(409);
+    expect(r.json.code).toBe("CONFLICT");
+  });
+
+  it("tells the caller which warnings an edit introduced", async () => {
+    const r = await edit({ ops: [{ op: "upsert", path: ["site", "audiences"], value: { id: "ghost", name: "Ghost Audience", needs: ["Nothing"] } }] });
+    expect(r.status).toBe(200);
+    expect(r.json.introducedWarnings.map((w: any) => w.code)).toContain("VAL-CON-009");
+    const p = r.json.project;
+    expect(stage(p, "structure").checks.find((c: any) => c.id === "audiences-served").pass).toBe(false);
+    expect(p.research.gaps.unservedAudiences).toContain("ghost");
+  });
+});
+
+describe("reading and locating", () => {
+  it("answers 404 with a hint when the workspace has no project", async () => {
+    const r = await call("GET", `/api/studio/project?${q(workspace("empty"))}`);
+    expect(r.status).toBe(404);
+    expect(r.json.code).toBe("NO_SPEC");
+  });
+
+  it("finds the section a click in the live preview refers to", async () => {
+    const dir = workspace("reference");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    const r = await call("GET", `/api/studio/project/section?id=sec-home-cta&${q(dir)}`);
+    expect(r.status).toBe(200);
+    expect(r.json.section).toMatchObject({ pageId: "page-home", pageTitle: "Home", pagePath: "/", sectionIndex: 1, componentType: "cta-banner" });
+    expect(r.json.section.editPath).toEqual(["pages", { id: "page-home" }, "sections", { id: "sec-home-cta" }]);
+    expect((await call("GET", `/api/studio/project/section?id=nope&${q(dir)}`)).status).toBe(404);
+
+    const p = await project(dir);
+    expect(p.lifecycle).toBe("approved");
+    for (const s of p.stages) expect(s.status, s.id).toBe("done");
+  });
+});
+
+describe("generating from the Studio", () => {
+  it("refuses an unfinished project with the gate's reasons, and builds a draft preview on request", async () => {
+    const dir = workspace("generate-draft");
+    await call("POST", "/api/studio/project/create", { workspaceDir: dir, name: "Generate Co" });
+
+    const refused = await call("POST", "/api/studio/project/generate", { workspaceDir: dir });
+    expect(refused.status).toBe(422);
+    expect(refused.json.code).toBe("GATE_REFUSED");
+    expect(refused.json.problems.map((p: any) => p.message).join(" ")).toMatch(/not approved/);
+    expect(fs.existsSync(path.join(dir, "site"))).toBe(false);
+
+    const draft = await call("POST", "/api/studio/project/generate", { workspaceDir: dir, draft: true });
+    expect(draft.status).toBe(200);
+    expect(draft.json).toMatchObject({ success: true, draft: true });
+    expect(draft.json.notices.join(" ")).toMatch(/DRAFT BUILD/);
+    expect(fs.existsSync(path.join(dir, "site", "package.json"))).toBe(true);
+  });
+
+  it("builds an approved project for real", async () => {
+    const dir = workspace("generate-approved");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    const r = await call("POST", "/api/studio/project/generate", { workspaceDir: dir });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ success: true, draft: false });
+    expect(fs.existsSync(path.join(dir, "site", "src", "pages", "index.astro"))).toBe(true);
+  });
+});
+
+describe("next actions that edit text", () => {
+  it("carry the text that is there now, so an editor can start from it", async () => {
+    const dir = workspace("current-value");
+    const created = await call("POST", "/api/studio/project/create", { workspaceDir: dir, name: "Value Co" });
+    const next = created.json.project.next;
+    expect(next.kind).toBe("edit");
+    expect(next.currentValue).toMatch(/^TODO/);
+    let v: any = YAML.parse(specOf(dir));
+    for (const seg of next.editPath) v = v[seg];
+    expect(next.currentValue).toBe(v);
+  });
+});
+
+describe("routes that share a prefix", () => {
+  it("leaves the existing /api/studio/projects route alone", async () => {
+    const r = await call("GET", "/api/studio/projects");
+    expect(r.status).toBe(200);
+    expect(r.json.code).not.toBe("NOT_FOUND");
+    expect(Array.isArray(r.json.projects)).toBe(true);
+  });
+});

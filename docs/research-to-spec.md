@@ -38,6 +38,12 @@ Work top to bottom in `sitespec.yaml`.
 | `research.findings` | One observed fact each | needs at least one `sourceIds` entry; `confidence` is `low`, `medium` or `high`; optional `audienceIds` and `implication` |
 | `research.iaRationale` | Why the page structure follows from the findings | free text |
 
+**Letting the assistant read your notes.** In the Studio's Research stage you can paste notes or a transcript and ask
+the assistant to propose findings (see the README). Each proposal carries a quote that must appear word for word in
+your notes, and nothing is added until you accept it. Verification shows the quote exists in your notes, not that
+the claim is true, so read the statement beside its quote before accepting. The notes go to the model provider you
+choose and are stored in `.sitespec/notes/`, which is gitignored by default.
+
 Write findings as observations ("7 of 9 interviewees looked for pricing first"), and put the
 consequence in `implication`. A finding with no implication is trivia.
 

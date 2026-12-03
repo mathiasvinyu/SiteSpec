@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSiteSpec } from "../canonical/serializer.js";
+import { readableTextOn } from "./readable-text.js";
 import { INDUSTRY_RECIPES } from "@sitespec/accelerator-engine";
 
 export interface StudioWizardData {
@@ -98,6 +99,8 @@ export function generateSiteSpecFromDiscovery(data: StudioWizardData): any {
 
   if (baseSpec.designSystem?.colors?.semantic?.light) {
     baseSpec.designSystem.colors.semantic.light.actionPrimary = palette.primary;
+    // Text on the brand colour must stay readable whatever theme is chosen (some templates ship black text).
+    baseSpec.designSystem.colors.semantic.light.textOnBrand = readableTextOn(palette.primary);
     baseSpec.designSystem.colors.semantic.light.linkDefault = palette.primary;
     baseSpec.designSystem.colors.semantic.light.actionSecondary = palette.secondary;
   }
@@ -203,6 +206,11 @@ export function generateSiteSpecFromDiscovery(data: StudioWizardData): any {
       }
     ];
   }
+
+  // A wizard-built spec is a new draft. Any sign-off the sample template carried belongs to a fictional
+  // business and does not cover this content, so it must not carry over.
+  baseSpec.metadata.status = "draft";
+  delete baseSpec.metadata.approval;
 
   return baseSpec;
 }

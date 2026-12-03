@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import YAML from "yaml";
+import { SpecEditor, type ApplyOptions } from "../blueprint/spec-editor.js";
+import { unwrapEdit } from "./edit-errors.js";
 import { NodePointer, InspectorField, InspectorNodeState } from "./types.js";
 
 export class NodeMutator {
@@ -316,9 +318,7 @@ export class NodeMutator {
     };
   }
 
-  public updateNode(nodePath: Array<string | number>, value: any): { success: boolean; updatedPath: string } {
-    const { doc } = this.getRawDocument();
-    
+  public updateNode(nodePath: Array<string | number>, value: any, edit: ApplyOptions = {}): { success: boolean; updatedPath: string } {
     // Convert boolean / number strings if appropriate
     let parsedValue = value;
     if (value === "true") parsedValue = true;
@@ -327,10 +327,9 @@ export class NodeMutator {
       parsedValue = Number(value);
     }
 
-    doc.setIn(nodePath, parsedValue);
-
-    const serialized = doc.toString();
-    fs.writeFileSync(this.filePath, serialized, "utf8");
+    // Every change goes through the editor: comments survive, the hash is re-stamped, an invalid edit is refused
+    // and an approved spec is not edited without confirmation.
+    unwrapEdit(new SpecEditor(this.filePath).mutate((doc) => doc.setIn(nodePath, parsedValue), edit));
 
     // Also synchronize change to CMS SQLite database if present
     try {
@@ -339,6 +338,7 @@ export class NodeMutator {
       const pageKey = nodePath[1];
       let pageSlug = typeof pageKey === "string" ? pageKey : "home";
       if (typeof pageKey === "number") {
+        const { doc } = this.getRawDocument();
         const pagesNode = doc.getIn(["pages"]);
         const pagesArr = typeof (pagesNode as any)?.toJSON === "function" ? (pagesNode as any).toJSON() : pagesNode;
         if (Array.isArray(pagesArr) && pagesArr[pageKey]) {
@@ -368,9 +368,10 @@ export class NodeMutator {
     };
   }
 
-  public reorderNodes(pageSlug: string, fromIndex: number, toIndex: number): { success: boolean; newOrder: string[] } {
-    const { doc } = this.getRawDocument();
-
+  public reorderNodes(pageSlug: string, fromIndex: number, toIndex: number, edit: ApplyOptions = {}): { success: boolean; newOrder: string[] } {
+    let newOrder: string[] = [];
+    unwrapEdit(
+      new SpecEditor(this.filePath).mutate((doc) => {
     const sectionsPath = ["pages", pageSlug, "sections"];
     let sectionsNode = doc.getIn(sectionsPath);
 
@@ -403,11 +404,11 @@ export class NodeMutator {
     const item = (sectionsNode as any).items.splice(fromIndex, 1)[0];
     (sectionsNode as any).items.splice(toIndex, 0, item);
 
-    const serialized = doc.toString();
-    fs.writeFileSync(this.filePath, serialized, "utf8");
-
     const newSections = typeof (sectionsNode as any)?.toJSON === "function" ? (sectionsNode as any).toJSON() : sectionsNode;
-    const newOrder = newSections.map((s: any) => s.id || s.type || "section");
+    newOrder = newSections.map((s: any) => s.id || s.type || "section");
+
+      }, edit)
+    );
 
     return {
       success: true,

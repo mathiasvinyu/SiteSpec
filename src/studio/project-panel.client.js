@@ -1,0 +1,350 @@
+/*
+ * The Studio's Project screen: the seven stages of building a site, what to do next, and the research assistant.
+ *
+ * Everything shown comes from the Studio's project API (which is derived from the specification), and every piece
+ * of text is written with textContent, never as markup. The panel keeps what a person has typed across redraws.
+ * Loaded as a plain script; it needs an element with id "tab-project".
+ */
+(function (win, doc, fetchFn) {
+  'use strict';
+
+  var root = doc.getElementById('tab-project');
+  if (!root) return;
+
+  var SOURCE_TYPES = [
+    ['interview', 'Interview'],
+    ['stakeholderWorkshop', 'Workshop'],
+    ['survey', 'Survey'],
+    ['analytics', 'Analytics'],
+    ['usabilityTest', 'Usability test'],
+    ['contentAudit', 'Content audit'],
+    ['competitorReview', 'Competitor review'],
+    ['other', 'Other']
+  ];
+  var ICON = { done: '\u2713', 'in-progress': '\u25CF', todo: '\u25CB' };
+
+  var state = {
+    project: null,
+    noProject: false,
+    selected: null,
+    userPicked: false,
+    error: null,
+    notice: '',
+    busy: false,
+    assistant: null,
+    notes: [],
+    proposals: [],
+    discarded: 0,
+    preview: null,
+    drafts: { value: null, valueFor: '', approvedBy: '', name: '', apiKey: '', noteTitle: '', noteType: 'interview', noteText: '' }
+  };
+
+  // ---------------------------------------------------------------- helpers
+
+  function el(tag, props, children) {
+    var node = doc.createElement(tag);
+    props = props || {};
+    if (props.className) node.className = props.className;
+    if (props.text !== undefined) node.textContent = props.text;
+    if (props.attrs) Object.keys(props.attrs).forEach(function (k) { node.setAttribute(k, props.attrs[k]); });
+    if (props.value !== undefined) node.value = props.value;
+    if (props.disabled) node.disabled = true;
+    if (props.on) Object.keys(props.on).forEach(function (k) { node.addEventListener(k, props.on[k]); });
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  function api(method, url, body) {
+    return fetchFn(url, { method: method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+      .then(function (res) { return res.json().then(function (json) { return { status: res.status, json: json }; }); });
+  }
+
+  function fail(res) {
+    var j = res.json || {};
+    state.error = { message: j.error || 'Something went wrong.', code: j.code, problems: j.problems || [] };
+  }
+
+  function setProject(p) {
+    state.project = p;
+    state.noProject = false;
+    if (!state.userPicked || !p.stages.some(function (s) { return s.id === state.selected; })) state.selected = p.current;
+  }
+
+  function busy(promise) {
+    state.busy = true;
+    state.error = null;
+    state.notice = '';
+    render();
+    return promise.then(function (v) { state.busy = false; render(); return v; }, function (e) { state.busy = false; state.error = { message: String((e && e.message) || e), problems: [] }; render(); });
+  }
+
+  /** Sends an edit; if the project is approved, asks first, then repeats with consent. */
+  function edit(ops) {
+    var send = function (confirmed) {
+      return api('POST', '/api/studio/project/edit', { ops: ops, ifMatch: state.project && state.project.etag, confirmRevokeApproval: confirmed || undefined });
+    };
+    return busy(send(false).then(function (res) {
+      if (res.status === 409 && res.json.code === 'APPROVAL_WOULD_BE_REVOKED') {
+        if (win.confirm('This project is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?')) return send(true);
+        return null;
+      }
+      return res;
+    }).then(function (res) {
+      if (!res) return null;
+      if (res.status === 200) { setProject(res.json.project); state.drafts.value = null; return res; }
+      if (res.status === 409 && res.json.code === 'CONFLICT') { state.error = { message: 'The specification changed somewhere else. It has been reloaded; try your change again.', problems: [] }; return load().then(function () { return null; }); }
+      fail(res);
+      return null;
+    }));
+  }
+
+  // ---------------------------------------------------------------- data
+
+  function load() {
+    return api('GET', '/api/studio/project').then(function (res) {
+      if (res.status === 200) setProject(res.json.project);
+      else if (res.status === 404 && res.json.code === 'NO_SPEC') { state.noProject = true; state.project = null; }
+      else fail(res);
+      render();
+      if (state.project) return loadAssistant();
+    });
+  }
+
+  function loadAssistant() {
+    return Promise.all([api('GET', '/api/studio/assistant/status'), api('GET', '/api/studio/assistant/notes')]).then(function (r) {
+      if (r[0].status === 200) state.assistant = r[0].json;
+      if (r[1].status === 200) state.notes = r[1].json.notes;
+      render();
+    });
+  }
+
+  // ---------------------------------------------------------------- render
+
+  function render() {
+    while (root.firstChild) root.removeChild(root.firstChild);
+    root.appendChild(el('style', { text: CSS }));
+    var shell = el('div', { className: 'pj-shell' });
+    root.appendChild(shell);
+
+    if (state.noProject) { shell.appendChild(renderCreate()); return; }
+    if (!state.project) { shell.appendChild(el('div', { className: 'pj-empty', text: state.error ? state.error.message : 'Loading the project\u2026' })); return; }
+
+    shell.appendChild(renderRail());
+    var main = el('div', { className: 'pj-main' });
+    main.appendChild(renderHeader());
+    if (state.error) main.appendChild(renderError());
+    if (state.notice) main.appendChild(el('div', { className: 'pj-notice', attrs: { role: 'status' }, text: state.notice }));
+    if (state.project.next) main.appendChild(renderNext());
+    main.appendChild(renderStage());
+    if (state.selected === 'research') main.appendChild(renderAssistant());
+    if (state.selected === 'publish') main.appendChild(renderPublish());
+    shell.appendChild(main);
+  }
+
+  function renderCreate() {
+    return el('div', { className: 'pj-create' }, [
+      el('h2', { text: 'Start a new project' }),
+      el('p', { text: 'A new project starts from the research-first template: audiences, goals and research come first, and the pages answer to them.' }),
+      el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Project or client name', 'data-field': 'name' }, value: state.drafts.name, on: { input: function (e) { state.drafts.name = e.target.value; } } }),
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
+        var name = state.drafts.name.trim();
+        if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
+        busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) { if (res.status === 201) { setProject(res.json.project); return loadAssistant(); } fail(res); }));
+      } } })
+    ].concat(state.error ? [renderError()] : []));
+  }
+
+  function renderRail() {
+    var p = state.project;
+    return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, p.stages.map(function (s) {
+      var passed = s.checks.filter(function (c) { return c.pass; }).length;
+      return el('button', {
+        className: 'pj-stage pj-' + s.status + (s.id === state.selected ? ' pj-selected' : ''),
+        attrs: { 'data-stage': s.id, 'aria-current': s.id === p.current ? 'step' : 'false' },
+        on: { click: function () { state.selected = s.id; state.userPicked = true; render(); if (s.id === 'research') loadAssistant(); } }
+      }, [
+        el('span', { className: 'pj-icon', text: ICON[s.status] }),
+        el('span', { className: 'pj-stage-title', text: s.title }),
+        el('span', { className: 'pj-count', text: passed + '/' + s.checks.length })
+      ]);
+    }));
+  }
+
+  function renderHeader() {
+    var p = state.project;
+    var bits = [el('h2', { text: p.siteName || 'Untitled project' })];
+    bits.push(el('span', { className: 'pj-pill pj-pill-' + (p.lifecycle === 'approved' ? 'ok' : 'draft'), attrs: { 'data-lifecycle': p.lifecycle }, text: p.lifecycle === 'approved' ? 'Approved by ' + p.approvedBy : 'Draft' }));
+    if (p.placeholderCount > 0) bits.push(el('span', { className: 'pj-pill pj-pill-warn', attrs: { 'data-placeholders': String(p.placeholderCount) }, text: p.placeholderCount + ' placeholder' + (p.placeholderCount === 1 ? '' : 's') + ' left' }));
+    var preview = state.preview;
+    if (preview && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(preview.shellUrl || '')) {
+      bits.push(el('a', { className: 'pj-btn', attrs: { href: preview.shellUrl, target: '_blank', rel: 'noopener', 'data-action': 'open-preview' }, text: 'Open live preview' }));
+    } else {
+      bits.push(el('button', { className: 'pj-btn', attrs: { 'data-action': 'start-preview' }, text: 'Start live preview', disabled: state.busy, on: { click: function () {
+        busy(api('POST', '/api/studio/project/preview', { action: 'start' }).then(function (res) { if (res.status === 200) state.preview = res.json.preview; else fail(res); }));
+      } } }));
+    }
+    return el('div', { className: 'pj-header' }, bits);
+  }
+
+  function renderError() {
+    var e = state.error;
+    var kids = [el('strong', { text: e.message })];
+    (e.problems || []).slice(0, 8).forEach(function (pr) { kids.push(el('div', { className: 'pj-problem', text: [pr.code, pr.path, pr.message].filter(Boolean).join('  ') })); });
+    return el('div', { className: 'pj-error', attrs: { role: 'alert' } }, kids);
+  }
+
+  function renderNext() {
+    var n = state.project.next;
+    var kids = [el('div', { className: 'pj-next-label', text: 'Next step' }), el('div', { className: 'pj-next-message', text: n.message })];
+    if (n.path) kids.push(el('code', { className: 'pj-path', text: n.path }));
+
+    if (n.kind === 'edit' && n.editPath) {
+      var key = JSON.stringify(n.editPath);
+      if (state.drafts.value === null || state.drafts.valueFor !== key) { state.drafts.value = n.currentValue || ''; state.drafts.valueFor = key; }
+      kids.push(el('textarea', { className: 'pj-input', attrs: { rows: '3', 'data-field': 'value' }, value: state.drafts.value, on: { input: function (e) { state.drafts.value = e.target.value; } } }));
+      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: function () {
+        edit([{ op: 'set', path: n.editPath, value: state.drafts.value }]);
+      } } }));
+    } else if (n.kind === 'approve') {
+      kids.push(el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Who is signing off? Name and role', 'data-field': 'approvedBy' }, value: state.drafts.approvedBy, on: { input: function (e) { state.drafts.approvedBy = e.target.value; } } }));
+      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'approve' }, text: 'Record sign-off', disabled: state.busy, on: { click: function () {
+        busy(api('POST', '/api/studio/project/approve', { approvedBy: state.drafts.approvedBy, ifMatch: state.project.etag }).then(function (res) {
+          if (res.status === 200) { setProject(res.json.project); state.notice = 'Signed off by ' + res.json.approvedBy + '.'; } else fail(res);
+        }));
+      } } }));
+    } else if (n.kind === 'generate') {
+      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'go-publish' }, text: 'Go to Publish', on: { click: function () { state.selected = 'publish'; state.userPicked = true; render(); } } }));
+    } else {
+      kids.push(el('div', { className: 'pj-hint', text: 'Make this change in sitespec.yaml (the preview and these checks update when you save).' }));
+    }
+    return el('div', { className: 'pj-next', attrs: { 'data-kind': n.kind } }, kids);
+  }
+
+  function renderStage() {
+    var s = state.project.stages.filter(function (x) { return x.id === state.selected; })[0] || state.project.stages[0];
+    return el('div', { className: 'pj-card', attrs: { 'data-detail': s.id } }, [
+      el('h3', { text: s.title }),
+      el('p', { className: 'pj-muted', text: s.summary }),
+      el('ul', { className: 'pj-checks' }, s.checks.map(function (c) {
+        return el('li', { className: c.pass ? 'pj-ok' : 'pj-open', attrs: { 'data-check': c.id, 'data-pass': String(c.pass) } }, [
+          el('span', { text: (c.pass ? '\u2713 ' : '\u2717 ') + c.label }),
+          c.detail ? el('span', { className: 'pj-muted', text: '  ' + c.detail }) : null
+        ]);
+      }))
+    ]);
+  }
+
+  function renderPublish() {
+    var approved = state.project.lifecycle === 'approved';
+    var run = function (draft) {
+      busy(api('POST', '/api/studio/project/generate', { draft: draft }).then(function (res) {
+        if (res.status === 200) state.notice = (res.json.draft ? 'Draft preview built' : 'Approved site built') + ' in ' + res.json.outDir + '.';
+        else fail(res);
+      }));
+    };
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'publish' } }, [
+      el('h3', { text: 'Generate the site' }),
+      el('p', { className: 'pj-muted', text: approved ? 'This project is approved. Generating builds the real site.' : 'The project is not approved yet. You can still build a draft to look at; it is labelled as a draft and must not be published.' }),
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'generate' }, text: 'Generate approved site', disabled: state.busy || !approved, on: { click: function () { run(false); } } }),
+      el('button', { className: 'pj-btn', attrs: { 'data-action': 'generate-draft' }, text: 'Build a draft preview', disabled: state.busy, on: { click: function () { run(true); } } })
+    ]);
+  }
+
+  function renderAssistant() {
+    var a = state.assistant;
+    var kids = [el('h3', { text: 'Research assistant' })];
+    kids.push(el('p', { className: 'pj-muted', text: 'Paste interview notes or a workshop transcript. The assistant proposes findings, and each one comes with a quote that really is in your notes. Nothing is added to the project until you accept it.' }));
+
+    if (!a || !a.key.configured) {
+      kids.push(el('input', { className: 'pj-input', attrs: { type: 'password', autocomplete: 'off', placeholder: 'Your Anthropic API key', 'data-field': 'apiKey' }, value: state.drafts.apiKey, on: { input: function (e) { state.drafts.apiKey = e.target.value; } } }));
+      kids.push(el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-key' }, text: 'Use this key', disabled: state.busy, on: { click: function () {
+        var key = state.drafts.apiKey;
+        state.drafts.apiKey = '';
+        busy(api('POST', '/api/studio/assistant/key', { apiKey: key }).then(function (res) { if (res.status === 200) state.assistant = res.json; else fail(res); }));
+      } } }));
+      kids.push(el('div', { className: 'pj-hint', text: 'The key is kept in memory while the Studio runs. It is never saved to disk or shown again.' }));
+    } else {
+      var used = a.usage && a.usage.used ? a.usage.used + ' tokens used' + (a.usage.limit ? ' of ' + a.usage.limit : '') : 'No tokens used yet';
+      kids.push(el('div', { className: 'pj-hint', attrs: { 'data-usage': 'true' }, text: 'Key set for this session. ' + used + '.' }));
+    }
+
+    var typeSelect = el('select', { className: 'pj-input', attrs: { 'data-field': 'noteType' }, on: { change: function (e) { state.drafts.noteType = e.target.value; } } }, SOURCE_TYPES.map(function (t) {
+      var o = el('option', { text: t[1], attrs: { value: t[0] } });
+      if (t[0] === state.drafts.noteType) o.selected = true;
+      return o;
+    }));
+    kids.push(el('div', { className: 'pj-notes-form' }, [
+      el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'What are these notes? e.g. Interviews with six buyers', 'data-field': 'noteTitle' }, value: state.drafts.noteTitle, on: { input: function (e) { state.drafts.noteTitle = e.target.value; } } }),
+      typeSelect,
+      el('textarea', { className: 'pj-input', attrs: { rows: '6', placeholder: 'Paste the notes or transcript here', 'data-field': 'noteText' }, value: state.drafts.noteText, on: { input: function (e) { state.drafts.noteText = e.target.value; } } }),
+      el('button', { className: 'pj-btn', attrs: { 'data-action': 'add-notes' }, text: 'Add notes', disabled: state.busy, on: { click: function () {
+        var d = state.drafts;
+        busy(api('POST', '/api/studio/assistant/notes', { title: d.noteTitle, type: d.noteType, text: d.noteText, ifMatch: state.project.etag }).then(function (res) {
+          if (res.status === 201) { setProject(res.json.project); d.noteTitle = ''; d.noteText = ''; return loadAssistant(); }
+          fail(res);
+        }));
+      } } })
+    ]));
+
+    if (state.notes.length) {
+      kids.push(el('ul', { className: 'pj-notes', attrs: { 'data-notes': 'true' } }, state.notes.map(function (n) { return el('li', { text: n.title + ' (' + n.chars + ' characters)' }); })));
+      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'synthesize' }, text: 'Find findings in my notes', disabled: state.busy || !a || !a.key.configured, on: { click: function () {
+        busy(api('POST', '/api/studio/assistant/synthesize', {}).then(function (res) {
+          if (res.status === 200) { state.proposals = res.json.proposals; state.discarded = res.json.rejected.length; state.assistant = res.json; state.notice = res.json.proposals.length ? res.json.proposals.length + ' finding' + (res.json.proposals.length === 1 ? '' : 's') + ' proposed. Review each one before accepting.' : 'The assistant found nothing it could back with a quote.'; }
+          else fail(res);
+        }));
+      } } }));
+    }
+
+    state.proposals.forEach(function (pr) {
+      kids.push(el('div', { className: 'pj-proposal', attrs: { 'data-proposal': pr.id } }, [
+        el('div', { className: 'pj-proposal-statement', text: pr.statement }),
+        el('blockquote', { className: 'pj-quote', text: '\u201C' + pr.quote + '\u201D' }),
+        el('div', { className: 'pj-muted', text: pr.confidence + ' confidence \u00B7 from ' + (pr.sourceTitle || pr.sourceId) }),
+        pr.implication ? el('div', { className: 'pj-muted', text: 'Means: ' + pr.implication }) : null,
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'accept' }, text: 'Accept', disabled: state.busy, on: { click: function () {
+          busy(api('POST', '/api/studio/assistant/accept', { proposalId: pr.id, ifMatch: state.project.etag }).then(function (res) {
+            if (res.status === 201) { setProject(res.json.project); state.proposals = state.proposals.filter(function (x) { return x.id !== pr.id; }); state.notice = 'Finding added. Cite it on the page it justifies in the Structure stage.'; }
+            else fail(res);
+          }));
+        } } }),
+        el('button', { className: 'pj-btn', attrs: { 'data-action': 'dismiss' }, text: 'Dismiss', on: { click: function () {
+          api('POST', '/api/studio/assistant/dismiss', { proposalId: pr.id });
+          state.proposals = state.proposals.filter(function (x) { return x.id !== pr.id; });
+          render();
+        } } })
+      ]));
+    });
+    if (state.discarded > 0) kids.push(el('div', { className: 'pj-hint', attrs: { 'data-discarded': String(state.discarded) }, text: state.discarded + ' suggestion' + (state.discarded === 1 ? ' was' : 's were') + ' discarded because the quote supporting ' + (state.discarded === 1 ? 'it' : 'them') + ' is not in your notes.' }));
+
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'assistant' } }, kids);
+  }
+
+  var CSS = [
+    '.pj-shell{display:flex;gap:1rem;height:100%;padding:1.25rem;overflow:auto;color:var(--text,#f8fafc);font-size:.9rem}',
+    '.pj-rail{display:flex;flex-direction:column;gap:.35rem;min-width:200px}',
+    '.pj-stage{display:flex;align-items:center;gap:.6rem;padding:.6rem .75rem;border:1px solid var(--border,#22304d);border-radius:8px;background:var(--surface,#131b2e);color:inherit;cursor:pointer;text-align:left;font:inherit}',
+    '.pj-stage.pj-selected{border-color:var(--primary,#3b82f6)}',
+    '.pj-stage.pj-done .pj-icon{color:var(--success,#10b981)}.pj-stage.pj-in-progress .pj-icon{color:var(--primary,#3b82f6)}.pj-stage.pj-todo{opacity:.7}',
+    '.pj-stage-title{flex:1;font-weight:600}.pj-count{color:var(--text-muted,#94a3b8);font-size:.75rem}',
+    '.pj-main{flex:1;display:flex;flex-direction:column;gap:.9rem;min-width:0}',
+    '.pj-header{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-header h2{margin-right:.4rem}',
+    '.pj-pill{padding:.15rem .6rem;border-radius:999px;font-size:.75rem;font-weight:700}',
+    '.pj-pill-ok{background:#064e3b;color:#6ee7b7}.pj-pill-draft{background:#1e293b;color:#cbd5e1}.pj-pill-warn{background:#451a03;color:#fcd34d}',
+    '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#22304d);border-radius:10px;background:var(--surface,#131b2e);padding:1rem;display:flex;flex-direction:column;gap:.6rem}',
+    '.pj-next{border-color:var(--primary,#3b82f6)}.pj-next-label{font-size:.7rem;font-weight:800;text-transform:uppercase;color:var(--primary,#3b82f6)}.pj-next-message{font-weight:600}',
+    '.pj-path{font-size:.75rem;color:var(--text-muted,#94a3b8)}.pj-muted,.pj-hint{color:var(--text-muted,#94a3b8);font-size:.8rem}',
+    '.pj-input{width:100%;padding:.5rem .6rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit}',
+    '.pj-btn{padding:.45rem .9rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--surface-light,#1e293b);color:inherit;cursor:pointer;font:inherit;text-decoration:none;align-self:flex-start}',
+    '.pj-btn[disabled]{opacity:.5;cursor:not-allowed}.pj-primary{background:var(--primary,#3b82f6);border-color:var(--primary,#3b82f6)}',
+    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.3rem}.pj-ok{color:var(--success,#10b981)}.pj-open{color:#fca5a5}',
+    '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:8px;padding:.7rem}.pj-problem{font-family:monospace;font-size:.75rem;margin-top:.25rem}',
+    '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:8px;padding:.6rem}',
+    '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:8px;padding:.75rem;display:flex;flex-direction:column;gap:.4rem}',
+    '.pj-proposal-statement{font-weight:700}.pj-quote{border-left:3px solid var(--primary,#3b82f6);padding-left:.7rem;color:#cbd5e1;font-style:italic}',
+    '.pj-notes-form{display:flex;flex-direction:column;gap:.5rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}'
+  ].join('\n');
+
+  win.SiteSpecProject = { init: load, refresh: load, edit: edit, state: state };
+  load();
+})(window, document, fetch);

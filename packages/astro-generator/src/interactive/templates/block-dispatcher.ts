@@ -55,7 +55,7 @@ function normalizeBlockType(type: string): string {
     const bType = normalizeBlockType(block.blockType || block.type || block.componentType);
 
     return (
-      <div data-sitespec-block={bType} data-block-id={block.id || idx} data-block-index={idx}>
+      <div data-sitespec-block={bType} data-block-id={block.sectionId || block.id || idx} data-block-index={idx}>
         {bType === 'hero' && <Hero {...block} />}
         {bType === 'stats' && <Stats {...block} />}
         {bType === 'features' && <FeatureGrid {...block} />}

@@ -147,6 +147,47 @@ what will ship, not a separate approximation. The first run installs the site's 
 - `--port` changes the preview port and `--no-install` skips the dependency install.
 - `sitespec init` adds a `.gitignore` entry for `.sitespec/preview/`, `node_modules/` and `dist/`.
 
+## The Studio: a guided project
+
+```bash
+pnpm studio          # opens http://localhost:3456
+```
+
+The **Project** tab is a guided route through building a site, in the order it should happen: **Brief → Research →
+Structure → Design → Build → Review & approve → Publish.** Each stage lists what must be true before it counts as
+done, and the card at the top says what to do next, with a box to do it in. Following that card from a new project
+to a signed-off, generated site is covered by a test.
+
+- **Start a project** from the research-first template, or open a folder that already has a `sitespec.yaml`.
+- **Every change goes through one editor.** Comments and layout in your YAML survive, an edit that would make the
+  spec invalid is refused with the reason, the content hash is kept current, and an approved spec is never changed
+  without asking first (the edit then withdraws the approval, because the sign-off covered different content).
+- **Sign-off is recorded in one place** and only once the project is ready. It names a person, and it cannot be
+  written through the general edit route.
+- **Live preview** starts the real generated site (see above) from the project header.
+- **Publish** builds the approved site, or a clearly labelled draft to look at.
+
+### Research assistant (bring your own key)
+
+On the Research stage you can paste interview notes or a workshop transcript. The assistant proposes findings, and
+**every proposal comes with a quote that must appear word for word in your notes**; proposals whose quote is not
+there are discarded before you see them. Nothing is added until you accept it. Accepting adds a finding through the
+same editor as everything else. Cite it on the page it justifies in the Structure stage.
+
+- It uses your own Anthropic key: paste it into the Studio (kept in memory for the session, never written to disk,
+  never shown again) or set `ANTHROPIC_API_KEY` or `SITESPEC_LLM_KEY` before starting.
+- `SITESPEC_LLM_MODEL` chooses the model and `SITESPEC_LLM_SESSION_TOKEN_LIMIT` caps a session's token use. The
+  Studio shows what has been used.
+- **Privacy:** the text of your notes is sent to the model provider you choose. Notes are stored in
+  `.sitespec/notes/` inside the project, which `init` adds to `.gitignore` because interview transcripts can contain
+  personal data. A proof of where each accepted finding came from (the quote, source and model) is kept beside them.
+
+### Security of the Studio
+
+The Studio edits files on your machine, so it only listens on the loopback interface, answers only requests whose
+`Host` is local, refuses changing requests from other websites, and sends no CORS headers. Pass `allowedOrigins` to
+`startStudioServer` if you deliberately embed it elsewhere.
+
 ## Previewing the Application & Blueprint
 
 You can preview any SiteSpec v1 blueprint visually in your browser (using the built-in zero-dependency Studio Preview server) or inspect its validation and compatibility status from the terminal.

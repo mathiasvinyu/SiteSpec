@@ -53,6 +53,7 @@ business:
 
   it("discovers available projects and handles project switching via API", async () => {
     server = startStudioServer({ port: 8979, workspaceDir: testWorkspace1 });
+    if (!server.listening) await new Promise<void>((resolve) => server.once("listening", () => resolve()));
     expect(server.listening).toBe(true);
 
     // 1. GET /api/studio/projects

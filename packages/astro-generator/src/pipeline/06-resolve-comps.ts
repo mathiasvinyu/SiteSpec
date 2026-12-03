@@ -44,6 +44,8 @@ export function renderAstroPage(route: ResolvedRoute, hasCms: boolean = true): s
   const fallbackBlocksJson = JSON.stringify(
     route.sections.map(s => ({
       blockType: s.componentType,
+      // The spec's section id, so a click in the preview can be traced back to the section it came from.
+      sectionId: s.id,
       ...s.props
     })),
     null,

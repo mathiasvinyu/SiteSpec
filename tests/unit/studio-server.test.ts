@@ -52,7 +52,8 @@ describe("SiteSpec Studio Guided Discovery", () => {
     try {
       // In sandboxed testing environments without loopback socket connect permissions,
       // verify server initialization and listening state.
-      expect(server.listening).toBe(true);
+      if (!server.listening) await new Promise<void>((resolve) => server.once("listening", () => resolve()));
+    expect(server.listening).toBe(true);
 
       let htmlRes: any;
       try {

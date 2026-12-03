@@ -7,6 +7,15 @@ import YAML from "yaml";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import { generateSiteSpecFromDiscovery, StudioWizardData } from "./discovery-engine.js";
+import { evaluateGenerationGate } from "../cli/generation-gate.js";
+import { SpecEditor, diffToOps } from "../blueprint/spec-editor.js";
+import { StudioEditError, unwrapEdit } from "./edit-errors.js";
+import { handleProjectRoute } from "./project-routes.js";
+import { handleAssistantRoute, AssistantState } from "./assistant-routes.js";
+import { PreviewManager } from "./preview-manager.js";
+import type { LivePreviewOptions } from "../preview/live-preview.js";
+import type { LlmProvider } from "../ai/llm-provider.js";
+import { inspectWizardTarget, recordWizardWrite, backUpSpec } from "./safe-write.js";
 import { generateAstroSite } from "@sitespec/astro-generator";
 import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
 import { ProcessOrchestrator } from "./process-orchestrator.js";
@@ -19,6 +28,14 @@ import { StudioDeploymentCoordinator } from "./deployment-coordinator.js";
 
 export interface StudioServerOptions {
   port?: number;
+  /** Interface to listen on. Defaults to loopback, so the Studio is not reachable from the network. */
+  host?: string;
+  /** The model the research assistant talks to. Defaults to Anthropic with the person's own key; tests pass a fake. */
+  llmProvider?: LlmProvider;
+  /** Overrides for the live preview the Studio starts (tests turn the dev server off). */
+  previewOptions?: Partial<LivePreviewOptions>;
+  /** Extra browser origins allowed to make changing requests. None by default: the Studio's own page is same-origin. */
+  allowedOrigins?: string[];
   outDir?: string;
   workspaceDir?: string;
 }
@@ -26,6 +43,10 @@ export interface StudioServerOptions {
 export function startStudioServer(options: StudioServerOptions = {}): http.Server {
   const port = options.port || 3456;
   const outDir = options.outDir || path.resolve(process.cwd(), "studio-site");
+  const bindHost = options.host ?? "127.0.0.1";
+  const assistantState = new AssistantState({ provider: options.llmProvider });
+  const previews = new PreviewManager(options.previewOptions);
+  const loopbackOnly = ["127.0.0.1", "localhost", "::1"].includes(bindHost);
   
   // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or check demo-sites/my-headless-corp / my-headless-corp
   let activeWorkspaceDir = options.workspaceDir
@@ -110,10 +131,25 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
 
-    // CORS headers
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    // The Studio edits files on disk, so it only answers requests that come from its own page.
+    //  - A Host header that is not loopback is refused (DNS rebinding lets a hostile site reach a local server).
+    //  - A changing request from another origin is refused (any web page can send a request to localhost).
+    //  - No CORS headers are sent, so other sites cannot read responses either.
+    if (loopbackOnly) {
+      const hostname = String(req.headers.host || "").toLowerCase().replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+      if (!["localhost", "127.0.0.1", "::1"].includes(hostname)) {
+        res.writeHead(421, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Unexpected Host header.", code: "BAD_HOST" }));
+        return;
+      }
+    }
+    const changing = !["GET", "HEAD", "OPTIONS"].includes(req.method || "GET");
+    const origin = req.headers.origin;
+    if (changing && origin && origin !== `http://${req.headers.host}` && !(options.allowedOrigins ?? []).includes(origin)) {
+      res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: "Cross-origin requests that change files are refused.", code: "BAD_ORIGIN" }));
+      return;
+    }
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -136,6 +172,23 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         req.on("error", reject);
       });
     };
+
+    if (url.pathname === "/studio/project-panel.js" && req.method === "GET") {
+      try {
+        const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "project-panel.client.js");
+        res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(fs.readFileSync(file, "utf8"));
+      } catch (err: any) {
+        return sendJson(500, { error: err.message });
+      }
+      return;
+    }
+
+    // The research assistant (bring your own key): notes in, verified finding proposals out.
+    if (await handleAssistantRoute({ req, url, workspaceDir: orchestrator.getWorkspaceDir(), state: assistantState, readBody, sendJson })) return;
+
+    // The staged project workflow: read the project, edit it, approve it.
+    if (await handleProjectRoute({ req, url, previews, workspaceDir: orchestrator.getWorkspaceDir(), readBody, sendJson })) return;
 
     // Feature 034: Serve Preview Bridge Script
     if (url.pathname === "/sitespec-preview-bridge.js" && req.method === "GET") {
@@ -174,9 +227,10 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const body = bodyStr ? JSON.parse(bodyStr) : {};
         const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
         const mutator = new NodeMutator(targetDir);
-        const result = mutator.updateNode(body.path, body.value);
+        const result = mutator.updateNode(body.path, body.value, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(400, { success: false, error: err.message });
       }
     }
@@ -187,7 +241,7 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const body = bodyStr ? JSON.parse(bodyStr) : {};
         const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
         const mutator = new NodeMutator(targetDir);
-        const result = mutator.reorderNodes(body.pageSlug, body.fromIndex, body.toIndex);
+        const result = mutator.reorderNodes(body.pageSlug, body.fromIndex, body.toIndex, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
         return sendJson(400, { success: false, error: err.message });
@@ -447,9 +501,10 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const body = bodyStr ? JSON.parse(bodyStr) : {};
         const targetDir = body.workspaceDir ? path.resolve(body.workspaceDir) : orchestrator.getWorkspaceDir();
         const modifier = new StudioTokenModifier(targetDir);
-        const result = modifier.updateTokens(body.tokens || {});
+        const result = modifier.updateTokens(body.tokens || {}, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(500, { error: err.message });
       }
     }
@@ -458,20 +513,27 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     if (url.pathname === "/api/refine/apply" && req.method === "POST") {
       try {
         const bodyStr = await readBody();
-        const { proposedSpec, workspaceDir } = JSON.parse(bodyStr);
+        const { proposedSpec, workspaceDir, confirmRevokeApproval, ifMatch } = JSON.parse(bodyStr);
         const targetDir = workspaceDir ? path.resolve(workspaceDir) : orchestrator.getWorkspaceDir();
         const specPath = path.join(targetDir, "sitespec.yaml");
 
-        // Write updated spec
-        const updatedYaml = formatSiteSpec(proposedSpec, "yaml");
-        fs.writeFileSync(specPath, updatedYaml, "utf8");
+        // Apply only what differs from the spec on disk, through the editor, instead of replacing the whole file
+        // with whatever JSON the client sent. That keeps comments, validates the result and protects approvals.
+        const editor = new SpecEditor(specPath);
+        const { spec: current } = editor.read();
+        const ops = diffToOps(current, proposedSpec);
+        const result = unwrapEdit(editor.apply(ops, { confirmRevokeApproval, ifMatch }));
 
         return sendJson(200, {
           success: true,
-          message: "Specification updated on disk.",
-          specPath
+          message: result.changed ? "Specification updated on disk." : "The specification already matches the proposal.",
+          specPath,
+          changed: result.changed,
+          revokedApproval: result.revokedApproval,
+          etag: result.etag
         });
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(500, { error: err.message });
       }
     }
@@ -480,14 +542,35 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     if (url.pathname === "/api/build" && req.method === "POST") {
       try {
         const bodyStr = await readBody();
-        const wizardData: StudioWizardData = JSON.parse(bodyStr);
+        const wizardData: StudioWizardData & { confirmOverwrite?: boolean } = JSON.parse(bodyStr);
         const spec = generateSiteSpecFromDiscovery(wizardData);
+        const yamlContent = formatSiteSpec(spec, "yaml");
+
+        // Never replace a spec that has been edited since the wizard wrote it, unless asked to (and then keep a copy).
+        const target = inspectWizardTarget(outDir);
+        let backup: string | undefined;
+        if (target.state === "modified") {
+          if (!wizardData.confirmOverwrite) {
+            return sendJson(409, {
+              error: "A specification that was edited after the wizard wrote it already exists here. Building would replace it.",
+              code: "SPEC_MODIFIED",
+              specPath: target.specPath
+            });
+          }
+          backup = backUpSpec(target.specPath);
+        }
+
+        // The wizard output must at least be a valid draft before anything is generated from it.
+        const gate = evaluateGenerationGate(yamlContent, { draft: true });
+        if (!gate.ok) {
+          return sendJson(422, { error: "The wizard produced a specification that does not validate.", code: "SPEC_INVALID", problems: gate.blockers });
+        }
 
         if (!fs.existsSync(outDir)) {
           fs.mkdirSync(outDir, { recursive: true });
         }
-        const yamlContent = formatSiteSpec(spec, "yaml");
-        fs.writeFileSync(path.join(outDir, "sitespec.yaml"), yamlContent, "utf8");
+        fs.writeFileSync(target.specPath, yamlContent, "utf8");
+        recordWizardWrite(outDir, yamlContent);
 
         const compileResult = await generateAstroSite(spec, {
           outDir,
@@ -496,7 +579,9 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
 
         return sendJson(200, {
           success: true,
+          draft: true,
           outDir,
+          backup,
           filesGenerated: compileResult.filesWritten.length,
           spec
         });
@@ -519,10 +604,13 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     res.end("Not Found");
   });
 
-  server.listen(port, () => {
+  server.listen(port, bindHost, () => {
     console.log(`\n✨ SiteSpec Studio running at http://localhost:${port}`);
     console.log(`👉 Open the URL in your browser to manage, preview, and build your site.\n`);
   });
+
+  // Previews started from the Studio stop with it.
+  server.on("close", () => void previews.stopAll());
 
   return server;
 }
@@ -1370,15 +1458,18 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
   </header>
 
   <div class="tab-bar">
-    <button class="tab-btn active" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
-    <button class="tab-btn" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
-    <button class="tab-btn" onclick="switchTab('deploy')">🚀 Deploy & Edge</button>
-    <button class="tab-btn" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
+    <button class="tab-btn active" data-tab="project" onclick="switchTab('project')">🧭 Project</button>
+    <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
+    <button class="tab-btn" data-tab="cms-sync" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
+    <button class="tab-btn" data-tab="deploy" onclick="switchTab('deploy')">🚀 Deploy & Edge</button>
+    <button class="tab-btn" data-tab="wizard" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
   </div>
 
   <main>
     <!-- TAB 1: Hub & Preview -->
-    <div id="tab-preview" class="tab-content active">
+    <div id="tab-project" class="tab-content active" style="position: relative; overflow-y: auto;"></div>
+
+    <div id="tab-preview" class="tab-content">
       <div class="hub-layout">
         <div class="hub-toolbar">
           <div class="preview-actions">
@@ -1956,23 +2047,11 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     };
 
     function switchTab(name) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      if (name === 'preview') {
-        document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
-        document.getElementById('tab-preview').classList.add('active');
-      } else if (name === 'cms-sync') {
-        document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
-        document.getElementById('tab-cms-sync').classList.add('active');
-        runCmsDriftCheck();
-      } else if (name === 'deploy') {
-        document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
-        document.getElementById('tab-deploy').classList.add('active');
-        loadDeployHistory();
-      } else {
-        document.querySelector('.tab-btn:nth-child(4)').classList.add('active');
-        document.getElementById('tab-wizard').classList.add('active');
-      }
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+      if (name === 'cms-sync') runCmsDriftCheck();
+      else if (name === 'deploy') loadDeployHistory();
+      else if (name === 'project' && window.SiteSpecProject) window.SiteSpecProject.refresh();
     }
 
     // Feature 037: Deployment & Pre-Flight Logic
@@ -2931,6 +3010,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     setInterval(fetchStatus, 2000);
     updateUI();
   </script>
+  <script src="/studio/project-panel.js"></script>
 </body>
 </html>`;
 }

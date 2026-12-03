@@ -1,0 +1,453 @@
+/**
+ * The Studio's Project screen, driven the way a person would use it. The panel's real script runs against a
+ * stand-in DOM (no browser needed), and its requests go to the real Studio server, so the screen and the API are
+ * tested together.
+ */
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import vm from "node:vm";
+import YAML from "yaml";
+import { startStudioServer } from "../../src/studio/server.js";
+import { initializeSiteSpec } from "../../src/cli/init-command.js";
+import { REFERENCE_PROJECT_SPEC } from "../../src/cli/reference-project.js";
+import type { LlmProvider, LlmRequest } from "../../src/ai/llm-provider.js";
+import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
+
+const PORT = 3991;
+const BASE = `http://127.0.0.1:${PORT}`;
+const KEY = "sk-ant-a-key-that-must-never-appear-on-screen-123";
+
+/** Every time the panel hands the DOM a string of markup. It should never do so. */
+const markupWrites: string[] = [];
+
+class El {
+  set innerHTML(v: string) {
+    markupWrites.push(`innerHTML: ${v}`);
+  }
+  set outerHTML(v: string) {
+    markupWrites.push(`outerHTML: ${v}`);
+  }
+  insertAdjacentHTML(_where: string, v: string): void {
+    markupWrites.push(`insertAdjacentHTML: ${v}`);
+  }
+  children: El[] = [];
+  attrs: Record<string, string> = {};
+  className = "";
+  textContent = "";
+  value = "";
+  disabled = false;
+  selected = false;
+  listeners: Record<string, Array<(e: any) => void>> = {};
+  constructor(public tag: string) {}
+  get firstChild(): El | null {
+    return this.children[0] ?? null;
+  }
+  appendChild(c: El): El {
+    this.children.push(c);
+    return c;
+  }
+  removeChild(c: El): void {
+    this.children = this.children.filter((x) => x !== c);
+  }
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  getAttribute(k: string): string | null {
+    return this.attrs[k] ?? null;
+  }
+  addEventListener(t: string, f: (e: any) => void): void {
+    (this.listeners[t] ??= []).push(f);
+  }
+  fire(t: string): void {
+    for (const f of this.listeners[t] ?? []) f({ target: this });
+  }
+}
+
+class Fake implements LlmProvider {
+  readonly name = "fake";
+  reply = "[]";
+  async complete(_r: LlmRequest) {
+    return { text: this.reply, usage: { inputTokens: 700, outputTokens: 150 }, model: "fake-model" };
+  }
+}
+
+let tmp: string;
+let server: http.Server;
+let fake: Fake;
+let current: string;
+let n = 0;
+
+interface Screen {
+  root: El;
+  win: any;
+  created: string[];
+  confirms: string[];
+  allow: { confirm: boolean };
+  q: (pred: (e: El) => boolean) => El | undefined;
+  action: (a: string) => El;
+  field: (f: string) => El;
+  stage: (id: string) => El;
+  text: () => string;
+  click: (e: El) => Promise<void>;
+  type: (e: El, v: string) => void;
+  ready: () => Promise<void>;
+}
+
+function walk(e: El, fn: (x: El) => void): void {
+  fn(e);
+  e.children.forEach((c) => walk(c, fn));
+}
+
+async function openScreen(workspace: string): Promise<Screen> {
+  const root = new El("div");
+  const created: string[] = [];
+  const confirms: string[] = [];
+  const allow = { confirm: true };
+  const win: any = { confirm: (m: string) => (confirms.push(m), allow.confirm) };
+  const doc = { getElementById: (id: string) => (id === "tab-project" ? root : null), createElement: (tag: string) => (created.push(tag), new El(tag)) };
+  // Requests go to the real Studio, scoped to this project's folder.
+  const send = (url: string, init?: any) => {
+    const u = new URL(BASE + url);
+    u.searchParams.set("workspaceDir", workspace);
+    let body = init?.body;
+    if (body) body = JSON.stringify({ ...JSON.parse(body), workspaceDir: workspace });
+    return fetch(u, { ...init, body });
+  };
+  const script = fs.readFileSync(path.resolve("src/studio/project-panel.client.js"), "utf8");
+  vm.runInNewContext(script, { window: win, document: doc, fetch: send, Promise, JSON, Object, Array, String, Number, RegExp, Date, Math });
+
+  const q = (pred: (e: El) => boolean): El | undefined => {
+    let found: El | undefined;
+    walk(root, (e) => {
+      if (!found && pred(e)) found = e;
+    });
+    return found;
+  };
+  const text = (): string => {
+    const parts: string[] = [];
+    walk(root, (e) => e.textContent && parts.push(e.textContent));
+    return parts.join(" ");
+  };
+  const waitFor = async (probe: () => unknown, what: string): Promise<void> => {
+    for (let i = 0; i < 400; i++) {
+      if (probe()) return;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    throw new Error(`Timed out waiting for ${what}`);
+  };
+  const screen: Screen = {
+    root,
+    win,
+    created,
+    confirms,
+    allow,
+    q,
+    action: (a) => {
+      const e = q((x) => x.attrs["data-action"] === a);
+      if (!e) throw new Error(`No control with data-action="${a}". Screen shows: ${text().slice(0, 300)}`);
+      return e;
+    },
+    field: (f) => {
+      const e = q((x) => x.attrs["data-field"] === f);
+      if (!e) throw new Error(`No field "${f}"`);
+      return e;
+    },
+    stage: (id) => q((x) => x.attrs["data-stage"] === id)!,
+    text,
+    click: async (e) => {
+      e.fire("click");
+      await waitFor(() => !win.SiteSpecProject.state.busy, "the screen to settle");
+      await new Promise((r) => setTimeout(r, 15));
+    },
+    type: (e, v) => {
+      e.value = v;
+      e.fire("input");
+    },
+    ready: async () => {
+      await waitFor(() => win.SiteSpecProject.state.project || win.SiteSpecProject.state.noProject, "the project to load");
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  };
+  return screen;
+}
+
+const specPath = (): string => path.join(current, "sitespec.yaml");
+const spec = (): any => YAML.parse(fs.readFileSync(specPath(), "utf8"));
+const fresh = (name = "Panel Co"): string => {
+  current = path.join(tmp, `p${++n}`);
+  initializeSiteSpec({ name, outDir: current });
+  return current;
+};
+const cleaned = (v: string): string => v.replace(/TODO:?\s*/g, "").trim() || "Written on screen";
+
+beforeAll(async () => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-panel-"));
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.SITESPEC_LLM_KEY;
+  fake = new Fake();
+  server = startStudioServer({ port: PORT, workspaceDir: path.join(tmp, "default"), outDir: path.join(tmp, "out"), llmProvider: fake, previewOptions: { devServer: false, port: 4650 } });
+  await new Promise<void>((resolve) => (server.listening ? resolve() : server.once("listening", () => resolve())));
+});
+afterAll(async () => {
+  ProcessOrchestrator.getInstance().stopAllSync();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+beforeEach(() => {
+  fake.reply = "[]";
+});
+
+describe("starting a project", () => {
+  it("offers to create one when the folder has none, and creates it from the research-first template", async () => {
+    current = path.join(tmp, `empty${++n}`);
+    const s = await openScreen(current);
+    await s.ready();
+    expect(s.text()).toMatch(/Start a new project/);
+    await s.click(s.action("create"));
+    expect(s.text()).toMatch(/Give the project a name/);
+    s.type(s.field("name"), "Brand New Co");
+    await s.click(s.action("create"));
+    expect(spec().site.name).toBe("Brand New Co");
+    expect(spec().metadata.status).toBe("draft");
+    expect(s.stage("brief")).toBeTruthy();
+  });
+});
+
+describe("the stages and the next step", () => {
+  it("shows all seven stages, marks where you are, and offers the next placeholder to replace", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    const ids = ["brief", "research", "structure", "design", "build", "review", "publish"];
+    for (const id of ids) expect(s.stage(id), id).toBeTruthy();
+    expect(s.stage("brief").className).toContain("pj-in-progress");
+    expect(s.stage("brief").className).toContain("pj-selected");
+    expect(s.stage("brief").attrs["aria-current"]).toBe("step");
+    expect(s.stage("design").className).toContain("pj-done");
+    expect(s.text()).toMatch(/Next step/);
+    expect(s.field("value").value).toMatch(/^TODO/);
+    expect(s.q((e) => e.attrs["data-placeholders"] !== undefined)).toBeTruthy();
+  });
+
+  it("saves what you type, moves to the following step, and keeps your wording on screen until you change field", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    const first = s.win.SiteSpecProject.state.project.next.editPath;
+    const before = s.win.SiteSpecProject.state.project.placeholderCount;
+
+    s.type(s.field("value"), "Procurement leads at mid-size manufacturers");
+    await s.click(s.action("save-edit"));
+
+    let v: any = spec();
+    for (const seg of first) v = v[seg];
+    expect(v).toBe("Procurement leads at mid-size manufacturers");
+    const after = s.win.SiteSpecProject.state.project;
+    expect(after.placeholderCount).toBeLessThan(before);
+    expect(after.next.editPath).not.toEqual(first);
+    // The editor now shows the next field's own text, not what was just typed.
+    expect(s.field("value").value).toBe(after.next.currentValue);
+  });
+
+  it("lets you look at any stage without losing your place, and shows the research tools only on Research", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    expect(s.q((e) => e.attrs["data-section"] === "assistant")).toBeUndefined();
+    await s.click(s.stage("research"));
+    expect(s.q((e) => e.attrs["data-section"] === "assistant")).toBeTruthy();
+    expect(s.q((e) => e.attrs["data-detail"] === "research")).toBeTruthy();
+    expect(s.stage("research").className).toContain("pj-selected");
+    expect(s.stage("brief").attrs["aria-current"]).toBe("step");
+    await s.click(s.stage("structure"));
+    expect(s.q((e) => e.attrs["data-section"] === "assistant")).toBeUndefined();
+  });
+});
+
+describe("the research assistant on screen", () => {
+  it("takes a key without ever showing it again, adds notes, proposes findings with their quotes, and accepts one", async () => {
+    const dir = fresh();
+    const s = await openScreen(dir);
+    await s.ready();
+    await s.click(s.stage("research"));
+
+    s.type(s.field("apiKey"), KEY);
+    await s.click(s.action("save-key"));
+    expect(s.text()).toMatch(/Key set for this session/);
+    expect(s.text()).not.toContain(KEY);
+    expect(s.q((e) => e.attrs["data-field"] === "apiKey")).toBeUndefined();
+    // Nor does the page keep it in its own memory once it has been handed over.
+    expect(JSON.stringify(s.win.SiteSpecProject.state)).not.toContain(KEY);
+
+    const notes = "Five of six leads said \u201Cwe always ask for transit-time guarantees before we talk about price\u201D. Nobody mentioned the blog.";
+    s.type(s.field("noteTitle"), "Buyer interviews");
+    s.type(s.field("noteText"), notes);
+    await s.click(s.action("add-notes"));
+    expect(spec().research.sources.map((x: any) => x.id)).toContain("buyer-interviews");
+    expect(s.q((e) => e.attrs["data-notes"] === "true")!.children[0].textContent).toMatch(/Buyer interviews \(\d+ characters\)/);
+    expect(s.field("noteText").value).toBe("");
+
+    fake.reply = JSON.stringify([
+      { sourceId: "buyer-interviews", statement: "Leads ask for transit-time guarantees before price.", quote: "we always ask for transit-time guarantees before we talk about price", confidence: "high", audienceIds: ["primary-audience"], implication: "Lead with delivery windows." },
+      { sourceId: "buyer-interviews", statement: "Buyers adore the blog.", quote: "the blog is the reason we found you", confidence: "high" }
+    ]);
+    await s.click(s.action("synthesize"));
+    expect(s.text()).toMatch(/1 finding proposed/);
+    expect(s.text()).toContain("\u201Cwe always ask for transit-time guarantees before we talk about price\u201D");
+    expect(s.q((e) => e.attrs["data-discarded"] === "1")).toBeTruthy();
+    expect(s.text()).not.toContain("Buyers adore the blog");
+    expect(s.q((e) => e.attrs["data-usage"] === "true")!.textContent).toMatch(/850 tokens used/);
+    expect(spec().research.findings).toHaveLength(2); // nothing was added yet
+
+    await s.click(s.action("accept"));
+    expect(spec().research.findings).toHaveLength(3);
+    expect(spec().research.findings.at(-1)).toMatchObject({ statement: "Leads ask for transit-time guarantees before price.", sourceIds: ["buyer-interviews"] });
+    expect(s.q((e) => e.attrs["data-proposal"] !== undefined)).toBeUndefined();
+    expect(s.text()).toMatch(/Finding added/);
+    await s.win.SiteSpecProject.refresh();
+    expect(s.text()).not.toContain(KEY);
+    await fetch(`${BASE}/api/studio/assistant/key`, { method: "POST", body: JSON.stringify({ apiKey: "" }) });
+  });
+
+  it("can dismiss a proposal, and explains a failure from the model", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    await s.click(s.stage("research"));
+    await fetch(`${BASE}/api/studio/assistant/key`, { method: "POST", body: JSON.stringify({ apiKey: KEY }) });
+    await s.win.SiteSpecProject.refresh();
+    await s.click(s.stage("research"));
+    s.type(s.field("noteTitle"), "Notes");
+    s.type(s.field("noteText"), "Customers said they wanted faster delivery every single time we asked.");
+    await s.click(s.action("add-notes"));
+
+    fake.reply = JSON.stringify([{ sourceId: "notes", statement: "Customers want faster delivery.", quote: "wanted faster delivery every single time", confidence: "medium" }]);
+    await s.click(s.action("synthesize"));
+    await s.click(s.action("dismiss"));
+    expect(s.q((e) => e.attrs["data-proposal"] !== undefined)).toBeUndefined();
+
+    fake.reply = "this is not a list";
+    await s.click(s.action("synthesize"));
+    expect(s.q((e) => e.attrs.role === "alert")!.children[0].textContent).toMatch(/not contain a list/);
+    await fetch(`${BASE}/api/studio/assistant/key`, { method: "POST", body: JSON.stringify({ apiKey: "" }) });
+  });
+});
+
+describe("conflicts, approval and safety", () => {
+  it("tells you when the spec changed under you, reloads it, and does not overwrite the other change", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    fs.writeFileSync(specPath(), fs.readFileSync(specPath(), "utf8").replace("Panel Co", "Changed Elsewhere"));
+    s.type(s.field("value"), "My late edit");
+    await s.click(s.action("save-edit"));
+    expect(s.q((e) => e.attrs.role === "alert")!.children[0].textContent).toMatch(/changed somewhere else/);
+    expect(spec().site.name).toBe("Changed Elsewhere");
+    expect(JSON.stringify(spec())).not.toContain("My late edit");
+    expect(s.win.SiteSpecProject.state.project.siteName).toBe("Changed Elsewhere");
+  });
+
+  it("asks before an edit withdraws an approval, and respects a 'no'", async () => {
+    current = path.join(tmp, `approved${++n}`);
+    fs.mkdirSync(current, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, specPath());
+    const s = await openScreen(current);
+    await s.ready();
+    expect(s.q((e) => e.attrs["data-lifecycle"] === "approved")!.textContent).toMatch(/Approved by Priya Naidoo/);
+
+    const ops = [{ op: "set", path: ["site", "tagline"], value: "Changed after sign-off" }];
+    s.allow.confirm = false;
+    await s.win.SiteSpecProject.edit(ops);
+    expect(s.confirms).toHaveLength(1);
+    expect(s.confirms[0]).toMatch(/withdraws the approval/);
+    expect(spec().metadata.status).toBe("approved");
+
+    s.allow.confirm = true;
+    await s.win.SiteSpecProject.edit(ops);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(spec().metadata.status).toBe("draft");
+    expect(s.q((e) => e.attrs["data-lifecycle"] === "draft")).toBeTruthy();
+  });
+
+  it("shows text exactly as written, whether it came from the spec or from the model, and never as markup", async () => {
+    const dir = fresh();
+    const hostileName = '<img src=x onerror="alert(1)"> Buyers Ltd';
+    const doc = spec();
+    doc.site.name = hostileName;
+    fs.writeFileSync(path.join(dir, "sitespec.yaml"), YAML.stringify(doc, { lineWidth: 100 }));
+    markupWrites.length = 0;
+
+    const s = await openScreen(dir);
+    await s.ready();
+    // From the spec: the project's name appears in the header as literal characters.
+    expect(s.q((e) => e.tag === "h2" && e.textContent === hostileName)).toBeTruthy();
+
+    // From the model: a hostile proposal is shown as plain text too.
+    await s.click(s.stage("research"));
+    await fetch(`${BASE}/api/studio/assistant/key`, { method: "POST", body: JSON.stringify({ apiKey: KEY }) });
+    await s.win.SiteSpecProject.refresh();
+    await s.click(s.stage("research"));
+    s.type(s.field("noteTitle"), "Notes");
+    s.type(s.field("noteText"), "People told us they open the page on their phones during the commute.");
+    await s.click(s.action("add-notes"));
+    fake.reply = JSON.stringify([{ sourceId: "notes", statement: '<script>alert("pwned")</script> Phones matter', quote: "open the page on their phones during the commute", confidence: "high" }]);
+    await s.click(s.action("synthesize"));
+    expect(s.q((e) => e.textContent === '<script>alert("pwned")</script> Phones matter')).toBeTruthy();
+
+    expect(s.created).not.toContain("img");
+    expect(s.created).not.toContain("script");
+    expect(markupWrites).toEqual([]);
+    await fetch(`${BASE}/api/studio/assistant/key`, { method: "POST", body: JSON.stringify({ apiKey: "" }) });
+  });
+});
+
+describe("publishing and the live preview", () => {
+  it("builds a draft preview of an unfinished project, and will not build an approved site yet", async () => {
+    const dir = fresh();
+    const s = await openScreen(dir);
+    await s.ready();
+    await s.click(s.stage("publish"));
+    expect(s.action("generate").disabled).toBe(true);
+    await s.click(s.action("generate-draft"));
+    expect(s.text()).toMatch(/Draft preview built/);
+    expect(fs.existsSync(path.join(dir, "site", "package.json"))).toBe(true);
+  });
+
+  it("starts the live preview and then links to it", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    await s.click(s.action("start-preview"));
+    const link = s.action("open-preview");
+    expect(link.attrs.href).toMatch(/^http:\/\/localhost:\d+$/);
+    expect(link.attrs.rel).toBe("noopener");
+    await fetch(`${BASE}/api/studio/project/preview?workspaceDir=${encodeURIComponent(current)}`, { method: "POST", body: JSON.stringify({ action: "stop", workspaceDir: current }) });
+  });
+});
+
+describe("a whole project, from the screen alone", () => {
+  it("is completed by following the next step, signed off, and generated", async () => {
+    const dir = fresh("Screen Journey Co");
+    const s = await openScreen(dir);
+    await s.ready();
+
+    let guard = 0;
+    while (s.win.SiteSpecProject.state.project.next.kind === "edit" && guard++ < 80) {
+      s.type(s.field("value"), cleaned(s.field("value").value));
+      await s.click(s.action("save-edit"));
+      expect(s.win.SiteSpecProject.state.error, `step ${guard}`).toBeNull();
+    }
+    expect(guard).toBeGreaterThan(10);
+    expect(s.win.SiteSpecProject.state.project.current).toBe("review");
+    expect(s.text()).toMatch(/Record the client's sign-off/);
+
+    s.type(s.field("approvedBy"), "Jane Client, Director");
+    await s.click(s.action("approve"));
+    expect(s.text()).toMatch(/Signed off by Jane Client, Director/);
+    expect(s.q((e) => e.attrs["data-lifecycle"] === "approved")!.textContent).toMatch(/Approved by Jane Client/);
+    expect(spec().metadata.approval.approvedBy).toBe("Jane Client, Director");
+
+    await s.click(s.action("go-publish"));
+    expect(s.action("generate").disabled).toBe(false);
+    await s.click(s.action("generate"));
+    expect(s.text()).toMatch(/Approved site built/);
+    expect(fs.existsSync(path.join(dir, "site", "src", "pages", "index.astro"))).toBe(true);
+  });
+});

@@ -1,0 +1,359 @@
+import fs from "node:fs";
+import YAML from "yaml";
+import { deriveTraceability, type TraceabilityReport } from "../blueprint/traceability.js";
+import { findPlaceholders } from "../blueprint/placeholders.js";
+import { etagOf } from "../blueprint/spec-editor.js";
+import { computeContentHash } from "../canonical/hash.js";
+import { validateSiteSpec } from "../validator/index.js";
+
+/**
+ * What the Studio shows, worked out once from the specification.
+ *
+ * The seven stages follow the order a site is built in: brief, research, structure, design, build, review and
+ * approve, publish. Each has a list of checks and, when it is not finished, a concrete next action. Everything is
+ * derived from the same validation, traceability and placeholder logic the CLI gate uses, so the Studio cannot show
+ * a stage as finished that the gate would refuse.
+ */
+
+export type StageId = "brief" | "research" | "structure" | "design" | "build" | "review" | "publish";
+
+export interface NextAction {
+  stage: StageId;
+  kind: "add" | "edit" | "link" | "fix" | "approve" | "generate";
+  message: string;
+  /** JSON-path style location of what to change, when there is one. */
+  path?: string;
+  /** The same location as segments the editor accepts, when it points at one exact place. */
+  editPath?: Array<string | number>;
+  /** For an edit, the text that is there now (usually the placeholder), so an editor can start from it. */
+  currentValue?: string;
+}
+
+/** Turns "$.site.audiences[0].name" into ["site", "audiences", 0, "name"]. */
+export function parseJsonPath(jsonPath: string): Array<string | number> {
+  const out: Array<string | number> = [];
+  for (const m of jsonPath.replace(/^\$\.?/, "").matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
+    out.push(m[2] !== undefined ? Number(m[2]) : m[1]);
+  }
+  return out;
+}
+
+export interface StageCheck {
+  id: string;
+  label: string;
+  pass: boolean;
+  detail?: string;
+  action?: NextAction;
+}
+
+export interface Stage {
+  id: StageId;
+  title: string;
+  status: "done" | "in-progress" | "todo";
+  summary: string;
+  checks: StageCheck[];
+}
+
+export interface ProjectModel {
+  specFile: string;
+  etag: string;
+  siteName: string;
+  lifecycle: string;
+  approvedBy?: string;
+  stages: Stage[];
+  /** The first stage that is not finished, or "publish" when everything is. */
+  current: StageId;
+  next?: NextAction;
+  placeholderCount: number;
+  research: ResearchView;
+}
+
+export interface ResearchView {
+  audiences: Array<{ id: string; name: string; needs: string[]; pageIds: string[]; unfinished: boolean }>;
+  goals: Array<{ id: string; name: string; priority: string; targetPageId?: string; supportingPageIds: string[]; unfinished: boolean }>;
+  sources: Array<{ id: string; type: string; title: string; date?: string; notes?: string; unfinished: boolean }>;
+  findings: Array<{ id: string; statement: string; confidence: string; sourceIds: string[]; audienceIds: string[]; implication?: string; citedByPageIds: string[]; unfinished: boolean }>;
+  pages: Array<{ id: string; title: string; path: string; purpose?: string; rationale?: string; audienceIds: string[]; goalIds: string[]; evidenceIds: string[]; sectionCount: number }>;
+  gaps: TraceabilityReport["gaps"];
+  traceabilityInUse: boolean;
+}
+
+type Obj = Record<string, any>;
+const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/**
+ * A check that passes when none of the given parts of the spec hold a TODO placeholder. Each part is given with the
+ * exact path it lives at, so the next action always points at a real field.
+ */
+function placeholderCheck(stage: StageId, id: string, label: string, node: unknown, base: string, more: Array<[unknown, string]> = []): StageCheck {
+  const paths = [node, ...more.map(([n]) => n)].flatMap((n, i) => findPlaceholders(n, i === 0 ? base : more[i - 1][1]));
+  return {
+    id,
+    label,
+    pass: paths.length === 0,
+    detail: paths.length === 0 ? undefined : `${paths.length} placeholder${paths.length === 1 ? "" : "s"} to replace`,
+    action: paths.length === 0 ? undefined : { stage, kind: "edit", message: `Replace the placeholder text in ${label.toLowerCase()}`, path: paths[0] }
+  };
+}
+
+const need = (stage: StageId, id: string, label: string, ok: boolean, message: string, path?: string): StageCheck => ({
+  id,
+  label,
+  pass: ok,
+  action: ok ? undefined : { stage, kind: "add", message, path }
+});
+
+export function buildProjectModel(specFile: string): ProjectModel {
+  const raw = fs.readFileSync(specFile, "utf8");
+  const spec = YAML.parse(raw) as Obj;
+  const report = deriveTraceability(spec);
+  const validation = validateSiteSpec(raw);
+
+  const site = (spec.site ?? {}) as Obj;
+  const audiences = arr(site.audiences);
+  const goals = arr(site.goals);
+  const research = (spec.research ?? {}) as Obj;
+  const sources = arr(research.sources);
+  const findings = arr(research.findings);
+  const pages = arr(spec.pages);
+
+  const unfinished = (node: unknown): boolean => findPlaceholders(node).length > 0;
+  const allPlaceholders = findPlaceholders(spec);
+
+  // ---- 1. brief
+  const brief: StageCheck[] = [
+    need("brief", "audience-exists", "At least one audience", audiences.length > 0, "Add the audience this site is for", "$.site.audiences"),
+    placeholderCheck("brief", "audience-text", "Audiences", audiences, "$.site.audiences"),
+    need("brief", "goal-exists", "A primary goal", goals.some((g) => g.priority === "primary"), "Add the one outcome that makes the site worth building", "$.site.goals"),
+    placeholderCheck("brief", "goal-text", "Goals", goals, "$.site.goals"),
+    placeholderCheck("brief", "business-text", "Business summary", { summary: spec.business?.summary, valueProposition: spec.business?.valueProposition }, "$.business", [[site.tagline, "$.site.tagline"]])
+  ];
+
+  // ---- 2. research
+  const researchChecks: StageCheck[] = [
+    need("research", "source-exists", "At least one research source", sources.length > 0, "Record where your evidence came from", "$.research.sources"),
+    need("research", "finding-exists", "At least one finding", findings.length > 0, "Write down one thing the research showed", "$.research.findings"),
+    placeholderCheck("research", "research-text", "Research", research, "$.research"),
+    {
+      id: "findings-cite-sources",
+      label: "Every finding cites a source",
+      pass: findings.every((f) => Array.isArray(f.sourceIds) && f.sourceIds.length > 0),
+      action: { stage: "research", kind: "link", message: "Link each finding to the source it came from", path: "$.research.findings" }
+    }
+  ];
+
+  // ---- 3. structure
+  const gaps = report.gaps;
+  const structure: StageCheck[] = [
+    need("structure", "pages-exist", "Pages", pages.length > 0, "Add the pages this site needs", "$.pages"),
+    {
+      id: "pages-name-audience",
+      label: "Every page names the audience it serves",
+      pass: gaps.pagesWithoutAudience.length === 0,
+      detail: gaps.pagesWithoutAudience.length ? `Missing on: ${gaps.pagesWithoutAudience.join(", ")}` : undefined,
+      action: gaps.pagesWithoutAudience.length ? { stage: "structure", kind: "link", message: "Say which audience each page serves", path: `$.pages[${pages.findIndex((p) => p.id === gaps.pagesWithoutAudience[0])}].audienceIds` } : undefined
+    },
+    {
+      id: "audiences-served",
+      label: "Every audience is served by a page",
+      pass: gaps.unservedAudiences.length === 0,
+      detail: gaps.unservedAudiences.length ? `Unserved: ${gaps.unservedAudiences.join(", ")}` : undefined,
+      action: gaps.unservedAudiences.length ? { stage: "structure", kind: "link", message: `Give "${gaps.unservedAudiences[0]}" a page that serves it`, path: "$.pages" } : undefined
+    },
+    {
+      id: "goals-supported",
+      label: "Every goal is supported by a page",
+      pass: gaps.goalsWithoutSupport.length === 0,
+      detail: gaps.goalsWithoutSupport.length ? `Unsupported: ${gaps.goalsWithoutSupport.join(", ")}` : undefined,
+      action: gaps.goalsWithoutSupport.length ? { stage: "structure", kind: "link", message: `Make a page support the goal "${gaps.goalsWithoutSupport[0]}"`, path: "$.pages" } : undefined
+    },
+    {
+      id: "findings-cited",
+      label: "Every finding justifies a page",
+      pass: gaps.uncitedFindings.length === 0,
+      detail: gaps.uncitedFindings.length ? `Uncited: ${gaps.uncitedFindings.join(", ")}` : undefined,
+      action: gaps.uncitedFindings.length ? { stage: "structure", kind: "link", message: `Cite "${gaps.uncitedFindings[0]}" on the page it justifies`, path: "$.pages" } : undefined
+    },
+    placeholderCheck("structure", "page-rationale", "Page purposes and rationales", pages.map((p) => ({ purpose: p.purpose, rationale: p.rationale })), "$.pages")
+  ];
+
+  // ---- 4. design
+  const design: StageCheck[] = [
+    need("design", "personality", "A brand personality", Array.isArray(spec.designSystem?.brand?.personality) && spec.designSystem.brand.personality.length > 0, "Describe the brand in a few words", "$.designSystem.brand.personality"),
+    need("design", "palette", "A colour palette", Object.keys(spec.designSystem?.colors?.palette ?? {}).length > 0, "Choose the brand colours", "$.designSystem.colors.palette"),
+    need("design", "typography", "Typography", Object.keys(spec.designSystem?.typography?.fontFamilies ?? {}).length > 0, "Choose the fonts", "$.designSystem.typography.fontFamilies"),
+    placeholderCheck("design", "design-text", "Design system", spec.designSystem, "$.designSystem")
+  ];
+
+  // ---- 5. build
+  const build: StageCheck[] = [
+    {
+      id: "pages-have-sections",
+      label: "Every page has content",
+      pass: pages.length > 0 && pages.every((p) => arr(p.sections).length > 0),
+      action: { stage: "build", kind: "add", message: "Add at least one section to each page", path: "$.pages" }
+    },
+    placeholderCheck("build", "page-content", "Page content", pages.map((p) => ({ title: p.title, seo: p.seo, sections: p.sections })), "$.pages"),
+    placeholderCheck("build", "content-model", "Content model", spec.contentModel, "$.contentModel"),
+    placeholderCheck("build", "business-details", "Business details", spec.business, "$.business")
+  ];
+
+  // ---- 6. review and approve
+  const hashOk = (() => {
+    try {
+      return str(spec.metadata?.contentHash) === computeContentHash(spec);
+    } catch {
+      return false;
+    }
+  })();
+  const approved = spec.metadata?.status === "approved" && Boolean(spec.metadata?.approval?.approvedBy && spec.metadata?.approval?.approvedAt);
+  const review: StageCheck[] = [
+    {
+      id: "validates",
+      label: "The specification validates with no errors",
+      pass: validation.errors.length === 0,
+      detail: validation.errors.length ? `${validation.errors.length} error${validation.errors.length === 1 ? "" : "s"}` : undefined,
+      action: validation.errors.length ? { stage: "review", kind: "fix", message: validation.errors[0].message, path: validation.errors[0].path } : undefined
+    },
+    {
+      id: "no-warnings",
+      label: "No open warnings",
+      pass: validation.warnings.length === 0,
+      detail: validation.warnings.length ? `${validation.warnings.length} warning${validation.warnings.length === 1 ? "" : "s"}` : undefined,
+      action: validation.warnings.length ? { stage: "review", kind: "fix", message: validation.warnings[0].message, path: validation.warnings[0].path } : undefined
+    },
+    {
+      id: "no-placeholders",
+      label: "No TODO placeholders left",
+      pass: allPlaceholders.length === 0,
+      detail: allPlaceholders.length ? `${allPlaceholders.length} remaining` : undefined,
+      action: allPlaceholders.length ? { stage: "review", kind: "edit", message: "Replace the remaining placeholder text", path: allPlaceholders[0] } : undefined
+    },
+    {
+      id: "approved",
+      label: "Approved with sign-off",
+      pass: approved,
+      detail: approved ? `By ${spec.metadata.approval.approvedBy}` : undefined,
+      action: approved ? undefined : { stage: "review", kind: "approve", message: "Record the client's sign-off" }
+    }
+  ];
+
+  // ---- 7. publish
+  const publish: StageCheck[] = [
+    { id: "hash", label: "The approved content is unchanged since sign-off", pass: approved && hashOk, detail: approved && !hashOk ? "Edited since the hash was stamped" : undefined, action: approved && !hashOk ? { stage: "publish", kind: "fix", message: "The content changed after sign-off; approve it again" } : undefined },
+    { id: "ready", label: "Ready to generate the site", pass: approved && hashOk && validation.errors.length === 0 && allPlaceholders.length === 0, action: { stage: "publish", kind: "generate", message: "Generate the approved site" } }
+  ];
+
+  const defs: Array<[StageId, string, string, StageCheck[]]> = [
+    ["brief", "Brief", "Who the site is for and what it must achieve", brief],
+    ["research", "Research", "What you learned, and where it came from", researchChecks],
+    ["structure", "Structure", "Pages that answer to the research", structure],
+    ["design", "Design", "Brand, colour and type", design],
+    ["build", "Build", "Real content on every page", build],
+    ["review", "Review & approve", "Everything checked, and signed off", review],
+    ["publish", "Publish", "Generate the approved site", publish]
+  ];
+
+  const finished = defs.map(([, , , checks]) => checks.every((c) => c.pass));
+  const firstOpen = finished.findIndex((f) => !f);
+  const currentIdx = firstOpen === -1 ? defs.length - 1 : firstOpen;
+
+  const stages: Stage[] = defs.map(([id, title, summary, checks], i) => ({
+    id,
+    title,
+    summary,
+    checks,
+    status: finished[i] ? "done" : i === currentIdx ? "in-progress" : "todo"
+  }));
+
+  const currentStage = stages[currentIdx];
+  const found = firstOpen === -1 ? undefined : currentStage.checks.find((c) => !c.pass)?.action;
+  const valueAt = (editPath: Array<string | number>): string | undefined => {
+    let v: any = spec;
+    for (const seg of editPath) v = v?.[seg];
+    return typeof v === "string" ? v : undefined;
+  };
+  const nextAction: NextAction | undefined =
+    firstOpen === -1
+      ? { stage: "publish", kind: "generate", message: "Everything is approved. Generate the site." }
+      : found && found.path
+        ? { ...found, editPath: parseJsonPath(found.path), ...(found.kind === "edit" ? { currentValue: valueAt(parseJsonPath(found.path)) } : {}) }
+        : found;
+
+  const pageIdsByAudience = new Map(report.audiences.map((a) => [a.id, a.pageIds]));
+  const supportByGoal = new Map(report.goals.map((g) => [g.id, g.supportingPageIds]));
+  const citedBy = (findingId: string): string[] => pages.filter((p) => Array.isArray(p.evidenceIds) && p.evidenceIds.includes(findingId)).map((p) => String(p.id));
+
+  return {
+    specFile,
+    etag: etagOf(raw),
+    siteName: str(site.name),
+    lifecycle: str(spec.metadata?.status) || "draft",
+    approvedBy: approved ? String(spec.metadata.approval.approvedBy) : undefined,
+    stages,
+    current: stages[currentIdx].id,
+    next: nextAction,
+    placeholderCount: allPlaceholders.length,
+    research: {
+      audiences: audiences.map((a) => ({ id: str(a.id), name: str(a.name), needs: (a.needs ?? []) as string[], pageIds: pageIdsByAudience.get(str(a.id)) ?? [], unfinished: unfinished(a) })),
+      goals: goals.map((g) => ({ id: str(g.id), name: str(g.name), priority: str(g.priority), targetPageId: g.targetPageId, supportingPageIds: supportByGoal.get(str(g.id)) ?? [], unfinished: unfinished(g) })),
+      sources: sources.map((s) => ({ id: str(s.id), type: str(s.type), title: str(s.title), date: s.date, notes: s.notes, unfinished: unfinished(s) })),
+      findings: findings.map((f) => ({
+        id: str(f.id),
+        statement: str(f.statement),
+        confidence: str(f.confidence),
+        sourceIds: (f.sourceIds ?? []) as string[],
+        audienceIds: (f.audienceIds ?? []) as string[],
+        implication: f.implication,
+        citedByPageIds: citedBy(str(f.id)),
+        unfinished: unfinished(f)
+      })),
+      pages: pages.map((p) => ({
+        id: str(p.id),
+        title: str(p.title),
+        path: str(p.path),
+        purpose: p.purpose,
+        rationale: p.rationale,
+        audienceIds: (p.audienceIds ?? []) as string[],
+        goalIds: (p.goalIds ?? []) as string[],
+        evidenceIds: (p.evidenceIds ?? []) as string[],
+        sectionCount: arr(p.sections).length
+      })),
+      gaps,
+      traceabilityInUse: report.inUse
+    }
+  };
+}
+
+export interface SectionLocation {
+  pageId: string;
+  pageTitle: string;
+  pagePath: string;
+  sectionId: string;
+  sectionIndex: number;
+  componentType: string;
+  /** Path segments for the SpecEditor, addressing the section by id. */
+  editPath: Array<string | { id: string }>;
+}
+
+/** Finds where a section lives, so a click in the live preview can open the right part of the spec. */
+export function locateSection(specFile: string, sectionId: string): SectionLocation | undefined {
+  const spec = YAML.parse(fs.readFileSync(specFile, "utf8")) as Obj;
+  for (const page of arr(spec.pages)) {
+    const sections = arr(page.sections);
+    const index = sections.findIndex((s) => s.id === sectionId);
+    if (index !== -1) {
+      return {
+        pageId: str(page.id),
+        pageTitle: str(page.title),
+        pagePath: str(page.path),
+        sectionId,
+        sectionIndex: index,
+        componentType: str(sections[index].componentType),
+        editPath: ["pages", { id: str(page.id) }, "sections", { id: sectionId }]
+      };
+    }
+  }
+  return undefined;
+}

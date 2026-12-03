@@ -2,6 +2,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import YAML from 'yaml';
 import { resolveTokensToCss } from '@sitespec/astro-generator';
+import { SpecEditor, type ApplyOptions, type EditOp } from '../blueprint/spec-editor.js';
+import { unwrapEdit } from './edit-errors.js';
+import { readableTextOn } from './readable-text.js';
 
 export interface TokenUpdates {
   actionPrimary?: string;
@@ -37,33 +40,23 @@ export class StudioTokenModifier {
     };
   }
 
-  updateTokens(updates: TokenUpdates): { success: boolean; tokens: TokenUpdates } {
+  updateTokens(updates: TokenUpdates, edit: ApplyOptions = {}): { success: boolean; tokens: TokenUpdates } {
     const specPath = this.getSpecPath();
-    const content = fs.readFileSync(specPath, 'utf8');
-    const doc = YAML.parse(content) as any;
-
-    if (!doc.designSystem) doc.designSystem = {};
-    if (!doc.designSystem.colors) doc.designSystem.colors = {};
-    if (!doc.designSystem.colors.semantic) doc.designSystem.colors.semantic = {};
-    if (!doc.designSystem.colors.semantic.light) doc.designSystem.colors.semantic.light = {};
-    if (!doc.designSystem.effects) doc.designSystem.effects = {};
-    if (!doc.designSystem.effects.radii) doc.designSystem.effects.radii = {};
+    const light = ['designSystem', 'colors', 'semantic', 'light'];
+    const ops: EditOp[] = [];
 
     if (updates.actionPrimary) {
-      doc.designSystem.colors.semantic.light.actionPrimary = updates.actionPrimary;
+      ops.push({ op: 'set', path: [...light, 'actionPrimary'], value: updates.actionPrimary });
+      // The text on the brand colour must stay readable on whatever colour was chosen.
+      ops.push({ op: 'set', path: [...light, 'textOnBrand'], value: readableTextOn(updates.actionPrimary) });
     }
-    if (updates.actionSecondary) {
-      doc.designSystem.colors.semantic.light.actionSecondary = updates.actionSecondary;
-    }
-    if (updates.backgroundPrimary) {
-      doc.designSystem.colors.semantic.light.backgroundPrimary = updates.backgroundPrimary;
-    }
-    if (updates.radiusLg) {
-      doc.designSystem.effects.radii.lg = updates.radiusLg;
-    }
+    if (updates.actionSecondary) ops.push({ op: 'set', path: [...light, 'actionSecondary'], value: updates.actionSecondary });
+    if (updates.backgroundPrimary) ops.push({ op: 'set', path: [...light, 'backgroundPrimary'], value: updates.backgroundPrimary });
+    if (updates.radiusLg) ops.push({ op: 'set', path: ['designSystem', 'effects', 'radii', 'lg'], value: updates.radiusLg });
 
-    // Persist updated YAML
-    fs.writeFileSync(specPath, YAML.stringify(doc, { indent: 2 }));
+    // Comments survive, the hash is re-stamped, an invalid change is refused, and an approved spec is protected.
+    unwrapEdit(new SpecEditor(specPath).apply(ops, edit));
+    const doc = YAML.parse(fs.readFileSync(specPath, 'utf8')) as any;
 
     // Re-emit tokens.css into web app if apps/web exists
     try {
