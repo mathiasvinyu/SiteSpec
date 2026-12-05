@@ -59,9 +59,10 @@ interface Harness {
   message(data: unknown): void;
   fetched: Array<{ url: string; method?: string }>;
   text(el: El): string;
+  parentMessages: unknown[];
 }
 
-function boot(): Harness {
+function boot(options: { embedded?: boolean } = {}): Harness {
   const html = renderPreviewShell();
   const script = /<script>([\s\S]*)<\/script>/.exec(html)![1];
 
@@ -86,9 +87,15 @@ function boot(): Harness {
   const windowListeners: Record<string, Array<(e: unknown) => void>> = {};
   let source: { onmessage?: (e: { data: string }) => void } = {};
 
+  const parentMessages: unknown[] = [];
+  const windowObj: any = { addEventListener: (t: string, fn: (e: unknown) => void) => (windowListeners[t] ??= []).push(fn) };
+  // Mirrors a real browser: window.top is the window itself unless this page is embedded in another one.
+  windowObj.top = options.embedded ? {} : windowObj;
+  windowObj.parent = { postMessage: (m: unknown) => parentMessages.push(m) };
+
   const context = vm.createContext({
     document: { getElementById: (id: string) => els[id], createElement: () => new El() },
-    window: { addEventListener: (t: string, fn: (e: unknown) => void) => (windowListeners[t] ??= []).push(fn) },
+    window: windowObj,
     fetch: (url: string, init?: { method?: string }) => {
       fetched.push({ url, method: init?.method });
       return Promise.resolve({ json: () => Promise.resolve(statusPayload) });
@@ -104,7 +111,8 @@ function boot(): Harness {
     fetched,
     push: (status) => source.onmessage!({ data: JSON.stringify(status) }),
     message: (data) => (windowListeners.message ?? []).forEach((fn) => fn({ data })),
-    text: (el) => [el.textContent, ...el.children.map((c) => c.textContent)].join(" | ")
+    text: (el) => [el.textContent, ...el.children.map((c) => c.textContent)].join(" | "),
+    parentMessages
   };
 }
 
@@ -237,5 +245,37 @@ describe("preview shell", () => {
   it("asks for a rebuild with a POST", () => {
     h.els.rebuild.fire("click");
     expect(h.fetched.at(-1)).toEqual({ url: "/api/rebuild", method: "POST" });
+  });
+});
+
+describe("forwarding clicks to a host page (the Studio)", () => {
+  const SELECT = { source: "sitespec:canvas", type: "sitespec:canvas:select", payload: { node: { id: "sec-home-hero", type: "hero-banner", pageSlug: "home" } } };
+  const DESELECT = { source: "sitespec:canvas", type: "sitespec:canvas:deselect", payload: {} };
+
+  it("passes a selection message on, unchanged, when the shell is embedded in another page", () => {
+    const embedded = boot({ embedded: true });
+    embedded.push(ready);
+    embedded.message(SELECT);
+    expect(embedded.parentMessages).toEqual([SELECT]);
+  });
+
+  it("also forwards a deselect", () => {
+    const embedded = boot({ embedded: true });
+    embedded.message(DESELECT);
+    expect(embedded.parentMessages).toEqual([DESELECT]);
+  });
+
+  it("does not forward when the shell is opened on its own (window.top is itself)", () => {
+    const standalone = boot({ embedded: false });
+    standalone.message(SELECT);
+    expect(standalone.parentMessages).toEqual([]);
+    // It still updates its own footer either way.
+    expect(standalone.els.foot.textContent).toMatch(/Selected: hero-banner on the home page \(sec-home-hero\)/);
+  });
+
+  it("never forwards a message from something other than the embedded site", () => {
+    const embedded = boot({ embedded: true });
+    embedded.message({ source: "not-the-canvas", type: "sitespec:canvas:select", payload: { node: { id: "x" } } });
+    expect(embedded.parentMessages).toEqual([]);
   });
 });

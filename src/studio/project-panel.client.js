@@ -36,6 +36,10 @@
     proposals: [],
     discarded: 0,
     preview: null,
+    previewFrameOpen: true,
+    selectedSection: null,
+    sectionDraft: {},
+    sectionNotFound: false,
     drafts: { value: null, valueFor: '', approvedBy: '', name: '', apiKey: '', noteTitle: '', noteType: 'interview', noteText: '' }
   };
 
@@ -98,6 +102,53 @@
     }));
   }
 
+  // ---------------------------------------------------------------- click-to-edit
+
+  /** A click on a block in the live preview arrives here (forwarded by the preview shell) with the section's id. */
+  function selectSection(sectionId) {
+    state.sectionDraft = {};
+    state.sectionNotFound = false;
+    api('GET', '/api/studio/project/section?id=' + encodeURIComponent(sectionId)).then(function (res) {
+      if (res.status === 200) state.selectedSection = res.json.section;
+      else { state.selectedSection = null; state.sectionNotFound = true; }
+      render();
+    });
+  }
+
+  function closeSection() {
+    state.selectedSection = null;
+    state.sectionDraft = {};
+    state.sectionNotFound = false;
+    render();
+  }
+
+  function fieldKey(fieldPath) {
+    return fieldPath.join('.');
+  }
+
+  function saveSection() {
+    var loc = state.selectedSection;
+    if (!loc) return;
+    var ops = loc.editableFields
+      .filter(function (f) { var k = fieldKey(f.path); return k in state.sectionDraft && state.sectionDraft[k] !== f.value; })
+      .map(function (f) { return { op: 'set', path: loc.editPath.concat(f.path), value: state.sectionDraft[fieldKey(f.path)] }; });
+    if (ops.length === 0) { closeSection(); return; }
+    edit(ops).then(function (res) {
+      if (res && res.status === 200) selectSection(loc.sectionId); // refresh with the saved values
+    });
+  }
+
+  // A click inside the embedded live preview is forwarded here by the preview shell, unchanged.
+  win.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || m.source !== 'sitespec:canvas') return;
+    if (m.type === 'sitespec:canvas:select' && m.payload && m.payload.node && m.payload.node.id) {
+      selectSection(m.payload.node.id);
+    } else if (m.type === 'sitespec:canvas:deselect') {
+      closeSection();
+    }
+  });
+
   // ---------------------------------------------------------------- data
 
   function load() {
@@ -134,6 +185,11 @@
     main.appendChild(renderHeader());
     if (state.error) main.appendChild(renderError());
     if (state.notice) main.appendChild(el('div', { className: 'pj-notice', attrs: { role: 'status' }, text: state.notice }));
+    var liveFrame = renderLivePreviewFrame();
+    if (liveFrame) main.appendChild(liveFrame);
+    var sectionEditor = renderSectionEditor();
+    if (sectionEditor) main.appendChild(sectionEditor);
+    else if (state.sectionNotFound) main.appendChild(el('div', { className: 'pj-hint', attrs: { 'data-section-not-found': 'true' }, text: 'That part of the page is not a section this project can edit yet.' }));
     if (state.project.next) main.appendChild(renderNext());
     main.appendChild(renderStage());
     if (state.selected === 'research') main.appendChild(renderAssistant());
@@ -191,6 +247,46 @@
     var kids = [el('strong', { text: e.message })];
     (e.problems || []).slice(0, 8).forEach(function (pr) { kids.push(el('div', { className: 'pj-problem', text: [pr.code, pr.path, pr.message].filter(Boolean).join('  ') })); });
     return el('div', { className: 'pj-error', attrs: { role: 'alert' } }, kids);
+  }
+
+  function renderLivePreviewFrame() {
+    var preview = state.preview;
+    if (!preview || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(preview.shellUrl || '')) return null;
+    var toggle = el('button', { className: 'pj-btn', attrs: { 'data-action': 'toggle-preview-frame' }, text: state.previewFrameOpen ? 'Hide' : 'Show', on: { click: function () { state.previewFrameOpen = !state.previewFrameOpen; render(); } } });
+    var kids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: 'Live preview' }),
+        el('span', { className: 'pj-muted', text: 'Click any section below to edit its text here.' }),
+        toggle
+      ])
+    ];
+    if (state.previewFrameOpen) {
+      kids.push(el('iframe', { className: 'pj-live-frame', attrs: { src: preview.shellUrl, 'data-preview-frame': 'true', title: 'Live preview' } }));
+    }
+    return el('div', { className: 'pj-card pj-live', attrs: { 'data-section': 'live-preview' } }, kids);
+  }
+
+  function renderSectionEditor() {
+    var loc = state.selectedSection;
+    if (!loc) return null;
+    var kids = [
+      el('h3', { text: 'Editing: ' + loc.componentType + ' on ' + loc.pageTitle }),
+      el('div', { className: 'pj-muted', text: loc.pagePath })
+    ];
+    if (loc.editableFields.length === 0) {
+      kids.push(el('div', { className: 'pj-hint', text: 'This section has no plain text to edit here. Change it directly in sitespec.yaml.' }));
+    }
+    loc.editableFields.forEach(function (f) {
+      var key = fieldKey(f.path);
+      var current = key in state.sectionDraft ? state.sectionDraft[key] : f.value;
+      kids.push(el('label', { className: 'pj-field-label', text: f.label }));
+      kids.push(el('textarea', { className: 'pj-input', attrs: { rows: '2', 'data-section-field': key }, value: current, on: { input: function (e) { state.sectionDraft[key] = e.target.value; } } }));
+    });
+    kids.push(el('div', { className: 'pj-row' }, [
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-section' }, text: 'Save section', disabled: state.busy, on: { click: saveSection } }),
+      el('button', { className: 'pj-btn', attrs: { 'data-action': 'close-section' }, text: 'Close', on: { click: closeSection } })
+    ]));
+    return el('div', { className: 'pj-card', attrs: { 'data-section-editor': loc.sectionId } }, kids);
   }
 
   function renderNext() {
@@ -342,9 +438,13 @@
     '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:8px;padding:.6rem}',
     '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:8px;padding:.75rem;display:flex;flex-direction:column;gap:.4rem}',
     '.pj-proposal-statement{font-weight:700}.pj-quote{border-left:3px solid var(--primary,#3b82f6);padding-left:.7rem;color:#cbd5e1;font-style:italic}',
-    '.pj-notes-form{display:flex;flex-direction:column;gap:.5rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}'
+    '.pj-notes-form{display:flex;flex-direction:column;gap:.5rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}',
+    '.pj-live-head{display:flex;align-items:center;gap:.6rem}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
+    '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#22304d);border-radius:8px;background:#fff}',
+    '.pj-field-label{font-size:.75rem;font-weight:700;color:var(--text-muted,#94a3b8);margin-top:.3rem}',
+    '.pj-row{display:flex;gap:.5rem}'
   ].join('\n');
 
-  win.SiteSpecProject = { init: load, refresh: load, edit: edit, state: state };
+  win.SiteSpecProject = { init: load, refresh: load, edit: edit, selectSection: selectSection, state: state };
   load();
 })(window, document, fetch);

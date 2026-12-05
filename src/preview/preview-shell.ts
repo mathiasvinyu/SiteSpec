@@ -148,6 +148,9 @@ export function renderPreviewShell(): string {
     } else if (m.type === 'sitespec:canvas:deselect') {
       $('foot').textContent = 'Click a section in the preview to see what it is.';
     }
+    // When this shell is itself embedded (for example inside the Studio), pass the message straight on
+    // unchanged, so whoever is hosting the preview can react to clicks in the site too.
+    if (window.top !== window) { window.parent.postMessage(m, '*'); }
   });
 
   fetch('/api/status').then(function (r) { return r.json(); }).then(render);

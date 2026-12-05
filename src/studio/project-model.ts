@@ -335,6 +335,38 @@ export interface SectionLocation {
   componentType: string;
   /** Path segments for the SpecEditor, addressing the section by id. */
   editPath: Array<string | { id: string }>;
+  /** The section's current props, exactly as they are in the spec, so a click-to-edit panel has something to show. */
+  props: Record<string, unknown>;
+  /** Which props are plain strings (safe to offer as a text field) and under which path segments, relative to `editPath`. */
+  editableFields: Array<{ path: Array<string | number>; label: string; value: string }>;
+}
+
+const humanizeField = (segments: Array<string | number>): string =>
+  segments
+    .filter((s) => typeof s === "string")
+    .map((s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()))
+    .join(" \u2192 ");
+
+/** A reference to something else (a page, an asset) rather than text a person would write, so it is left out of a text-editing panel. */
+const isReferenceField = (key: string): boolean => /(^id$|Id$|^url$|^href$)/.test(key);
+
+/** String fields in `props`, at the top level and one level of nesting (for example primaryCta.label). References such as targetPageId are excluded: they point at something else in the spec, not text to rewrite. */
+function findEditableFields(props: Obj): SectionLocation["editableFields"] {
+  const out: SectionLocation["editableFields"] = [];
+  for (const [key, value] of Object.entries(props)) {
+    if (isReferenceField(key)) continue;
+    if (typeof value === "string") {
+      out.push({ path: ["props", key], label: humanizeField([key]), value });
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [innerKey, innerValue] of Object.entries(value as Obj)) {
+        if (isReferenceField(innerKey)) continue;
+        if (typeof innerValue === "string") {
+          out.push({ path: ["props", key, innerKey], label: humanizeField([key, innerKey]), value: innerValue });
+        }
+      }
+    }
+  }
+  return out;
 }
 
 /** Finds where a section lives, so a click in the live preview can open the right part of the spec. */
@@ -344,6 +376,7 @@ export function locateSection(specFile: string, sectionId: string): SectionLocat
     const sections = arr(page.sections);
     const index = sections.findIndex((s) => s.id === sectionId);
     if (index !== -1) {
+      const props = (sections[index].props ?? {}) as Obj;
       return {
         pageId: str(page.id),
         pageTitle: str(page.title),
@@ -351,7 +384,9 @@ export function locateSection(specFile: string, sectionId: string): SectionLocat
         sectionId,
         sectionIndex: index,
         componentType: str(sections[index].componentType),
-        editPath: ["pages", { id: str(page.id) }, "sections", { id: sectionId }]
+        editPath: ["pages", { id: str(page.id) }, "sections", { id: sectionId }],
+        props,
+        editableFields: findEditableFields(props)
       };
     }
   }

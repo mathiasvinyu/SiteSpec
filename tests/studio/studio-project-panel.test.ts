@@ -94,6 +94,9 @@ interface Screen {
   click: (e: El) => Promise<void>;
   type: (e: El, v: string) => void;
   ready: () => Promise<void>;
+  /** Dispatches a window "message" event, as the preview shell would when forwarding a click from inside the preview. */
+  postMessage: (data: unknown) => void;
+  waitUntil: (probe: () => unknown, what: string) => Promise<void>;
 }
 
 function walk(e: El, fn: (x: El) => void): void {
@@ -106,7 +109,14 @@ async function openScreen(workspace: string): Promise<Screen> {
   const created: string[] = [];
   const confirms: string[] = [];
   const allow = { confirm: true };
-  const win: any = { confirm: (m: string) => (confirms.push(m), allow.confirm) };
+  const windowListeners: Record<string, Array<(e: any) => void>> = {};
+  const win: any = {
+    confirm: (m: string) => (confirms.push(m), allow.confirm),
+    addEventListener: (t: string, f: (e: any) => void) => (windowListeners[t] ??= []).push(f),
+    removeEventListener: (t: string, f: (e: any) => void) => {
+      windowListeners[t] = (windowListeners[t] ?? []).filter((x) => x !== f);
+    }
+  };
   const doc = { getElementById: (id: string) => (id === "tab-project" ? root : null), createElement: (tag: string) => (created.push(tag), new El(tag)) };
   // Requests go to the real Studio, scoped to this project's folder.
   const send = (url: string, init?: any) => {
@@ -166,6 +176,10 @@ async function openScreen(workspace: string): Promise<Screen> {
       e.value = v;
       e.fire("input");
     },
+    postMessage: (data) => {
+      for (const f of windowListeners.message ?? []) f({ data });
+    },
+    waitUntil: waitFor,
     ready: async () => {
       await waitFor(() => win.SiteSpecProject.state.project || win.SiteSpecProject.state.noProject, "the project to load");
       await new Promise((r) => setTimeout(r, 40));
@@ -449,5 +463,121 @@ describe("a whole project, from the screen alone", () => {
     await s.click(s.action("generate"));
     expect(s.text()).toMatch(/Approved site built/);
     expect(fs.existsSync(path.join(dir, "site", "src", "pages", "index.astro"))).toBe(true);
+  });
+});
+
+describe("click-to-edit", () => {
+  const CTA_MESSAGE = (id: string, pageSlug = "home") => ({
+    source: "sitespec:canvas",
+    type: "sitespec:canvas:select",
+    payload: { node: { path: ["pages", pageSlug, "sections", 1], id, type: "cta-banner", variant: "default", pageSlug }, boundingRect: {}, breadcrumbs: [] },
+    timestamp: Date.now()
+  });
+  const DESELECT = { source: "sitespec:canvas", type: "sitespec:canvas:deselect", payload: {}, timestamp: Date.now() };
+
+  it("opens an editor for the clicked section, with its real text and no reference fields", async () => {
+    const dir = path.join(tmp, `click${++n}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    current = dir;
+    const s = await openScreen(dir);
+    await s.ready();
+    expect(s.q((e) => e.attrs["data-section-editor"] !== undefined)).toBeUndefined();
+
+    s.postMessage(CTA_MESSAGE("sec-home-cta"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === "sec-home-cta"), "the section editor to open");
+
+    expect(s.text()).toMatch(/Editing: cta-banner on Home/);
+    const headline = s.q((e) => e.attrs["data-section-field"] === "props.headline")!;
+    expect(headline.value).toBe("Start with one site");
+    expect(s.q((e) => e.attrs["data-section-field"] === "props.primaryCta.label")!.value).toBe("Request a site survey");
+    // targetPageId is a reference, not text, so it is not offered as a field to edit.
+    expect(s.q((e) => String(e.attrs["data-section-field"]).includes("targetPageId"))).toBeUndefined();
+  });
+
+  it("saves only the fields that changed, through the same editor as everything else, and refreshes with the new text", async () => {
+    const dir = path.join(tmp, `click${++n}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    current = dir;
+    const s = await openScreen(dir);
+    await s.ready();
+    s.postMessage(CTA_MESSAGE("sec-home-cta"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"]), "the section editor to open");
+
+    s.type(s.q((e) => e.attrs["data-section-field"] === "props.headline")!, "Book your site survey today");
+    await s.click(s.action("save-section"));
+
+    const home = spec().pages.find((p: any) => p.id === "page-home");
+    expect(home.sections[1].props.headline).toBe("Book your site survey today");
+    expect(home.sections[1].props.subheadline).toBe("A survey takes half a day and comes with a written scope.");
+    expect(home.sections[1].props.primaryCta.targetPageId).toBe("page-contact"); // untouched reference field
+    // The editor is still open, now showing the saved value rather than a stale one.
+    expect(s.q((e) => e.attrs["data-section-field"] === "props.headline")!.value).toBe("Book your site survey today");
+  });
+
+  it("closes on Close without saving, and clears when the preview reports a deselect", async () => {
+    const dir = path.join(tmp, `click${++n}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    current = dir;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    s.postMessage(CTA_MESSAGE("sec-home-cta"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"]), "the editor to open");
+    s.type(s.q((e) => e.attrs["data-section-field"] === "props.headline")!, "Never saved");
+    await s.click(s.action("close-section"));
+    expect(s.q((e) => e.attrs["data-section-editor"] !== undefined)).toBeUndefined();
+    expect(spec().pages.find((p: any) => p.id === "page-home").sections[1].props.headline).not.toBe("Never saved");
+
+    s.postMessage(CTA_MESSAGE("sec-home-cta"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"]), "the editor to open again");
+    s.postMessage(DESELECT);
+    await s.waitUntil(() => !s.q((e) => e.attrs["data-section-editor"]), "the editor to close on deselect");
+  });
+
+  it("switching sections swaps the editor to the new one", async () => {
+    const dir = path.join(tmp, `click${++n}`);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    current = dir;
+    const s = await openScreen(dir);
+    await s.ready();
+    s.postMessage(CTA_MESSAGE("sec-home-cta"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === "sec-home-cta"), "the first section");
+    s.postMessage(CTA_MESSAGE("sec-home-hero", "home"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === "sec-home-hero"), "the second section");
+    expect(s.q((e) => e.attrs["data-section-editor"] === "sec-home-cta")).toBeUndefined();
+  });
+
+  it("says plainly when a click does not match a real section, instead of failing silently", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    s.postMessage(CTA_MESSAGE("not-a-real-section-id"));
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-not-found"] === "true"), "the not-found message");
+  });
+
+  it("ignores a message claiming to be from the canvas but sent by something else", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    s.postMessage({ source: "not-the-canvas", type: "sitespec:canvas:select", payload: { node: { id: "sec-home-hero" } } });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(s.q((e) => e.attrs["data-section-editor"] !== undefined)).toBeUndefined();
+  });
+
+  it("embeds the running preview inline, with a working show/hide toggle", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    expect(s.q((e) => e.attrs["data-preview-frame"])).toBeUndefined();
+    await s.click(s.action("start-preview"));
+    const frame = s.q((e) => e.attrs["data-preview-frame"]);
+    expect(frame).toBeTruthy();
+    expect(frame!.attrs.src).toMatch(/^http:\/\/localhost:\d+$/);
+
+    await s.click(s.action("toggle-preview-frame"));
+    expect(s.q((e) => e.attrs["data-preview-frame"])).toBeUndefined();
+    await s.click(s.action("toggle-preview-frame"));
+    expect(s.q((e) => e.attrs["data-preview-frame"])).toBeTruthy();
   });
 });

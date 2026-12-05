@@ -216,7 +216,7 @@ describe("reading and locating", () => {
     expect(r.json.code).toBe("NO_SPEC");
   });
 
-  it("finds the section a click in the live preview refers to", async () => {
+  it("finds the section a click in the live preview refers to, with its real text ready to edit", async () => {
     const dir = workspace("reference");
     fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
@@ -224,11 +224,33 @@ describe("reading and locating", () => {
     expect(r.status).toBe(200);
     expect(r.json.section).toMatchObject({ pageId: "page-home", pageTitle: "Home", pagePath: "/", sectionIndex: 1, componentType: "cta-banner" });
     expect(r.json.section.editPath).toEqual(["pages", { id: "page-home" }, "sections", { id: "sec-home-cta" }]);
+    expect(r.json.section.props.headline).toBe("Start with one site");
+    expect(r.json.section.editableFields).toEqual([
+      { path: ["props", "headline"], label: "Headline", value: "Start with one site" },
+      { path: ["props", "subheadline"], label: "Subheadline", value: "A survey takes half a day and comes with a written scope." },
+      { path: ["props", "primaryCta", "label"], label: "Primary Cta → Label", value: "Request a site survey" }
+    ]);
+    // targetPageId is a reference to another page, not text, so it is never offered as an editable field.
+    expect(r.json.section.editableFields.some((f: any) => f.path.includes("targetPageId"))).toBe(false);
     expect((await call("GET", `/api/studio/project/section?id=nope&${q(dir)}`)).status).toBe(404);
 
     const p = await project(dir);
     expect(p.lifecycle).toBe("approved");
     for (const s of p.stages) expect(s.status, s.id).toBe("done");
+  });
+
+  it("can edit a section through the path the section editor gives back", async () => {
+    const dir = workspace("reference-edit");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(dir, "sitespec.yaml"));
+    const section = (await call("GET", `/api/studio/project/section?id=sec-home-cta&${q(dir)}`)).json.section;
+    const r = await call("POST", "/api/studio/project/edit", {
+      workspaceDir: dir,
+      confirmRevokeApproval: true,
+      ops: [{ op: "set", path: [...section.editPath, "props", "headline"], value: "Edited through click-to-edit" }]
+    });
+    expect(r.status).toBe(200);
+    expect(YAML.parse(specOf(dir)).pages.find((p: any) => p.id === "page-home").sections[1].props.headline).toBe("Edited through click-to-edit");
   });
 });
 
