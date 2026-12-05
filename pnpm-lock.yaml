@@ -8,6 +8,96 @@ importers:
 
   .:
     dependencies:
+      '@sitespec/accelerator-engine':
+        specifier: workspace:*
+        version: link:packages/accelerator-engine
+      '@sitespec/accelerator-framework':
+        specifier: workspace:*
+        version: link:packages/accelerator-framework
+      '@sitespec/accelerator-validation':
+        specifier: workspace:*
+        version: link:packages/accelerator-validation
+      '@sitespec/adapter-framework':
+        specifier: workspace:*
+        version: link:packages/adapter-framework
+      '@sitespec/adapter-registry':
+        specifier: workspace:*
+        version: link:packages/adapter-registry
+      '@sitespec/adapter-validation':
+        specifier: workspace:*
+        version: link:packages/adapter-validation
+      '@sitespec/astro-generator':
+        specifier: workspace:*
+        version: link:packages/astro-generator
+      '@sitespec/blueprint-diff':
+        specifier: workspace:*
+        version: link:packages/blueprint-diff
+      '@sitespec/blueprint-visualizer':
+        specifier: workspace:*
+        version: link:packages/blueprint-visualizer
+      '@sitespec/change-analysis':
+        specifier: workspace:*
+        version: link:packages/change-analysis
+      '@sitespec/change-planner':
+        specifier: workspace:*
+        version: link:packages/change-planner
+      '@sitespec/change-rationale':
+        specifier: workspace:*
+        version: link:packages/change-rationale
+      '@sitespec/cli-analyst':
+        specifier: workspace:*
+        version: link:packages/cli-analyst
+      '@sitespec/diff-engine':
+        specifier: workspace:*
+        version: link:packages/diff-engine
+      '@sitespec/factory-validation-engine':
+        specifier: workspace:*
+        version: link:packages/factory-validation-engine
+      '@sitespec/governance-model':
+        specifier: workspace:*
+        version: link:packages/governance-model
+      '@sitespec/graph-renderer':
+        specifier: workspace:*
+        version: link:packages/graph-renderer
+      '@sitespec/impact-analysis':
+        specifier: workspace:*
+        version: link:packages/impact-analysis
+      '@sitespec/industry-models':
+        specifier: workspace:*
+        version: link:packages/industry-models
+      '@sitespec/payload-adapter':
+        specifier: workspace:*
+        version: link:packages/payload-adapter
+      '@sitespec/project-analyst-core':
+        specifier: workspace:*
+        version: link:packages/project-analyst-core
+      '@sitespec/refinement-assistant':
+        specifier: workspace:*
+        version: link:packages/refinement-assistant
+      '@sitespec/refinement-prompts':
+        specifier: workspace:*
+        version: link:packages/refinement-prompts
+      '@sitespec/review-workflow':
+        specifier: workspace:*
+        version: link:packages/review-workflow
+      '@sitespec/sitespec-explorer':
+        specifier: workspace:*
+        version: link:packages/sitespec-explorer
+      '@sitespec/timeline-engine':
+        specifier: workspace:*
+        version: link:packages/timeline-engine
+      '@sitespec/timeline-visualizer':
+        specifier: workspace:*
+        version: link:packages/timeline-visualizer
+      '@sitespec/tree-renderer':
+        specifier: workspace:*
+        version: link:packages/tree-renderer
+      '@sitespec/version-history':
+        specifier: workspace:*
+        version: link:packages/version-history
+      '@sitespec/visualization-core':
+        specifier: workspace:*
+        version: link:packages/visualization-core
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -23,10 +113,13 @@ importers:
     devDependencies:
       '@playwright/test':
         specifier: ^1.65.0
-        version: 1.65.0
+        version: 1.65.2
       '@types/node':
         specifier: ^20.14.0
         version: 20.19.43
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(postcss@8.5.34)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -37,39 +130,13 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@20.19.43)
 
-  packages/accelerator-authoring:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: '*'
-        version: link:../accelerator-framework
-      '@sitespec/accelerator-validation':
-        specifier: '*'
-        version: link:../accelerator-validation
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/accelerator-distribution:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-registry':
-        specifier: '*'
-        version: link:../marketplace-registry
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/accelerator-engine:
     dependencies:
       '@sitespec/accelerator-framework':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../accelerator-framework
       '@sitespec/accelerator-validation':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../accelerator-validation
     devDependencies:
       typescript:
@@ -82,57 +149,11 @@ importers:
         specifier: ^5.5.4
         version: 5.9.3
 
-  packages/accelerator-governance:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: '*'
-        version: link:../accelerator-framework
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/accelerator-recommendation:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: '*'
-        version: link:../accelerator-framework
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/accelerator-registry:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: '*'
-        version: link:../accelerator-framework
-      '@sitespec/accelerator-validation':
-        specifier: '*'
-        version: link:../accelerator-validation
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/accelerator-validation:
     dependencies:
       '@sitespec/accelerator-framework':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../accelerator-framework
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/activity-feed:
-    dependencies:
-      '@sitespec/realtime-events':
-        specifier: '*'
-        version: link:../realtime-events
       zod:
         specifier: ^3.23.8
         version: 3.25.76
@@ -144,7 +165,7 @@ importers:
   packages/adapter-framework:
     dependencies:
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
     devDependencies:
       typescript:
@@ -154,7 +175,7 @@ importers:
   packages/adapter-registry:
     dependencies:
       '@sitespec/adapter-framework':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../adapter-framework
     devDependencies:
       typescript:
@@ -164,43 +185,14 @@ importers:
   packages/adapter-validation:
     dependencies:
       '@sitespec/adapter-framework':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../adapter-framework
       '@sitespec/adapter-registry':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../adapter-registry
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/approval-engine:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      '@sitespec/review-comments':
-        specifier: '*'
-        version: link:../review-comments
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/asset-lineage:
-    dependencies:
-      '@sitespec/blueprint-diff':
-        specifier: '*'
-        version: link:../blueprint-diff
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
     devDependencies:
       typescript:
         specifier: ^5.5.4
@@ -208,8 +200,11 @@ importers:
 
   packages/astro-generator:
     dependencies:
+      '@sitespec/adapter-framework':
+        specifier: workspace:*
+        version: link:../adapter-framework
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
       yaml:
         specifier: ^2.6.0
@@ -228,32 +223,19 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@20.19.43)
 
-  packages/audit-trail:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/blueprint-diff:
     dependencies:
       '@sitespec/change-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-analysis
       '@sitespec/diff-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../diff-engine
       '@sitespec/impact-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../impact-analysis
       '@sitespec/version-history':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../version-history
       yaml:
         specifier: ^2.6.0
@@ -269,19 +251,19 @@ importers:
   packages/blueprint-visualizer:
     dependencies:
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
       '@sitespec/graph-renderer':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../graph-renderer
       '@sitespec/sitespec-explorer':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../sitespec-explorer
       '@sitespec/tree-renderer':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../tree-renderer
       '@sitespec/visualization-core':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../visualization-core
       yaml:
         specifier: ^2.6.0
@@ -307,10 +289,10 @@ importers:
   packages/change-planner:
     dependencies:
       '@sitespec/change-rationale':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-rationale
       '@sitespec/refinement-prompts':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-prompts
       zod:
         specifier: ^3.23.8
@@ -333,51 +315,8 @@ importers:
   packages/cli-analyst:
     dependencies:
       '@sitespec/project-analyst-core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../project-analyst-core
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/collaboration:
-    dependencies:
-      '@sitespec/activity-feed':
-        specifier: '*'
-        version: link:../activity-feed
-      '@sitespec/approval-engine':
-        specifier: '*'
-        version: link:../approval-engine
-      '@sitespec/audit-trail':
-        specifier: '*'
-        version: link:../audit-trail
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      '@sitespec/presence':
-        specifier: '*'
-        version: link:../presence
-      '@sitespec/project-analyst-core':
-        specifier: '*'
-        version: link:../project-analyst-core
-      '@sitespec/realtime-events':
-        specifier: '*'
-        version: link:../realtime-events
-      '@sitespec/refinement-assistant':
-        specifier: '*'
-        version: link:../refinement-assistant
-      '@sitespec/review-annotations':
-        specifier: '*'
-        version: link:../review-annotations
-      '@sitespec/review-sessions':
-        specifier: '*'
-        version: link:../review-sessions
-      '@sitespec/timeline-engine':
-        specifier: '*'
-        version: link:../timeline-engine
       zod:
         specifier: ^3.23.8
         version: 3.25.76
@@ -397,6 +336,15 @@ importers:
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
+      yaml:
+        specifier: ^2.6.0
+        version: 2.9.1
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
+      zod-to-json-schema:
+        specifier: ^3.23.5
+        version: 3.25.2(zod@3.25.76)
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -404,6 +352,9 @@ importers:
       '@types/prompts':
         specifier: ^2.4.9
         version: 2.4.9
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(postcss@8.5.34)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
       typescript:
         specifier: ^5.3.0
         version: 5.9.3
@@ -414,7 +365,7 @@ importers:
   packages/diff-engine:
     dependencies:
       '@sitespec/change-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-analysis
       zod:
         specifier: ^3.23.8
@@ -447,7 +398,7 @@ importers:
   packages/graph-renderer:
     dependencies:
       '@sitespec/visualization-core':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../visualization-core
     devDependencies:
       typescript:
@@ -457,7 +408,7 @@ importers:
   packages/impact-analysis:
     dependencies:
       '@sitespec/change-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-analysis
       zod:
         specifier: ^3.23.8
@@ -470,179 +421,21 @@ importers:
   packages/industry-models:
     dependencies:
       '@sitespec/accelerator-framework':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../accelerator-framework
     devDependencies:
       typescript:
         specifier: ^5.5.4
         version: 5.9.3
 
-  packages/marketplace-core:
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-discovery:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-registry':
-        specifier: '*'
-        version: link:../marketplace-registry
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-governance:
-    dependencies:
-      '@sitespec/approval-engine':
-        specifier: '*'
-        version: link:../approval-engine
-      '@sitespec/audit-trail':
-        specifier: '*'
-        version: link:../audit-trail
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-publishing':
-        specifier: '*'
-        version: link:../marketplace-publishing
-      '@sitespec/review-workflow':
-        specifier: '*'
-        version: link:../review-workflow
-      '@sitespec/timeline-engine':
-        specifier: '*'
-        version: link:../timeline-engine
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-publishing:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-registry':
-        specifier: '*'
-        version: link:../marketplace-registry
-      '@sitespec/marketplace-validation':
-        specifier: '*'
-        version: link:../marketplace-validation
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-recommendation:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-registry':
-        specifier: '*'
-        version: link:../marketplace-registry
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-registry:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/marketplace-validation:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/netlify-adapter:
-    dependencies:
-      '@sitespec/adapter-framework':
-        specifier: '*'
-        version: link:../adapter-framework
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/nextjs-adapter:
-    dependencies:
-      '@sitespec/adapter-framework':
-        specifier: '*'
-        version: link:../adapter-framework
-      '@sitespec/core':
-        specifier: '*'
-        version: link:../..
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/organization-libraries:
-    dependencies:
-      '@sitespec/marketplace-core':
-        specifier: '*'
-        version: link:../marketplace-core
-      '@sitespec/marketplace-registry':
-        specifier: '*'
-        version: link:../marketplace-registry
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/pattern-library:
+  packages/payload-adapter:
     dependencies:
       '@sitespec/adapter-framework':
         specifier: workspace:*
         version: link:../adapter-framework
-    devDependencies:
-      typescript:
-        specifier: ^5.5.0
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.0
-        version: 2.1.9(@types/node@20.19.43)
-
-  packages/payload-adapter:
-    dependencies:
-      '@sitespec/adapter-framework':
-        specifier: '*'
-        version: link:../adapter-framework
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/presence:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      '@sitespec/realtime-events':
-        specifier: '*'
-        version: link:../realtime-events
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
     devDependencies:
       typescript:
         specifier: ^5.5.4
@@ -650,35 +443,29 @@ importers:
 
   packages/project-analyst-core:
     dependencies:
-      '@sitespec/audit-trail':
-        specifier: '*'
-        version: link:../audit-trail
       '@sitespec/blueprint-diff':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../blueprint-diff
       '@sitespec/diff-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../diff-engine
       '@sitespec/governance-model':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../governance-model
       '@sitespec/refinement-assistant':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-assistant
       '@sitespec/refinement-prompts':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-prompts
-      '@sitespec/review-comments':
-        specifier: '*'
-        version: link:../review-comments
       '@sitespec/review-workflow':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../review-workflow
       '@sitespec/timeline-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../timeline-engine
       '@sitespec/version-history':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../version-history
       yaml:
         specifier: ^2.6.0
@@ -691,41 +478,31 @@ importers:
         specifier: ^5.5.4
         version: 5.9.3
 
-  packages/realtime-events:
-    dependencies:
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/refinement-assistant:
     dependencies:
       '@sitespec/blueprint-diff':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../blueprint-diff
       '@sitespec/change-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-analysis
       '@sitespec/change-planner':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-planner
       '@sitespec/change-rationale':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-rationale
       '@sitespec/diff-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../diff-engine
       '@sitespec/impact-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../impact-analysis
       '@sitespec/refinement-prompts':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-prompts
       '@sitespec/version-history':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../version-history
       yaml:
         specifier: ^2.6.0
@@ -748,73 +525,19 @@ importers:
         specifier: ^5.5.4
         version: 5.9.3
 
-  packages/review-annotations:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      '@sitespec/realtime-events':
-        specifier: '*'
-        version: link:../realtime-events
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/review-comments:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/review-sessions:
-    dependencies:
-      '@sitespec/governance-model':
-        specifier: '*'
-        version: link:../governance-model
-      '@sitespec/realtime-events':
-        specifier: '*'
-        version: link:../realtime-events
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/review-workflow:
     dependencies:
-      '@sitespec/approval-engine':
-        specifier: '*'
-        version: link:../approval-engine
-      '@sitespec/audit-trail':
-        specifier: '*'
-        version: link:../audit-trail
       '@sitespec/blueprint-diff':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../blueprint-diff
       '@sitespec/governance-model':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../governance-model
       '@sitespec/refinement-assistant':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-assistant
-      '@sitespec/review-comments':
-        specifier: '*'
-        version: link:../review-comments
       '@sitespec/version-history':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../version-history
       zod:
         specifier: ^3.23.8
@@ -824,32 +547,19 @@ importers:
         specifier: ^5.5.4
         version: 5.9.3
 
-  packages/sanity-adapter:
-    dependencies:
-      '@sitespec/adapter-framework':
-        specifier: '*'
-        version: link:../adapter-framework
-      '@sitespec/core':
-        specifier: '*'
-        version: link:../..
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
   packages/sitespec-explorer:
     dependencies:
       '@sitespec/core':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../..
       '@sitespec/graph-renderer':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../graph-renderer
       '@sitespec/tree-renderer':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../tree-renderer
       '@sitespec/visualization-core':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../visualization-core
       yaml:
         specifier: ^2.6.0
@@ -861,29 +571,23 @@ importers:
 
   packages/timeline-engine:
     dependencies:
-      '@sitespec/audit-trail':
-        specifier: '*'
-        version: link:../audit-trail
       '@sitespec/blueprint-diff':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../blueprint-diff
       '@sitespec/diff-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../diff-engine
       '@sitespec/governance-model':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../governance-model
       '@sitespec/refinement-assistant':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../refinement-assistant
-      '@sitespec/review-comments':
-        specifier: '*'
-        version: link:../review-comments
       '@sitespec/review-workflow':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../review-workflow
       '@sitespec/version-history':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../version-history
       zod:
         specifier: ^3.23.8
@@ -896,10 +600,10 @@ importers:
   packages/timeline-visualizer:
     dependencies:
       '@sitespec/blueprint-visualizer':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../blueprint-visualizer
       '@sitespec/timeline-engine':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../timeline-engine
       zod:
         specifier: ^3.23.8
@@ -912,18 +616,8 @@ importers:
   packages/tree-renderer:
     dependencies:
       '@sitespec/visualization-core':
-        specifier: 1.0.0
+        specifier: workspace:*
         version: link:../visualization-core
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/vercel-adapter:
-    dependencies:
-      '@sitespec/adapter-framework':
-        specifier: '*'
-        version: link:../adapter-framework
     devDependencies:
       typescript:
         specifier: ^5.5.4
@@ -932,7 +626,7 @@ importers:
   packages/version-history:
     dependencies:
       '@sitespec/change-analysis':
-        specifier: '*'
+        specifier: workspace:*
         version: link:../change-analysis
       yaml:
         specifier: ^2.6.0
@@ -1251,146 +945,169 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@jridgewell/gen-mapping@0.3.13':
+    resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
+
+  '@jridgewell/resolve-uri@3.1.3':
+    resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
+    engines: {node: '>=6.0.0'}
+
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@playwright/test@1.65.0':
-    resolution: {integrity: sha512-iGURLGuKDLakSEl7Pgfv8h7f+XLT+V861Wfhz0zlEl5nyFuKUopdkFBPKqTllTUp06aOwPuH8iuUEb3yp3MpbQ==}
+  '@jridgewell/trace-mapping@0.3.31':
+    resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@rollup/rollup-android-arm-eabi@4.68.2':
-    resolution: {integrity: sha512-ItKrNMkEL3hy85kLBXwB0+M6CWWVI8vr7RV+Eb7oDlQIMXLaiEhGfdaj5jAUadYn2v3nwzAhIRl/nLyjAqV9vQ==}
+  '@rollup/rollup-android-arm-eabi@4.70.0':
+    resolution: {integrity: sha512-GvblXKeO/rBZ4swnV598HlKjmdAx2W7GRP2qhl6I2gRrezdhbeSRsqBeIKuJt73QeuJ/JiHvvlJyRxs8GKlQyg==}
     cpu: [arm]
     os: [android]
 
-  '@rollup/rollup-android-arm64@4.68.2':
-    resolution: {integrity: sha512-dCkT8BMPLo6X6GCFVtuzrnr981PpJSeK4ZO/d/mZdJ/ao61Qa1Usd/OHIQ69MQgw4qQclR/X6uRRUONiWwD8cw==}
+  '@rollup/rollup-android-arm64@4.70.0':
+    resolution: {integrity: sha512-OGzaTNjnsR28QV4JAd6cD0ZYGAd9GZ2GZ0HhrVaFjessBfC9nOSE+50pw3eHDL7+wYNrw7hlx5uAuQQakRPSzg==}
     cpu: [arm64]
     os: [android]
 
-  '@rollup/rollup-android-x64@4.68.2':
-    resolution: {integrity: sha512-p2jkKiscqQOGmyL6qu+KvJctvBc3SQTd+Xi2lQYn5QvFLEWz+QI8Z9iI+xcIjez6vKRsSnWP56Y3Ep7g3Stiug==}
+  '@rollup/rollup-android-x64@4.70.0':
+    resolution: {integrity: sha512-IJVRwPMkfyV3FNJb0jTviIj1sZA0HNdiTbJ6I/g14vz6k614LveYqa2w/4DYEm7uBxhjNcHRc3eahUAkj2EiHA==}
     cpu: [x64]
     os: [android]
 
-  '@rollup/rollup-darwin-arm64@4.68.2':
-    resolution: {integrity: sha512-aVIfOteo5zoX8aL742H/S3QsyN6aokNYjdzrLnQBKxgRVoh4cibTErpi61RzSmrv2hBzDB1i751hwwdc8QK0vQ==}
+  '@rollup/rollup-darwin-arm64@4.70.0':
+    resolution: {integrity: sha512-/8jE9aOrnKICUKETafMILaZAlwUVCrBzjpBQdyAnvc8iqq+u/OEtb4MAOImvbWX6d8sa+DZmXcvCKFdaJC2Fww==}
     cpu: [arm64]
     os: [darwin]
 
-  '@rollup/rollup-darwin-x64@4.68.2':
-    resolution: {integrity: sha512-+Wuf4TFTHiE/WnjKgH1SkNf/9D5ddoed1UR0p3jxjNAGemdeeQRL+r1bJ1LlZyha0VKDBYLB2U/a9a9KlSw4Kw==}
+  '@rollup/rollup-darwin-x64@4.70.0':
+    resolution: {integrity: sha512-CIUX1dOnK95f44E1SIpRyrFZd7vq+SginvYn9WeO5Z9GcbQpoo3WHhuX4B/a5FxEhNhj9p+b248rAK7S8evgHg==}
     cpu: [x64]
     os: [darwin]
 
-  '@rollup/rollup-freebsd-arm64@4.68.2':
-    resolution: {integrity: sha512-feKK2dc13j/6D9mAp7XKhBM/VUqn0N/xRgP6rT7/mdRVVJUaeZ4lsJ9hN90aTi0k3OD+mkjlcN01vQ96Ac9VzQ==}
+  '@rollup/rollup-freebsd-arm64@4.70.0':
+    resolution: {integrity: sha512-DjzhXcE2UWhJzPIwA+mBhP/Xsj90TDbftn68bwgcFKk6XIpReE32KiEAq+PtjhLp0+E5OL5xe7e9Ildg6DaCxA==}
     cpu: [arm64]
     os: [freebsd]
 
-  '@rollup/rollup-freebsd-x64@4.68.2':
-    resolution: {integrity: sha512-s1oGXPGX1PNqdi9TLWD+RwtPEYf/BOTbCcq4anJBqNbzyjucti86ldYH37eKvsyTP7Bl5/Hf8XmbIxCz/iafTA==}
+  '@rollup/rollup-freebsd-x64@4.70.0':
+    resolution: {integrity: sha512-CKyJSIxSvQnFvJy0R82iWc33FHG6TfwAa5Gi8Znk6cVaLE3v5jKlzGRPPWEGfShyp+Jn5ztw4DR3FcAePoYylw==}
     cpu: [x64]
     os: [freebsd]
 
-  '@rollup/rollup-linux-arm-gnueabihf@4.68.2':
-    resolution: {integrity: sha512-ksR3ZmzHrm6HOUP8UlDBy5hNTcG9cEIa3EyGnxn5BjorLRjBh4ucxhwjwwVEm0dqcIN4Egc/XjDUiPQwN1ic9A==}
+  '@rollup/rollup-linux-arm-gnueabihf@4.70.0':
+    resolution: {integrity: sha512-eRHSoz8n/o8XFOjVj2J7iocmAyj/6piOQwNFUvW+UAjwuMCMr5378gHZAU/2lm97mpKI6XREWnq2XxVtgTar6Q==}
     cpu: [arm]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-arm-musleabihf@4.68.2':
-    resolution: {integrity: sha512-STZVVBM35wULVsQah0xKfCBQMPpHliOfjnRaUNT35jrbpfapUrD8ix6Yhl7tLHW0xQSWotXSSghjUi/DclwRSw==}
+  '@rollup/rollup-linux-arm-musleabihf@4.70.0':
+    resolution: {integrity: sha512-xAbyPO03iumrEhMOvGxgEEEIaWGcQ3PS4Oc2p6SBckDKQWlXCT5ElMifXFKExMRYwVGhwtqahwBSsNY8XZOypQ==}
     cpu: [arm]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-linux-arm64-gnu@4.68.2':
-    resolution: {integrity: sha512-Fm/GPC2R0zlJYQIp9aY9L1lO2z+P+UrcvXG6fhubfo/BbMOLZlLXshnbECOTqr3pxfZFb6nNn0QgDETDtrX7TQ==}
+  '@rollup/rollup-linux-arm64-gnu@4.70.0':
+    resolution: {integrity: sha512-eecyn7hwXu/hQsePwnPXxg5MZ0hnqUsyWJM5gRlf/V785jFRKMQf8s5CFXX+wwg3RscHPrEZEJzTP0/HoPUmQQ==}
     cpu: [arm64]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-arm64-musl@4.68.2':
-    resolution: {integrity: sha512-VoqlckWcwNF3WqsUkLZg91zYFgBvrC37Lc5e8AU+BKdCUFDMPoN0Rsin/LvF+rBVF527gWo5KT0oHkaAZaL1GA==}
+  '@rollup/rollup-linux-arm64-musl@4.70.0':
+    resolution: {integrity: sha512-jWJ/ikxf8dAUup1/oO4fLRt8woG60mPskzXXpksDdasvew4Xv4Rm0naq4GgEfnTkxBwzZytlCCTctBPgmDxXRg==}
     cpu: [arm64]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-linux-loong64-gnu@4.68.2':
-    resolution: {integrity: sha512-Zr8X/SUf7Jjwxt99BqPDF/Wq+sz4oUBIP6HBaFQWwb8wO1nV6LBIpD6jB9cMybLho93Z+B8rrN0uXEL6oNOUJQ==}
+  '@rollup/rollup-linux-loong64-gnu@4.70.0':
+    resolution: {integrity: sha512-MBGd3FcNFDGNrmTKZO+0X0Yxh8bcTUhnJ7J9unZnWjaoaK33q44tHcGvs8xfvz3IzBXQqCd5+R/GnsQZFSbhIw==}
     cpu: [loong64]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-loong64-musl@4.68.2':
-    resolution: {integrity: sha512-2EhrYEJNXIyhSZESwm/kCke1tiH7QAPOU3v3MsLM9J+Nfn2QCDe/pGROUAvYFK0BL2MEbzNgfrqrbnE5CFXkLw==}
+  '@rollup/rollup-linux-loong64-musl@4.70.0':
+    resolution: {integrity: sha512-/zyplj03tx4fz2zye0Kmw9KZDxq10+FvKPlP569atCsuZNIK5/bIPykMrM9uloKUn7p3dyN1uuS9ueKCDWEIIA==}
     cpu: [loong64]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-linux-ppc64-gnu@4.68.2':
-    resolution: {integrity: sha512-IC0dYuEQknw0m2FYBNBKlbrgBJBH5OMRiaRfCc4CFSpYnmDnqTpNSv+TgX+loezGTdRjBNZuYZi3t+Oc5NxNYg==}
+  '@rollup/rollup-linux-ppc64-gnu@4.70.0':
+    resolution: {integrity: sha512-3ECWsI+zNZaykmQfTJwd2ZbcWIFAPTtmts3c7s5+hqczNPWNXHtKSF2TCTFE9sORLNlxBbeSeRIBbnfhwnHBJg==}
     cpu: [ppc64]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-ppc64-musl@4.68.2':
-    resolution: {integrity: sha512-Zlzm6fGuDvtAqMEl071/g17vxq6u2Y2v/rON/gDY4NvzWLJ41BGAlwhF3QuAzwq05zIPo4LYzdqwhx3oisYCUw==}
+  '@rollup/rollup-linux-ppc64-musl@4.70.0':
+    resolution: {integrity: sha512-NY+SkpO1Pzyp78DFLoYie/IyuLlCBF9aQfY2rJ07ldPnKwUZKpgq8zDWc+XyPr+PIisH+ba9alDyrnRdp8tx4g==}
     cpu: [ppc64]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-linux-riscv64-gnu@4.68.2':
-    resolution: {integrity: sha512-KhEpYRtHZ3Kj4shavjXeH+K1bQlA6UbP6MJ45rMPF/11JlZb1SRNLeuWCdigUEoMMaFO4+LwwcS+ew1SoLJu/g==}
+  '@rollup/rollup-linux-riscv64-gnu@4.70.0':
+    resolution: {integrity: sha512-ytPIUbObMZhb2SfWDe0zHw21UeGDQZKmcwi8/VjkSlMC1ZfGAcFbF+J6NuwzbA1iSlrzphqtoFxjvwQju8evNA==}
     cpu: [riscv64]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-riscv64-musl@4.68.2':
-    resolution: {integrity: sha512-LPn9qvPsM/Ofd6Ekq3im6nB8Tk1ruJhTd3x/2bJkTR8m/XTsfxA+EU0RJ23WJqgJg123kitHAqbEK7B4cL1uPg==}
+  '@rollup/rollup-linux-riscv64-musl@4.70.0':
+    resolution: {integrity: sha512-8ZXI9CgOdpxWTyyMeOvcvS0tgu8fogay/5k3lKsBCKrdjpTNux233h9pqCBms29j69ymuqMa++W/Ev+QZpxWtA==}
     cpu: [riscv64]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-linux-s390x-gnu@4.68.2':
-    resolution: {integrity: sha512-Q1+E+pzSP+FiXuIZtxKR+pK7l2KQ9gsM+VaFPv1LR277kp7l61crG46WGLKLLay3Js5cvyU9Keqdzxa1EcFO+g==}
+  '@rollup/rollup-linux-s390x-gnu@4.70.0':
+    resolution: {integrity: sha512-zNXbjDyPVtiM+OhLZnBEw461kAGzO8CsxZZFtA3R3jNRcS2h7mRicnyk55q7opfmc4PtoRlx6sVXdgdmQvFVjQ==}
     cpu: [s390x]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-x64-gnu@4.68.2':
-    resolution: {integrity: sha512-3Btp4Lca/WzsmbaKu9Lh9d/XwyRDIegd/5khRBusHGw/Ll6SoF5Shn63OrjPdkLcpNi2PGDApXzNmxriRxGYjA==}
+  '@rollup/rollup-linux-x64-gnu@4.70.0':
+    resolution: {integrity: sha512-HtW1O4zOk0cxfRk4U2WLz1D3K7xYkSFj5uNo3ggK1yCS8qt08q5lQxSwkJifS8QF1TmbkikaY3ScoMt4vITWeg==}
     cpu: [x64]
     os: [linux]
+    libc: [glibc]
 
-  '@rollup/rollup-linux-x64-musl@4.68.2':
-    resolution: {integrity: sha512-5SKVaUiVs18+DGBnpg0mORGxgq/0udczngGxV/vf2nvK1djqpOKIxY/+8rBWxAbWGRE4RnnwxWabDwJN3pCwIQ==}
+  '@rollup/rollup-linux-x64-musl@4.70.0':
+    resolution: {integrity: sha512-9aB6Dkqnb8mwfPYMyBANIa7ZKycq5OoiPHNLupITZjGjUSq4MbmoyzHlI6wHGlqkEkMD28X0UAaK6eluS4Lgpg==}
     cpu: [x64]
     os: [linux]
+    libc: [musl]
 
-  '@rollup/rollup-openbsd-x64@4.68.2':
-    resolution: {integrity: sha512-KBpm48/lESsHgWd+dRlcy18APBYhXU4Jb6VlJoqbpWNwfpztFXwP22qVv9aHd3k1quSrmLeJwYLc7rpQ+BFZrw==}
+  '@rollup/rollup-openbsd-x64@4.70.0':
+    resolution: {integrity: sha512-f/xN0d7KOwybHd+LJ7lABmQJj8K3TMYe84abAtFedKU4zEf4YKtTfmvoXoBdj0mUJNg8B4WAz5XFwHTMYxiP0Q==}
     cpu: [x64]
     os: [openbsd]
 
-  '@rollup/rollup-openharmony-arm64@4.68.2':
-    resolution: {integrity: sha512-o0D0bfRW8QGA1Ph6OzqVHMq5LRu1xkr1iM7qQIXUSFuR60ddXeDhN9UR4bUBPLYsrT46sZwwgQa51TWtBV3r5g==}
+  '@rollup/rollup-openharmony-arm64@4.70.0':
+    resolution: {integrity: sha512-74mlWwqMAGL81DC4LpJXt4SEpl0HifPrc73Y/b20j6/c6bBtWTTYhQpFOWHblMdHltatRa6SybkngA9zTVg2wA==}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rollup/rollup-win32-arm64-msvc@4.68.2':
-    resolution: {integrity: sha512-r17kcu5kmd6WQwokYmfBnfwM/icureCWCPjpJVALcrSv5Lfy6Ggk9azxXor6hILhCHbc/4IfEiv+L5RXaOHinA==}
+  '@rollup/rollup-win32-arm64-msvc@4.70.0':
+    resolution: {integrity: sha512-WkPg4vzUws5LV+o9jOHwAxNgHvUlER87LLzjJTIs1cjDMedNLDr7t10SK3FzY6c+MkV9EttBlPNas1CFiDPF7Q==}
     cpu: [arm64]
     os: [win32]
 
-  '@rollup/rollup-win32-ia32-msvc@4.68.2':
-    resolution: {integrity: sha512-yUtOqq7ZrQoZ3WiHSR6QGTdOl4YgMHqXIYSBYU6siIcC0YF0pEwx7aGsPTm2mRwrmW6SMJkxzEdFm6wqXpmbNw==}
+  '@rollup/rollup-win32-ia32-msvc@4.70.0':
+    resolution: {integrity: sha512-I7a1WS11NSEY0L18756+ZvMzLJqVwTJ8SLuaA/eUWKk0teoRMFsLeuSy8oQVuX8AwMUMGNwojf2dGpQnCRyByw==}
     cpu: [ia32]
     os: [win32]
 
-  '@rollup/rollup-win32-x64-gnu@4.68.2':
-    resolution: {integrity: sha512-5IYoWxQGo5WECbJbImIf2w33uCHJNLv4o/FQtSyeYDed7AC6zx84NsEcGYccoI2geDEYkrxUXcsYK/6EhwVSIg==}
+  '@rollup/rollup-win32-x64-gnu@4.70.0':
+    resolution: {integrity: sha512-oKaMayyw9uPCMepkkX86Czsi6vIIxcR97LaHbquMj/ZyofuIzZh9775SKrZ2qlOv1GaWn26xVMjY6UTDaNRWyw==}
     cpu: [x64]
     os: [win32]
 
-  '@rollup/rollup-win32-x64-msvc@4.68.2':
-    resolution: {integrity: sha512-ee+c14ggUiM7lg4PtCjSBYU9O9dHp4FFespRnd5yj7SilUBJCL3x3aHlB+sIqbGjcPo3pEyODASnfKJuZ26YBw==}
+  '@rollup/rollup-win32-x64-msvc@4.70.0':
+    resolution: {integrity: sha512-ejNOwS5znjb+RDwxFUs5TEbegNKJKdjOIshIdfkrOwCFnbkANohWViT/7b3FNNimvaW13eevzrzFZrmBJ2IPIg==}
     cpu: [x64]
     os: [win32]
 
-  '@types/estree@1.0.10':
-    resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
+  '@types/estree@1.0.11':
+    resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
   '@types/node@20.19.43':
     resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
@@ -1427,13 +1144,31 @@ packages:
   '@vitest/utils@2.1.9':
     resolution: {integrity: sha512-v0psaMSkNJ3A2NMrUEHFRzJtDPFn+/VWZ5WxImB21T9fjucJRmS7xCS3ppEnARb9y11OAzaD+P2Ps+b+BGX5iQ==}
 
+  acorn@8.19.0:
+    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
+  any-promise@1.3.0:
+    resolution: {integrity: sha512-7UvmKalWRt1wgjL1RrGxoSJW/0QZFIegpeGvZG9kjp8vrRu55XTHbwnqq2GpXm9uLbcuhxm3IqX9OB4MZR1b2A==}
+
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
 
+  bundle-require@5.1.0:
+    resolution: {integrity: sha512-3WrrOuZiyaaZPWiEt4G3+IffISVC9HYlWueJEBWED4ZH4aIAC2PnkdnuRrR94M+w6yGWn4AglWtJtBI8YqvgoA==}
+    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+    peerDependencies:
+      esbuild: '>=0.18'
+
   cac@6.7.14:
     resolution: {integrity: sha512-b6Ilus+c3RrdDk+JhLKUAQfzzgLEPy6wcXqS7f/xe1EETvsDP6GORG7SFuOs6cID5YkqchW/LXZbX5bc8j7ZcQ==}
     engines: {node: '>=8'}
+
+  cac@7.1.1:
+    resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
+    engines: {node: '>=20.19.0'}
 
   chai@5.3.3:
     resolution: {integrity: sha512-4zNhdJD/iOjSH0A05ea+Ke6MU5mmpQcbQsSOkgdaUMJ9zTlDTD/GYlwohmIE2u0gaxHYiVHEn1Fw9mZ/ktJWgw==}
@@ -1443,9 +1178,24 @@ packages:
     resolution: {integrity: sha512-PAJdDJusoxnwm1VwW07VWwUN1sl7smmC3OKggvndJFadxxDRyFJBX/ggnu/KE4kQAB7a3Dp8f/YXC1FlUprWmA==}
     engines: {node: '>= 16'}
 
+  chokidar@5.0.0:
+    resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
+    engines: {node: '>= 20.19.0'}
+
   commander@15.1.0:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
     engines: {node: '>=22.12.0'}
+
+  commander@4.1.1:
+    resolution: {integrity: sha512-NOKm8xhkzAjzFx8B2v5OAHT+u5pRQc2UCa2Vq9jYL/31o2wi9mxBA7LIFs3sV5VSC49z6pEhfbMULvShKj26WA==}
+    engines: {node: '>= 6'}
+
+  confbox@0.1.8:
+    resolution: {integrity: sha512-RMtmw0iFkeR4YV+fUOSucriAQNb9g8zFR52MWCtl+cCZOFRNL6zeB395vPzFhEjjn4fMxXudmELnl/KF/WrK6w==}
+
+  consola@3.4.2:
+    resolution: {integrity: sha512-5IKcdX0nnYavi6G7TtOhwkYzyjfJlatbjMjuLSfE2kYT5pMDOilZ4OvMhi637CcDICTmz3wARPoyhqyX1Y+XvA==}
+    engines: {node: ^14.18.0 || >=16.10.0}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -1480,14 +1230,41 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
+  fdir@6.5.0:
+    resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
+    engines: {node: '>=12.0.0'}
+    peerDependencies:
+      picomatch: ^3 || ^4
+    peerDependenciesMeta:
+      picomatch:
+        optional: true
+
+  fix-dts-default-cjs-exports@1.0.1:
+    resolution: {integrity: sha512-pVIECanWFC61Hzl2+oOCtoJ3F17kglZC/6N94eRWycFgBH35hHx0Li604ZIzhseh97mf2p0cv7vVrOZGoqhlEg==}
+
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
+  joycon@3.1.1:
+    resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
+    engines: {node: '>=10'}
+
   kleur@3.0.3:
     resolution: {integrity: sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w==}
     engines: {node: '>=6'}
+
+  lilconfig@3.1.5:
+    resolution: {integrity: sha512-aRAOI9Ia43ygL4o1EOmC/sc/0OFxrm7qcQngiIyWaqVnSnz932ybJ07zyCcgMNGSDP8Yxaf88Xj1zHEXmvQ4SA==}
+    engines: {node: '>=14'}
+
+  lines-and-columns@1.2.4:
+    resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
+
+  load-tsconfig@0.2.5:
+    resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
+    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
   loupe@3.2.1:
     resolution: {integrity: sha512-CdzqowRJCeLU72bHvWqwRBBlLcMEtIvGrlvef74kMnV2AolS9Y8xUv1I0U/MNAWMhBlKIoyuEgoJ0t/bbwHbLQ==}
@@ -1495,16 +1272,33 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
+  mlly@1.8.2:
+    resolution: {integrity: sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA==}
+
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  mz@2.7.0:
+    resolution: {integrity: sha512-z81GNO7nnYMEhrGh9LeymoE4+Yr0Wn5McHIZMK5cfQCl+NDX08sCZgUc9/6MHni9IWuFLm1Z3HTCXu2z9fN62Q==}
 
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
+  object-assign@4.1.1:
+    resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
+    engines: {node: '>=0.10.0'}
+
+  obug@3.0.0:
+    resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
+    engines: {node: '>=12.20.0'}
+
   pathe@1.1.2:
     resolution: {integrity: sha512-whLdWMYL2TwI08hn8/ZqAbrVemu0LNaNNJZX73O6qaIdCTfXutsLhMkjdENX0qhsQ9uIimo4/aQOmXkoon2nDQ==}
+
+  pathe@2.0.3:
+    resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
   pathval@2.0.1:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
@@ -1513,26 +1307,63 @@ packages:
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
-  playwright-core@1.65.0:
-    resolution: {integrity: sha512-vNSKgH6YqtN7cdT/L334zo0a+YwkrpicyrHJlWWPIm/Q+Nn2SWInil01oT0mbu96U4GgoRtCYQD9CzJQgju+lA==}
+  picomatch@4.0.7:
+    resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
+    engines: {node: '>=12'}
+
+  pirates@4.0.7:
+    resolution: {integrity: sha512-TfySrs/5nm8fQJDcBDuUng3VOUKsd7S+zqvbOTiGXHfxX4wK31ard+hoNuvkicM/2YFzlpDgABOevKSsB4G/FA==}
+    engines: {node: '>= 6'}
+
+  pkg-types@1.3.1:
+    resolution: {integrity: sha512-/Jm5M4RvtBFVkKWRu2BLUTNP8/M2a+UwuAX+ae4770q1qVGtfjG+WTCupoZixokjmHiry8uI+dlY8KXYV5HVVQ==}
+
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.0:
-    resolution: {integrity: sha512-F3AMWcR44qMBt4kq+6Kb6mX7bjGXshktKFOPULd7reED6ZJWevjbNRqysP7q+AATE9kdPEZBibex1BYsvpVoeA==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
-  postcss@8.5.32:
-    resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
+  postcss-load-config@6.0.1:
+    resolution: {integrity: sha512-oPtTM4oerL+UXmx+93ytZVN82RrlY/wPUV8IeDxFrzIjXOLF1pN+EmKPLbubvKHT2HC20xXsCAH2Z+CKV6Oz/g==}
+    engines: {node: '>= 18'}
+    peerDependencies:
+      jiti: '>=1.21.0'
+      postcss: '>=8.0.9'
+      tsx: ^4.8.1
+      yaml: ^2.4.2
+    peerDependenciesMeta:
+      jiti:
+        optional: true
+      postcss:
+        optional: true
+      tsx:
+        optional: true
+      yaml:
+        optional: true
+
+  postcss@8.5.34:
+    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
   prompts@2.4.2:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
     engines: {node: '>= 6'}
 
-  rollup@4.68.2:
-    resolution: {integrity: sha512-xzt45rKOxzEuqjTdkGTIEaePcq9xRELlFI1uoazlKap8T6bENJkONSCfhK51P6XFTixa4rosPcDHihSdduXndQ==}
+  readdirp@5.1.1:
+    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
+    engines: {node: '>= 20.19.0'}
+
+  resolve-from@5.0.0:
+    resolution: {integrity: sha512-qYg9KP24dD5qka9J47d0aVky0N+b4fTU89LN9iDnjB5waksiC49rvMB0PrUJQGoTmH50XPiqOvAjDfaijGxYZw==}
+    engines: {node: '>=8'}
+
+  rollup@4.70.0:
+    resolution: {integrity: sha512-V1dVvJBzbdrXiSRLPhOYBEXsLRDFrRODkNsQSc7cK87XOAMStuDJySBaVmETdmzCHXvKaQ+8PeZ8fJ+bF3S4iw==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
@@ -1542,9 +1373,9 @@ packages:
   sisteransi@1.0.5:
     resolution: {integrity: sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg==}
 
-  source-map-js@1.2.2:
-    resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
-    engines: {node: '>=0.10.0'}
+  source-map-js@1.3.0:
+    resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
+    engines: {node: '>=6.0.0'}
 
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
@@ -1552,11 +1383,31 @@ packages:
   std-env@3.10.0:
     resolution: {integrity: sha512-5GS12FdOZNliM5mAOxFRg7Ir0pWz8MdpYm6AY6VPkGpbA7ZzmbzNcBJQ0GPvvyWgcY7QAhCgf9Uy89I03faLkg==}
 
+  sucrase@3.35.1:
+    resolution: {integrity: sha512-DhuTmvZWux4H1UOnWMB3sk0sbaCVOoQZjv8u1rDoTV0HTdGem9hkAZtl4JZy8P2z4Bg0nT+YMeOFyVr4zcG5Tw==}
+    engines: {node: '>=16 || 14 >=14.17'}
+    hasBin: true
+
+  thenify-all@1.6.0:
+    resolution: {integrity: sha512-RNxQH/qI8/t3thXJDwcstUO4zeqo64+Uy/+sNVRBx4Xn2OX+OZ9oP+iJnNFqplFra2ZUVeKCSa2oVWi3T4uVmA==}
+    engines: {node: '>=0.8'}
+
+  thenify@3.3.1:
+    resolution: {integrity: sha512-RVZSIV5IG10Hk3enotrhvz0T9em6cyHBLkH/YAZuKqd8hRkKhSfCGIcP2KUY0EPxndzANBmNllzWPwak+bheSw==}
+
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
 
   tinyexec@0.3.2:
     resolution: {integrity: sha512-KQQR9yN7R5+OSwaK0XQoj22pwHoTlgYqmUscPYoknOoWCWfj/5/ABTMRi69FrKU5ffPVh5QcFikpWJI/P1ocHA==}
+
+  tinyexec@1.4.0:
+    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+    engines: {node: '>=18'}
+
+  tinyglobby@0.2.17:
+    resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
+    engines: {node: '>=12.0.0'}
 
   tinypool@1.1.1:
     resolution: {integrity: sha512-Zba82s87IFq9A9XmjiX5uZA/ARWDrB03OHlq+Vw1fSdt0I+4/Kutwy8BP4Y/y/aORMo61FQ0vIb5j44vSo5Pkg==}
@@ -1570,6 +1421,32 @@ packages:
     resolution: {integrity: sha512-n1cw8k1k0x4pgA2+9XrOkFydTerNcJ1zWCO5Nn9scWHTD+5tp8dghT2x1uduQePZTZgd3Tupf+x9BxJjeJi77Q==}
     engines: {node: '>=14.0.0'}
 
+  tree-kill@1.2.2:
+    resolution: {integrity: sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A==}
+    hasBin: true
+
+  ts-interface-checker@0.1.13:
+    resolution: {integrity: sha512-Y/arvbn+rrz3JCKl9C4kVNfTfSm2/mEp5FSz5EsZSANGPSlQrpRI5M4PKF+mJnE52jOO90PnPSc3Ur3bTQw0gA==}
+
+  tsup@9.0.0:
+    resolution: {integrity: sha512-DHgb0bfo2gFKybOa8dRFMiHSqzWWhMkfNK0f902VVquWQtDBWExNgidHszjjDKaFd12pWPgzumpWf9nGr3gzFg==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    hasBin: true
+    peerDependencies:
+      '@microsoft/api-extractor': ^7.36.0
+      '@swc/core': ^1
+      postcss: ^8.4.12
+      typescript: '>=4.5.0'
+    peerDependenciesMeta:
+      '@microsoft/api-extractor':
+        optional: true
+      '@swc/core':
+        optional: true
+      postcss:
+        optional: true
+      typescript:
+        optional: true
+
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
     engines: {node: '>=18.0.0'}
@@ -1579,6 +1456,9 @@ packages:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
     hasBin: true
+
+  ufo@1.6.4:
+    resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
   undici-types@6.21.0:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
@@ -1811,91 +1691,103 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@jridgewell/gen-mapping@0.3.13':
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+      '@jridgewell/trace-mapping': 0.3.31
+
+  '@jridgewell/resolve-uri@3.1.3': {}
+
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@playwright/test@1.65.0':
+  '@jridgewell/trace-mapping@0.3.31':
     dependencies:
-      playwright: 1.65.0
+      '@jridgewell/resolve-uri': 3.1.3
+      '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@rollup/rollup-android-arm-eabi@4.68.2':
+  '@playwright/test@1.65.2':
+    dependencies:
+      playwright: 1.65.2
+
+  '@rollup/rollup-android-arm-eabi@4.70.0':
     optional: true
 
-  '@rollup/rollup-android-arm64@4.68.2':
+  '@rollup/rollup-android-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-android-x64@4.68.2':
+  '@rollup/rollup-android-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-darwin-arm64@4.68.2':
+  '@rollup/rollup-darwin-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-darwin-x64@4.68.2':
+  '@rollup/rollup-darwin-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-freebsd-arm64@4.68.2':
+  '@rollup/rollup-freebsd-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-freebsd-x64@4.68.2':
+  '@rollup/rollup-freebsd-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm-gnueabihf@4.68.2':
+  '@rollup/rollup-linux-arm-gnueabihf@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm-musleabihf@4.68.2':
+  '@rollup/rollup-linux-arm-musleabihf@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm64-gnu@4.68.2':
+  '@rollup/rollup-linux-arm64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm64-musl@4.68.2':
+  '@rollup/rollup-linux-arm64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-loong64-gnu@4.68.2':
+  '@rollup/rollup-linux-loong64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-loong64-musl@4.68.2':
+  '@rollup/rollup-linux-loong64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-ppc64-gnu@4.68.2':
+  '@rollup/rollup-linux-ppc64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-ppc64-musl@4.68.2':
+  '@rollup/rollup-linux-ppc64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-riscv64-gnu@4.68.2':
+  '@rollup/rollup-linux-riscv64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-riscv64-musl@4.68.2':
+  '@rollup/rollup-linux-riscv64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-s390x-gnu@4.68.2':
+  '@rollup/rollup-linux-s390x-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-x64-gnu@4.68.2':
+  '@rollup/rollup-linux-x64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-x64-musl@4.68.2':
+  '@rollup/rollup-linux-x64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-openbsd-x64@4.68.2':
+  '@rollup/rollup-openbsd-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-openharmony-arm64@4.68.2':
+  '@rollup/rollup-openharmony-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-arm64-msvc@4.68.2':
+  '@rollup/rollup-win32-arm64-msvc@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-ia32-msvc@4.68.2':
+  '@rollup/rollup-win32-ia32-msvc@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-x64-gnu@4.68.2':
+  '@rollup/rollup-win32-x64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-x64-msvc@4.68.2':
+  '@rollup/rollup-win32-x64-msvc@4.70.0':
     optional: true
 
-  '@types/estree@1.0.10': {}
+  '@types/estree@1.0.11': {}
 
   '@types/node@20.19.43':
     dependencies:
@@ -1946,9 +1838,20 @@ snapshots:
       loupe: 3.2.1
       tinyrainbow: 1.2.0
 
+  acorn@8.19.0: {}
+
+  any-promise@1.3.0: {}
+
   assertion-error@2.0.1: {}
 
+  bundle-require@5.1.0(esbuild@0.28.2):
+    dependencies:
+      esbuild: 0.28.2
+      load-tsconfig: 0.2.5
+
   cac@6.7.14: {}
+
+  cac@7.1.1: {}
 
   chai@5.3.3:
     dependencies:
@@ -1960,7 +1863,17 @@ snapshots:
 
   check-error@2.1.3: {}
 
+  chokidar@5.0.0:
+    dependencies:
+      readdirp: 5.1.1
+
   commander@15.1.0: {}
+
+  commander@4.1.1: {}
+
+  confbox@0.1.8: {}
+
+  consola@3.4.2: {}
 
   debug@4.4.3:
     dependencies:
@@ -2027,14 +1940,32 @@ snapshots:
 
   estree-walker@3.0.3:
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
 
   expect-type@1.4.0: {}
+
+  fdir@6.5.0(picomatch@4.0.7):
+    optionalDependencies:
+      picomatch: 4.0.7
+
+  fix-dts-default-cjs-exports@1.0.1:
+    dependencies:
+      magic-string: 0.30.21
+      mlly: 1.8.2
+      rollup: 4.70.0
 
   fsevents@2.3.3:
     optional: true
 
+  joycon@3.1.1: {}
+
   kleur@3.0.3: {}
+
+  lilconfig@3.1.5: {}
+
+  lines-and-columns@1.2.4: {}
+
+  load-tsconfig@0.2.5: {}
 
   loupe@3.2.1: {}
 
@@ -2042,84 +1973,181 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  mlly@1.8.2:
+    dependencies:
+      acorn: 8.19.0
+      pathe: 2.0.3
+      pkg-types: 1.3.1
+      ufo: 1.6.4
+
   ms@2.1.3: {}
+
+  mz@2.7.0:
+    dependencies:
+      any-promise: 1.3.0
+      object-assign: 4.1.1
+      thenify-all: 1.6.0
 
   nanoid@3.3.20: {}
 
+  object-assign@4.1.1: {}
+
+  obug@3.0.0: {}
+
   pathe@1.1.2: {}
+
+  pathe@2.0.3: {}
 
   pathval@2.0.1: {}
 
   picocolors@1.1.1: {}
 
-  playwright-core@1.65.0: {}
+  picomatch@4.0.7: {}
 
-  playwright@1.65.0:
+  pirates@4.0.7: {}
+
+  pkg-types@1.3.1:
     dependencies:
-      playwright-core: 1.65.0
+      confbox: 0.1.8
+      mlly: 1.8.2
+      pathe: 2.0.3
 
-  postcss@8.5.32:
+  playwright-core@1.65.2: {}
+
+  playwright@1.65.2:
+    dependencies:
+      playwright-core: 1.65.2
+
+  postcss-load-config@6.0.1(postcss@8.5.34)(tsx@4.23.15)(yaml@2.9.1):
+    dependencies:
+      lilconfig: 3.1.5
+    optionalDependencies:
+      postcss: 8.5.34
+      tsx: 4.23.15
+      yaml: 2.9.1
+
+  postcss@8.5.34:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
-      source-map-js: 1.2.2
+      source-map-js: 1.3.0
 
   prompts@2.4.2:
     dependencies:
       kleur: 3.0.3
       sisteransi: 1.0.5
 
-  rollup@4.68.2:
+  readdirp@5.1.1: {}
+
+  resolve-from@5.0.0: {}
+
+  rollup@4.70.0:
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
     optionalDependencies:
-      '@rollup/rollup-android-arm-eabi': 4.68.2
-      '@rollup/rollup-android-arm64': 4.68.2
-      '@rollup/rollup-android-x64': 4.68.2
-      '@rollup/rollup-darwin-arm64': 4.68.2
-      '@rollup/rollup-darwin-x64': 4.68.2
-      '@rollup/rollup-freebsd-arm64': 4.68.2
-      '@rollup/rollup-freebsd-x64': 4.68.2
-      '@rollup/rollup-linux-arm-gnueabihf': 4.68.2
-      '@rollup/rollup-linux-arm-musleabihf': 4.68.2
-      '@rollup/rollup-linux-arm64-gnu': 4.68.2
-      '@rollup/rollup-linux-arm64-musl': 4.68.2
-      '@rollup/rollup-linux-loong64-gnu': 4.68.2
-      '@rollup/rollup-linux-loong64-musl': 4.68.2
-      '@rollup/rollup-linux-ppc64-gnu': 4.68.2
-      '@rollup/rollup-linux-ppc64-musl': 4.68.2
-      '@rollup/rollup-linux-riscv64-gnu': 4.68.2
-      '@rollup/rollup-linux-riscv64-musl': 4.68.2
-      '@rollup/rollup-linux-s390x-gnu': 4.68.2
-      '@rollup/rollup-linux-x64-gnu': 4.68.2
-      '@rollup/rollup-linux-x64-musl': 4.68.2
-      '@rollup/rollup-openbsd-x64': 4.68.2
-      '@rollup/rollup-openharmony-arm64': 4.68.2
-      '@rollup/rollup-win32-arm64-msvc': 4.68.2
-      '@rollup/rollup-win32-ia32-msvc': 4.68.2
-      '@rollup/rollup-win32-x64-gnu': 4.68.2
-      '@rollup/rollup-win32-x64-msvc': 4.68.2
+      '@rollup/rollup-android-arm-eabi': 4.70.0
+      '@rollup/rollup-android-arm64': 4.70.0
+      '@rollup/rollup-android-x64': 4.70.0
+      '@rollup/rollup-darwin-arm64': 4.70.0
+      '@rollup/rollup-darwin-x64': 4.70.0
+      '@rollup/rollup-freebsd-arm64': 4.70.0
+      '@rollup/rollup-freebsd-x64': 4.70.0
+      '@rollup/rollup-linux-arm-gnueabihf': 4.70.0
+      '@rollup/rollup-linux-arm-musleabihf': 4.70.0
+      '@rollup/rollup-linux-arm64-gnu': 4.70.0
+      '@rollup/rollup-linux-arm64-musl': 4.70.0
+      '@rollup/rollup-linux-loong64-gnu': 4.70.0
+      '@rollup/rollup-linux-loong64-musl': 4.70.0
+      '@rollup/rollup-linux-ppc64-gnu': 4.70.0
+      '@rollup/rollup-linux-ppc64-musl': 4.70.0
+      '@rollup/rollup-linux-riscv64-gnu': 4.70.0
+      '@rollup/rollup-linux-riscv64-musl': 4.70.0
+      '@rollup/rollup-linux-s390x-gnu': 4.70.0
+      '@rollup/rollup-linux-x64-gnu': 4.70.0
+      '@rollup/rollup-linux-x64-musl': 4.70.0
+      '@rollup/rollup-openbsd-x64': 4.70.0
+      '@rollup/rollup-openharmony-arm64': 4.70.0
+      '@rollup/rollup-win32-arm64-msvc': 4.70.0
+      '@rollup/rollup-win32-ia32-msvc': 4.70.0
+      '@rollup/rollup-win32-x64-gnu': 4.70.0
+      '@rollup/rollup-win32-x64-msvc': 4.70.0
       fsevents: 2.3.3
 
   siginfo@2.0.0: {}
 
   sisteransi@1.0.5: {}
 
-  source-map-js@1.2.2: {}
+  source-map-js@1.3.0: {}
 
   stackback@0.0.2: {}
 
   std-env@3.10.0: {}
 
+  sucrase@3.35.1:
+    dependencies:
+      '@jridgewell/gen-mapping': 0.3.13
+      commander: 4.1.1
+      lines-and-columns: 1.2.4
+      mz: 2.7.0
+      pirates: 4.0.7
+      tinyglobby: 0.2.17
+      ts-interface-checker: 0.1.13
+
+  thenify-all@1.6.0:
+    dependencies:
+      thenify: 3.3.1
+
+  thenify@3.3.1:
+    dependencies:
+      any-promise: 1.3.0
+
   tinybench@2.9.0: {}
 
   tinyexec@0.3.2: {}
+
+  tinyexec@1.4.0: {}
+
+  tinyglobby@0.2.17:
+    dependencies:
+      fdir: 6.5.0(picomatch@4.0.7)
+      picomatch: 4.0.7
 
   tinypool@1.1.1: {}
 
   tinyrainbow@1.2.0: {}
 
   tinyspy@3.0.2: {}
+
+  tree-kill@1.2.2: {}
+
+  ts-interface-checker@0.1.13: {}
+
+  tsup@9.0.0(postcss@8.5.34)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1):
+    dependencies:
+      bundle-require: 5.1.0(esbuild@0.28.2)
+      cac: 7.1.1
+      chokidar: 5.0.0
+      consola: 3.4.2
+      esbuild: 0.28.2
+      fix-dts-default-cjs-exports: 1.0.1
+      joycon: 3.1.1
+      obug: 3.0.0
+      picocolors: 1.1.1
+      postcss-load-config: 6.0.1(postcss@8.5.34)(tsx@4.23.15)(yaml@2.9.1)
+      resolve-from: 5.0.0
+      rollup: 4.70.0
+      source-map-js: 1.3.0
+      sucrase: 3.35.1
+      tinyexec: 1.4.0
+      tinyglobby: 0.2.17
+      tree-kill: 1.2.2
+    optionalDependencies:
+      postcss: 8.5.34
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - jiti
+      - tsx
+      - yaml
 
   tsx@4.23.15:
     dependencies:
@@ -2128,6 +2156,8 @@ snapshots:
       fsevents: 2.3.3
 
   typescript@5.9.3: {}
+
+  ufo@1.6.4: {}
 
   undici-types@6.21.0: {}
 
@@ -2152,8 +2182,8 @@ snapshots:
   vite@5.4.21(@types/node@20.19.43):
     dependencies:
       esbuild: 0.21.5
-      postcss: 8.5.32
-      rollup: 4.68.2
+      postcss: 8.5.34
+      rollup: 4.70.0
     optionalDependencies:
       '@types/node': 20.19.43
       fsevents: 2.3.3

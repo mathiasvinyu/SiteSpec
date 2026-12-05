@@ -1,0 +1,18 @@
+{
+  "name": "@sitespec/vercel-adapter",
+  "version": "1.0.0",
+  "description": "Standardized Vercel deployment adapter for SiteSpec generated targets",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/adapter-framework": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

@@ -8,7 +8,7 @@
   "main": "./dist/index.js",
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsup && mkdir -p dist/templates dist/registry/templates && cp -r ../astro-generator/src/templates/. dist/templates/ && cp -r ../astro-generator/src/registry/templates/. dist/registry/templates/",
     "test": "vitest run"
   },
   "keywords": [
@@ -24,11 +24,15 @@
   "dependencies": {
     "@sitespec/core": "workspace:*",
     "@sitespec/astro-generator": "workspace:*",
-    "prompts": "^2.4.2"
+    "prompts": "^2.4.2",
+    "yaml": "^2.6.0",
+    "zod": "^3.23.8",
+    "zod-to-json-schema": "^3.23.5"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/prompts": "^2.4.9",
+    "tsup": "^9.0.0",
     "typescript": "^5.3.0",
     "vitest": "^2.1.0"
   }

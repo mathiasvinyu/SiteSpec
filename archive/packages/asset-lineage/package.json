@@ -1,0 +1,16 @@
+{
+  "name": "@sitespec/asset-lineage",
+  "version": "1.0.0",
+  "description": "DAG-based asset ancestry, fork tracking, divergence detection, and upstream diffs",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "workspace:*",
+    "@sitespec/blueprint-diff": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

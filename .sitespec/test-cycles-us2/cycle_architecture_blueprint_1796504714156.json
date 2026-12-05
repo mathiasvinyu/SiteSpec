@@ -1,0 +1,50 @@
+{
+  "id": "cycle_architecture_blueprint_1796504714156",
+  "targetType": "Architecture Blueprint",
+  "targetId": "arch-1",
+  "targetVersion": "1.0.0",
+  "targetContentHash": "hash-123",
+  "state": "In Review",
+  "title": "Arch Review",
+  "authorId": "author-1",
+  "authorName": "Alex Author",
+  "assignments": [
+    {
+      "id": "assign_1796504714156_author",
+      "actorId": "author-1",
+      "actorName": "Alex Author",
+      "role": "Author",
+      "targetType": "Architecture Blueprint",
+      "targetId": "arch-1",
+      "assignedAt": "2026-12-05T21:05:14.156Z",
+      "assignedBy": "author-1"
+    },
+    {
+      "id": "assign_1796504714156_approver-1",
+      "actorId": "approver-1",
+      "actorName": "Pat Approver",
+      "role": "Approver",
+      "targetType": "Architecture Blueprint",
+      "targetId": "arch-1",
+      "assignedAt": "2026-12-05T21:05:14.156Z",
+      "assignedBy": "author-1"
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate_1796504714156",
+      "gateType": "Architecture",
+      "name": "Architecture Blueprint Gate",
+      "status": "In Review",
+      "prerequisiteGateIds": [],
+      "strategy": "Single Approval",
+      "assignedApproverIds": [
+        "approver-1"
+      ],
+      "decisions": [],
+      "blockingChangeRequestCount": 0
+    }
+  ],
+  "createdAt": "2026-12-05T21:05:14.156Z",
+  "updatedAt": "2026-12-05T21:05:14.157Z"
+}

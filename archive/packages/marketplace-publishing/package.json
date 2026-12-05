@@ -1,0 +1,17 @@
+{
+  "name": "@sitespec/marketplace-publishing",
+  "version": "1.0.0",
+  "description": "Publishing lifecycle, submission coordinator, and version releaser",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "workspace:*",
+    "@sitespec/marketplace-registry": "workspace:*",
+    "@sitespec/marketplace-validation": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

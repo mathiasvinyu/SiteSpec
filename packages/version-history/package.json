@@ -9,7 +9,7 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/change-analysis": "*",
+    "@sitespec/change-analysis": "workspace:*",
     "zod": "^3.23.8",
     "yaml": "^2.6.0"
   },

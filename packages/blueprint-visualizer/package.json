@@ -9,11 +9,11 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/core": "*",
-    "@sitespec/visualization-core": "1.0.0",
-    "@sitespec/tree-renderer": "1.0.0",
-    "@sitespec/graph-renderer": "1.0.0",
-    "@sitespec/sitespec-explorer": "1.0.0",
+    "@sitespec/core": "workspace:*",
+    "@sitespec/visualization-core": "workspace:*",
+    "@sitespec/tree-renderer": "workspace:*",
+    "@sitespec/graph-renderer": "workspace:*",
+    "@sitespec/sitespec-explorer": "workspace:*",
     "yaml": "^2.6.0",
     "zod": "^3.23.8"
   },

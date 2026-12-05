@@ -1,0 +1,16 @@
+{
+  "name": "@sitespec/organization-libraries",
+  "version": "1.0.0",
+  "description": "Multi-tenant library scoping, private organization catalogs, and promotion policies",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "workspace:*",
+    "@sitespec/marketplace-registry": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

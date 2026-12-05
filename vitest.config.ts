@@ -1,73 +1,28 @@
 import { defineConfig } from "vitest/config";
+import fs from "node:fs";
 import path from "node:path";
+
+// Build the dev-time alias map by scanning every live package under packages/*
+// (mirrors tsconfig.dev.json's path aliases and tsup.config.ts's esbuild alias
+// map, so all three stay in sync automatically as packages are added, removed,
+// or archived -- no more hand-maintained, driftable alias list).
+function internalPackageAliases(): Record<string, string> {
+  const alias: Record<string, string> = {
+    "@sitespec/core": path.resolve(__dirname, "src/index.ts")
+  };
+  for (const dir of fs.readdirSync(path.resolve(__dirname, "packages"))) {
+    const manifest = path.resolve(__dirname, "packages", dir, "package.json");
+    if (!fs.existsSync(manifest)) continue;
+    const name = JSON.parse(fs.readFileSync(manifest, "utf8")).name as string;
+    const entry = path.resolve(__dirname, "packages", dir, "src", "index.ts");
+    if (name && fs.existsSync(entry)) alias[name] = entry;
+  }
+  return alias;
+}
 
 export default defineConfig({
   resolve: {
-    alias: {
-      "@sitespec/core": path.resolve(__dirname, "src/index.ts"),
-      "@sitespec/factory-validation-engine": path.resolve(__dirname, "packages/factory-validation-engine/src/index.ts"),
-      "@sitespec/pattern-library": path.resolve(__dirname, "packages/pattern-library/src/index.ts"),
-      "@sitespec/diff-engine": path.resolve(__dirname, "packages/diff-engine/src/index.ts"),
-      "@sitespec/change-analysis": path.resolve(__dirname, "packages/change-analysis/src/index.ts"),
-      "@sitespec/impact-analysis": path.resolve(__dirname, "packages/impact-analysis/src/index.ts"),
-      "@sitespec/version-history": path.resolve(__dirname, "packages/version-history/src/index.ts"),
-      "@sitespec/blueprint-diff": path.resolve(__dirname, "packages/blueprint-diff/src/index.ts"),
-      "@sitespec/visualization-core": path.resolve(__dirname, "packages/visualization-core/src/index.ts"),
-      "@sitespec/tree-renderer": path.resolve(__dirname, "packages/tree-renderer/src/index.ts"),
-      "@sitespec/graph-renderer": path.resolve(__dirname, "packages/graph-renderer/src/index.ts"),
-      "@sitespec/sitespec-explorer": path.resolve(__dirname, "packages/sitespec-explorer/src/index.ts"),
-      "@sitespec/blueprint-visualizer": path.resolve(__dirname, "packages/blueprint-visualizer/src/index.ts"),
-      "@sitespec/refinement-prompts": path.resolve(__dirname, "packages/refinement-prompts/src/index.ts"),
-      "@sitespec/change-rationale": path.resolve(__dirname, "packages/change-rationale/src/index.ts"),
-      "@sitespec/change-planner": path.resolve(__dirname, "packages/change-planner/src/index.ts"),
-      "@sitespec/refinement-assistant": path.resolve(__dirname, "packages/refinement-assistant/src/index.ts"),
-      "@sitespec/governance-model": path.resolve(__dirname, "packages/governance-model/src/index.ts"),
-      "@sitespec/review-comments": path.resolve(__dirname, "packages/review-comments/src/index.ts"),
-      "@sitespec/approval-engine": path.resolve(__dirname, "packages/approval-engine/src/index.ts"),
-      "@sitespec/audit-trail": path.resolve(__dirname, "packages/audit-trail/src/index.ts"),
-      "@sitespec/review-workflow": path.resolve(__dirname, "packages/review-workflow/src/index.ts"),
-      "@sitespec/timeline-engine": path.resolve(__dirname, "packages/timeline-engine/src/index.ts"),
-      "@sitespec/timeline-visualizer": path.resolve(__dirname, "packages/timeline-visualizer/src/index.ts"),
-      "@sitespec/project-analyst-core": path.resolve(__dirname, "packages/project-analyst-core/src/index.ts"),
-      "@sitespec/cli-analyst": path.resolve(__dirname, "packages/cli-analyst/src/index.ts"),
-      "@sitespec/review-sessions": path.resolve(__dirname, "packages/review-sessions/src/index.ts"),
-      "@sitespec/realtime-events": path.resolve(__dirname, "packages/realtime-events/src/index.ts"),
-      "@sitespec/presence": path.resolve(__dirname, "packages/presence/src/index.ts"),
-      "@sitespec/review-annotations": path.resolve(__dirname, "packages/review-annotations/src/index.ts"),
-      "@sitespec/activity-feed": path.resolve(__dirname, "packages/activity-feed/src/index.ts"),
-      "@sitespec/collaboration": path.resolve(__dirname, "packages/collaboration/src/index.ts"),
-      "@sitespec/deployment-adapter": path.resolve(__dirname, "packages/deployment-adapter/dist/index.js"),
-      "@sitespec/adapter-framework": path.resolve(__dirname, "packages/adapter-framework/src/index.ts"),
-      "@sitespec/adapter-registry": path.resolve(__dirname, "packages/adapter-registry/src/index.ts"),
-      "@sitespec/adapter-validation": path.resolve(__dirname, "packages/adapter-validation/src/index.ts"),
-      "@sitespec/nextjs-adapter": path.resolve(__dirname, "packages/nextjs-adapter/src/index.ts"),
-      "@sitespec/vercel-adapter": path.resolve(__dirname, "packages/vercel-adapter/src/index.ts"),
-      "@sitespec/netlify-adapter": path.resolve(__dirname, "packages/netlify-adapter/src/index.ts"),
-      "@sitespec/sanity-adapter": path.resolve(__dirname, "packages/sanity-adapter/src/index.ts"),
-      "@sitespec/payload-adapter": path.resolve(__dirname, "packages/payload-adapter/src/index.ts"),
-      "@sitespec/cli-commands": path.resolve(__dirname, "packages/cli-commands/src/index.ts"),
-      "@sitespec/astro-generator": path.resolve(__dirname, "packages/astro-generator/src/index.ts"),
-      "@sitespec/wordpress-adapter": path.resolve(__dirname, "packages/wordpress-adapter/src/index.ts"),
-      "@sitespec/cloudflare-adapter": path.resolve(__dirname, "packages/cloudflare-adapter/src/index.ts"),
-      "@sitespec/accelerator-framework": path.resolve(__dirname, "packages/accelerator-framework/src/index.ts"),
-      "@sitespec/accelerator-validation": path.resolve(__dirname, "packages/accelerator-validation/src/index.ts"),
-      "@sitespec/accelerator-registry": path.resolve(__dirname, "packages/accelerator-registry/src/index.ts"),
-      "@sitespec/industry-models": path.resolve(__dirname, "packages/industry-models/src/index.ts"),
-      "@sitespec/accelerator-engine": path.resolve(__dirname, "packages/accelerator-engine/src/index.ts"),
-      "@sitespec/accelerator-recommendation": path.resolve(__dirname, "packages/accelerator-recommendation/src/index.ts"),
-      "@sitespec/accelerator-authoring": path.resolve(__dirname, "packages/accelerator-authoring/src/index.ts"),
-      "@sitespec/accelerator-governance": path.resolve(__dirname, "packages/accelerator-governance/src/index.ts"),
-      "@sitespec/marketplace-core": path.resolve(__dirname, "packages/marketplace-core/src/index.ts"),
-      "@sitespec/marketplace-registry": path.resolve(__dirname, "packages/marketplace-registry/src/index.ts"),
-      "@sitespec/marketplace-discovery": path.resolve(__dirname, "packages/marketplace-discovery/src/index.ts"),
-      "@sitespec/marketplace-publishing": path.resolve(__dirname, "packages/marketplace-publishing/src/index.ts"),
-      "@sitespec/marketplace-validation": path.resolve(__dirname, "packages/marketplace-validation/src/index.ts"),
-      "@sitespec/marketplace-governance": path.resolve(__dirname, "packages/marketplace-governance/src/index.ts"),
-      "@sitespec/accelerator-distribution": path.resolve(__dirname, "packages/accelerator-distribution/src/index.ts"),
-      "@sitespec/asset-lineage": path.resolve(__dirname, "packages/asset-lineage/src/index.ts"),
-      "@sitespec/organization-libraries": path.resolve(__dirname, "packages/organization-libraries/src/index.ts"),
-      "@sitespec/marketplace-recommendation": path.resolve(__dirname, "packages/marketplace-recommendation/src/index.ts")
-    }
+    alias: internalPackageAliases()
   },
   test: {
     include: ["tests/**/*.test.ts", "packages/*/tests/**/*.test.ts"],

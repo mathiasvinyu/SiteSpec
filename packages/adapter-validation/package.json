@@ -9,9 +9,9 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/core": "*",
-    "@sitespec/adapter-framework": "*",
-    "@sitespec/adapter-registry": "*"
+    "@sitespec/core": "workspace:*",
+    "@sitespec/adapter-framework": "workspace:*",
+    "@sitespec/adapter-registry": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.5.4"

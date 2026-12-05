@@ -9,10 +9,10 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/diff-engine": "*",
-    "@sitespec/change-analysis": "*",
-    "@sitespec/impact-analysis": "*",
-    "@sitespec/version-history": "*",
+    "@sitespec/diff-engine": "workspace:*",
+    "@sitespec/change-analysis": "workspace:*",
+    "@sitespec/impact-analysis": "workspace:*",
+    "@sitespec/version-history": "workspace:*",
     "zod": "^3.23.8",
     "yaml": "^2.6.0"
   },

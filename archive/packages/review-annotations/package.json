@@ -1,0 +1,20 @@
+{
+  "name": "@sitespec/review-annotations",
+  "version": "1.0.0",
+  "description": "Contextual artifact-anchored review annotations, thread state lifecycles, and decision notes",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/governance-model": "workspace:*",
+    "@sitespec/realtime-events": "workspace:*",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

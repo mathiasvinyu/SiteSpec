@@ -301,6 +301,23 @@ pnpm sitespec export-schema --out schemas/v1/sitespec.schema.json
 
 ---
 
+## Building a Standalone CLI / Library
+
+Day to day, `pnpm sitespec ...` and `pnpm studio` run straight from TypeScript source via `tsx` (see `tsconfig.dev.json`'s path aliases) — that's what every command above uses, and it's the fastest loop for development.
+
+`pnpm build` instead produces a real, standalone, dependency-free `sitespec` binary and a publishable library, with no `tsx` and no dev-time aliasing involved:
+
+```bash
+pnpm build
+node dist/cli/sitespec.js --help          # works from this one file, nothing else needed
+```
+
+This repository has ~30 internal `@sitespec/*` workspace packages that `src/` imports from directly, and none of them have ever had their own compiled `dist/` — they're only ever consumed via TypeScript source, whether through `tsconfig.dev.json`'s dev-time path aliases or (for the build) `tsup.config.ts`'s matching esbuild alias map, which points every internal package name straight at its own `src/index.ts` and lets `tsup`/esbuild inline what's actually used into `dist/index.js` (the library) and `dist/cli/sitespec.js` (the CLI). `packages/create-sitespec` — a separately published product (`npx create-sitespec`) — has its own `tsup.config.ts` doing the same thing for its own two internal dependencies, since it has to work standalone with no sibling workspace packages present.
+
+`pnpm typecheck` runs `tsc --noEmit` across `src/` and every live package under `packages/*` (the same set `tsconfig.dev.json` aliases), without emitting anything — useful as a fast correctness check since `tsup`/esbuild do not type-check.
+
+---
+
 ## Programmatic TypeScript API
 
 `@sitespec/core` exposes pure, deterministic functions with zero dependencies on frontend frameworks, CMS SDKs, or LLM providers:
@@ -504,7 +521,9 @@ SiteSpec v1 enforces a strict boundary between **what exists** (the canonical sp
 
 ```text
 .
+├── archive/packages/                         # Parked subsystems (marketplace, accelerators, collaboration, …) — see ROADMAP.md
 ├── fixtures/reference-project/               # Complete approved sample project (tests and demos use it)
+├── tsup.config.ts                            # Bundles src/ + every live packages/* into dist/ (see "Building a Standalone CLI / Library")
 ├── src/templates/
 │   ├── research-first.sitespec.yaml          # Blank starter with the research layer scaffolded (init default)
 │   └── professional-services.sitespec.yaml   # Complete reference B2B sample specification

@@ -85,7 +85,7 @@ export class CompatibilityEngine {
 
     // Evaluate Frontend Capabilities
     if (frontend) {
-      if (spec.site.designSystem?.tokens) {
+      if (spec.designSystem) {
         if (frontend.capabilities.designTokenMapping) {
           report.supportedFeatures.push('design-tokens');
         } else {
@@ -101,8 +101,7 @@ export class CompatibilityEngine {
 
     // Evaluate CMS Capabilities
     if (cms) {
-      const entities = spec.site.entities || [];
-      const hasTaxonomies = entities.some((e: any) => e.kind === 'taxonomy' || e.type === 'taxonomy');
+      const hasTaxonomies = (spec.contentModel?.taxonomies?.length ?? 0) > 0;
       if (hasTaxonomies) {
         if (cms.capabilities.taxonomies) {
           report.supportedFeatures.push('taxonomies');

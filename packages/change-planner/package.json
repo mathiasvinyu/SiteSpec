@@ -9,8 +9,8 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/change-rationale": "*",
-    "@sitespec/refinement-prompts": "*",
+    "@sitespec/change-rationale": "workspace:*",
+    "@sitespec/refinement-prompts": "workspace:*",
     "zod": "^3.23.8"
   },
   "devDependencies": {

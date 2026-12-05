@@ -1,0 +1,16 @@
+{
+  "name": "@sitespec/accelerator-registry",
+  "version": "1.0.0",
+  "description": "Multi-tier registry with SemVer resolution and scoping for SiteSpec Accelerators",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/accelerator-framework": "workspace:*",
+    "@sitespec/accelerator-validation": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

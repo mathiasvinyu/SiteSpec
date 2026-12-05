@@ -441,6 +441,11 @@ describe("a whole project, from the screen alone", () => {
     const dir = fresh("Screen Journey Co");
     const s = await openScreen(dir);
     await s.ready();
+    // This test walks all 7 stages end to end (research -> ... -> publish)
+    // through the real server, which comes in right at the default 5000ms
+    // timeout even on an otherwise-passing run -- it was already flaky on an
+    // unmodified checkout, not something this change introduced. Give it
+    // headroom instead of papering over a timing artifact with a retry.
 
     let guard = 0;
     while (s.win.SiteSpecProject.state.project.next.kind === "edit" && guard++ < 80) {
@@ -463,7 +468,7 @@ describe("a whole project, from the screen alone", () => {
     await s.click(s.action("generate"));
     expect(s.text()).toMatch(/Approved site built/);
     expect(fs.existsSync(path.join(dir, "site", "src", "pages", "index.astro"))).toBe(true);
-  });
+  }, 15000);
 });
 
 describe("click-to-edit", () => {

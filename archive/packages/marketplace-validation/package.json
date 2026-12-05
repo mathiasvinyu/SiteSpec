@@ -1,0 +1,15 @@
+{
+  "name": "@sitespec/marketplace-validation",
+  "version": "1.0.0",
+  "description": "Pre-publication structural schema, governance, and compatibility validation",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

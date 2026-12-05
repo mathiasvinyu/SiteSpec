@@ -1,0 +1,19 @@
+{
+  "name": "@sitespec/sanity-adapter",
+  "version": "1.0.0",
+  "description": "Sanity Studio v3 CMS adapter compiling SiteSpec data models into schemas",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@sitespec/core": "workspace:*",
+    "@sitespec/adapter-framework": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

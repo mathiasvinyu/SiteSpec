@@ -161,6 +161,30 @@ SiteSpec  ───▶  Compile & Validate  ───▶  Astro Build  ───
 
 ---
 
+---
+
+## 🗄️ Experimental / Parked: Marketplace, Accelerators & Collaboration
+
+**Status**: **Parked for a later phase — code preserved, not wired into the production CLI**
+
+An earlier wave of work built out a full, independently-tested second platform layer on top of SiteSpec v1: a multi-tenant **knowledge-exchange marketplace** (asset publishing, discovery, validation, governance, cross-industry recommendation, organization libraries, asset lineage), an **accelerator authoring/distribution/governance** toolchain for packaging and sharing reusable blueprints, a **real-time collaboration** layer (presence, activity feeds, realtime events, review annotations/comments/sessions), a second **multi-gate approval/audit-trail governance** engine (distinct from — and incompatible with — the single-signoff approval model the shipped CLI actually uses), and three framework/CMS adapters (`nextjs-adapter`, `sanity-adapter`, `vercel-adapter`/`netlify-adapter`) that were never reachable from `sitespec generate`.
+
+None of this is dead-in-the-sense-of-broken: every package here has its own passing unit tests, and the marketplace and governance subsystems each have a full end-to-end test exercising the whole flow. It is dead in the sense that matters for shipping a working product: `src/` — the actual CLI, Studio, and generation pipeline — never imports any of it. Reachability was confirmed with a static + dynamic (`import()`) import scan from `src/` outward; nothing here is in that graph.
+
+Per the decision to focus the shipped product on "research → spec → build," this code was archived rather than deleted, exactly so it isn't lost:
+
+- Moved with `git mv` (full history preserved, `git log --follow` still works) to `archive/packages/*` — outside the `packages/*` workspace glob, so it no longer participates in `pnpm install`, the build, or the default test run.
+- Their end-to-end tests moved the same way to `archive/tests/e2e/` and `archive/tests/matrix/`.
+- A `pre-prune-archive-2026-12-05` git tag marks the point right before the move, as an extra safety net.
+- To bring any of it back: `git mv archive/packages/<name> packages/<name>` (and the matching test files back to `tests/`), add it back to the relevant consumer's `package.json`, re-run `pnpm install`.
+
+Two corrections from earlier passes, for the record:
+- `approval-engine` and `audit-trail` were previously flagged as candidates to **promote** into the shipped pipeline. Reading their actual source this time around, they implement a full multi-gate, multi-role approval workflow that doesn't match the single-signoff model the Studio and CLI actually ship (`metadata.approval.approvedBy`). They've been archived instead, not promoted — wiring them in would mean redesigning approval, not just importing a package.
+- `review-workflow` and `governance-model` looked unreachable to a static-only import scan but are not: `sitespec review create|show|list` (in `src/cli/sitespec.ts`) genuinely depends on them. They stayed in `packages/`.
+- `factory-validation-engine` looked unreachable the same way, but is loaded via a dynamic `import()` from the CLI. It stayed too.
+
+---
+
 ## 📈 Success Metrics for the Platform
 
 1. **Compilation Speed**: Full multi-page application compiled in $< 2$ seconds.

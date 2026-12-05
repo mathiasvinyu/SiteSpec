@@ -2,6 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "baseUrl": ".",
+    "rootDir": ".",
+    "noEmit": true,
     "paths": {
       "@sitespec/core": ["./src/index.ts"],
       "@sitespec/*": ["./packages/*/src/index.ts"]

@@ -9,7 +9,7 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/adapter-framework": "*"
+    "@sitespec/adapter-framework": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.5.4"

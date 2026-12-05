@@ -1,0 +1,16 @@
+{
+  "name": "@sitespec/accelerator-distribution",
+  "version": "1.0.0",
+  "description": "Project workspace installation, version updating, and dependency manifest management",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sitespec/marketplace-core": "workspace:*",
+    "@sitespec/marketplace-registry": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}
+

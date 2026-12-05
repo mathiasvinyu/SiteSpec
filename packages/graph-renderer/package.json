@@ -9,7 +9,7 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@sitespec/visualization-core": "1.0.0"
+    "@sitespec/visualization-core": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.5.4"
