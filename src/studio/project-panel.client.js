@@ -43,13 +43,37 @@
     ['rounded', 'Rounded'],
     ['pill', 'Pill']
   ];
+  var FIELD_TYPE_OPTIONS = [
+    ['shortText', 'Short text'],
+    ['longText', 'Long text'],
+    ['richText', 'Rich text'],
+    ['slug', 'Slug'],
+    ['url', 'URL'],
+    ['email', 'Email'],
+    ['phone', 'Phone'],
+    ['integer', 'Whole number'],
+    ['decimal', 'Decimal'],
+    ['boolean', 'Yes / No'],
+    ['date', 'Date'],
+    ['media', 'Media']
+  ];
+  var ASSET_KIND_OPTIONS = [
+    ['image', 'Image'],
+    ['vector', 'Vector (SVG)'],
+    ['video', 'Video'],
+    ['document', 'Document']
+  ];
+  var COLLECTION_KIND_OPTIONS = [
+    ['collection', 'Collection (multiple entries)'],
+    ['singleton', 'Singleton (one entry)']
+  ];
   var ICON = { done: '\u2713', 'in-progress': '\u25CF', todo: '\u25CB' };
   var STAGE_GUIDE = {
     brief: 'Start by naming who visits this site, what they need, and the outcomes that make the site worthwhile.',
-    research: 'Capture real evidence from interviews, workshops, or competitor scans—manually or with the quote-verified assistant.',
+    research: 'Capture real evidence from interviews, workshops, or competitor scans\u2014manually or with the quote-verified assistant.',
     structure: 'Shape your sitemap from scratch: add pages, link audiences, goals and findings, and choose each page\u2019s sections.',
     design: 'Set the brand\u2019s visual personality, spacing, colours, and fonts. Accessibility contrast is checked automatically.',
-    build: 'Write real copy for every section, refine repeating list items, and verify every button links to the right page.',
+    build: 'Write real copy for every section, populate your structured content collections, and verify your brand & media assets.',
     review: 'Check full traceability, validation, and placeholder status below, then record named sign-off when ready.',
     publish: 'Generate the approved production site, or build a clearly labelled draft preview at any point.'
   };
@@ -80,6 +104,10 @@
     findingDrafts: {},
     pageDrafts: {},
     addSectionChoice: {},
+    newFieldDrafts: {},
+    entryDrafts: {},
+    newEntryDrafts: {},
+    assetDrafts: {},
     drafts: {
       value: null,
       valueFor: '',
@@ -107,7 +135,14 @@
       newPagePath: '',
       newPagePurpose: '',
       newPageRationale: '',
-      newPageInNav: true
+      newPageInNav: true,
+      newCollectionName: '',
+      newCollectionKind: 'collection',
+      newAssetKind: 'image',
+      newAssetPath: '',
+      newAssetAlt: '',
+      newAssetWidth: '',
+      newAssetHeight: ''
     }
   };
 
@@ -121,7 +156,7 @@
     if (props.attrs) Object.keys(props.attrs).forEach(function (k) { node.setAttribute(k, props.attrs[k]); });
     if (props.value !== undefined) node.value = props.value;
     if (props.disabled) node.disabled = true;
-    if (props.on) Object.keys(props.on).forEach(function (k) { node.addEventListener(k, props.on[k]); });
+    if (props.on) Object.keys(props.on).forEach(function (k) { if (props.on[k]) node.addEventListener(k, props.on[k]); });
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
   }
@@ -251,7 +286,7 @@
   }
 
   /** Sends any spec-mutating Studio action; handles approval-revocation confirmation and ETag conflicts identically to edit(). */
-  function postAction(url, payload) {
+  function postAction(url, payload, successNotice) {
     var send = function (confirmed) {
       var body = Object.assign({}, payload, { ifMatch: state.project && state.project.etag, confirmRevokeApproval: confirmed || undefined });
       return api('POST', url, body);
@@ -267,6 +302,7 @@
       if (res.status === 200 || res.status === 201) {
         if (res.json.project) setProject(res.json.project);
         state.drafts.value = null;
+        if (successNotice) state.notice = successNotice;
         return res;
       }
       if (res.status === 409 && res.json.code === 'CONFLICT') {
@@ -812,6 +848,10 @@
     state.findingDrafts = {};
     state.pageDrafts = {};
     state.addSectionChoice = {};
+    state.newFieldDrafts = {};
+    state.entryDrafts = {};
+    state.newEntryDrafts = {};
+    state.assetDrafts = {};
     state.proposals = [];
     state.discarded = 0;
     state.drafts.value = null;
@@ -857,7 +897,11 @@
     }
     if (state.selected === 'structure') renderStructureBuilder().forEach(function (card) { main.appendChild(card); });
     if (state.selected === 'design') main.appendChild(renderDesignTokens());
-    if (state.selected === 'build') main.appendChild(renderPagesOutline());
+    if (state.selected === 'build') {
+      main.appendChild(renderPagesOutline());
+      main.appendChild(renderContentModelEditor());
+      main.appendChild(renderAssetsEditor());
+    }
     if (state.selected === 'review') main.appendChild(renderReviewSummary());
     if (state.selected === 'publish') main.appendChild(renderPublish());
     var footerNav = renderStageFooter();
@@ -1554,6 +1598,370 @@
       ])));
     });
     return el('div', { className: 'pj-card', attrs: { 'data-section': 'pages-outline' } }, kids);
+  }
+
+  // ---------------------------------------------------------------- content model & assets editors (042)
+
+  function renderContentModelEditor() {
+    var cm = state.project && state.project.contentModel;
+    var types = (cm && cm.contentTypes) || [];
+    var kids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: 'Content collections & entries' }),
+        el('span', { className: 'pj-pill pj-pill-draft', text: types.length + ' collection' + (types.length === 1 ? '' : 's') })
+      ]),
+      el('p', { className: 'pj-muted', text: 'Define structured content collections (like Testimonials, Case Studies, or Team Members) and author real sample entries. These collections sync directly with your headless CMS in CMS Sync & Drift.' })
+    ];
+
+    types.forEach(function (ct) {
+      var nf = state.newFieldDrafts[ct.id] || { label: '', type: 'shortText', required: false };
+      state.newFieldDrafts[ct.id] = nf;
+
+      var fieldRows = (ct.fields || []).map(function (f) {
+        var badges = [f.type];
+        if (f.required) badges.push('required');
+        if (f.isIdentifier) badges.push('identifier');
+        return el('div', { className: 'pj-sec-row', attrs: { 'data-cm-field': ct.id + ':' + f.id } }, [
+          el('div', { className: 'pj-sec-info' }, [
+            el('strong', { text: f.label }),
+            el('span', { className: 'pj-muted', text: '  (' + f.id + ' \u00B7 ' + badges.join(' \u00B7 ') + ')' })
+          ]),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'remove-cm-field', 'data-ct-id': ct.id, 'data-field-id': f.id },
+            text: 'Remove',
+            disabled: state.busy || f.isIdentifier || f.isSlug || (ct.fields || []).length <= 1,
+            on: { click: function () {
+              postAction('/api/studio/project/content-types/fields/remove', { contentTypeId: ct.id, fieldId: f.id }, 'Removed field "' + f.label + '".');
+            } }
+          })
+        ]);
+      });
+
+      var addFieldRow = el('div', { className: 'pj-row', attrs: { 'data-cm-add-field': ct.id } }, [
+        el('input', {
+          className: 'pj-input',
+          attrs: { type: 'text', placeholder: 'New field label (e.g. Company)', 'data-cm-new-field-label': ct.id },
+          value: nf.label,
+          on: { input: function (e) { nf.label = e.target.value; } }
+        }),
+        makeSelect(FIELD_TYPE_OPTIONS, nf.type, { 'data-cm-new-field-type': ct.id }, function (e) { nf.type = e.target.value; }),
+        el('button', {
+          className: 'pj-btn',
+          attrs: { 'data-action': 'add-cm-field', 'data-ct-id': ct.id },
+          text: '+ Add field',
+          disabled: state.busy,
+          on: { click: function () {
+            if (!String(nf.label || '').trim()) {
+              state.error = { message: 'Enter a label for the new field.', problems: [] };
+              render();
+              return;
+            }
+            postAction('/api/studio/project/content-types/fields/add', { contentTypeId: ct.id, label: nf.label, type: nf.type, required: false }, 'Added field "' + nf.label.trim() + '" to ' + ct.name + '.').then(function (res) {
+              if (res && res.status === 201) { nf.label = ''; render(); }
+            });
+          } }
+        })
+      ]);
+
+      var entryCards = (ct.seedEntries || []).map(function (entry) {
+        var ek = ct.id + ':' + entry.id;
+        var ed = state.entryDrafts[ek] || {};
+        state.entryDrafts[ek] = ed;
+
+        var saveEntry = function () {
+          var payload = {};
+          (ct.fields || []).forEach(function (f) {
+            payload[f.id] = f.id in ed ? ed[f.id] : (entry.values && entry.values[f.id] !== undefined ? entry.values[f.id] : '');
+          });
+          postAction('/api/studio/project/seed-entries/upsert', { contentTypeId: ct.id, entryId: entry.id, values: payload }, 'Saved entry "' + entry.id + '".').then(function (res) {
+            if (res && res.status === 200) { delete state.entryDrafts[ek]; render(); }
+          });
+        };
+
+        var inputNodes = (ct.fields || []).map(function (f) {
+          var rawVal = f.id in ed ? ed[f.id] : (entry.values && entry.values[f.id] !== undefined ? entry.values[f.id] : '');
+          var strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+          var isLong = f.type === 'longText' || f.type === 'richText';
+          return el('div', { className: 'pj-tok-field' }, [
+            el('label', { className: 'pj-field-label', text: f.label }),
+            f.type === 'boolean'
+              ? makeSelect([['true', 'Yes'], ['false', 'No']], strVal === 'false' ? 'false' : 'true', { 'data-entry-field': ek + ':' + f.id }, function (e) { ed[f.id] = e.target.value === 'true'; })
+              : el(isLong ? 'textarea' : 'input', {
+                  className: 'pj-input',
+                  attrs: isLong
+                    ? { rows: '2', placeholder: todoHint(strVal) || f.label, 'data-entry-field': ek + ':' + f.id }
+                    : { type: 'text', placeholder: todoHint(strVal) || f.label, 'data-entry-field': ek + ':' + f.id },
+                  value: strVal,
+                  on: {
+                    focus: clearTodoOnFocus(function (v) { ed[f.id] = v; }),
+                    input: function (e) { ed[f.id] = e.target.value; },
+                    change: function (e) { ed[f.id] = e.target.value; },
+                    keydown: isLong ? undefined : function (e) { if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); saveEntry(); } }
+                  }
+                })
+          ]);
+        });
+
+        return el('div', { className: 'pj-subcard', attrs: { 'data-seed-entry': ek } }, [
+          el('div', { className: 'pj-live-head' }, [
+            el('strong', { text: entry.id }),
+            entry.unfinished ? el('span', { className: 'pj-pill pj-pill-warn', text: 'Needs real copy' }) : el('span', { className: 'pj-pill pj-pill-ok', text: 'Ready' })
+          ]),
+          el('div', { className: 'pj-tok-grid' }, inputNodes),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-seed-entry', 'data-entry-key': ek }, text: 'Save entry', disabled: state.busy, on: { click: saveEntry } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-seed-entry', 'data-entry-key': ek }, text: 'Remove entry', disabled: state.busy, on: { click: function () {
+              postAction('/api/studio/project/seed-entries/remove', { contentTypeId: ct.id, entryId: entry.id }, 'Removed entry "' + entry.id + '".');
+            } } })
+          ])
+        ]);
+      });
+
+      var ne = state.newEntryDrafts[ct.id] || {};
+      state.newEntryDrafts[ct.id] = ne;
+      var newEntryInputs = (ct.fields || []).map(function (f) {
+        var cur = f.id in ne ? String(ne[f.id]) : '';
+        return el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: 'New ' + f.label.toLowerCase() }),
+          el('input', {
+            className: 'pj-input',
+            attrs: { type: 'text', placeholder: f.label, 'data-new-entry-field': ct.id + ':' + f.id },
+            value: cur,
+            on: { input: function (e) { ne[f.id] = e.target.value; } }
+          })
+        ]);
+      });
+
+      kids.push(el('div', { className: 'pj-page-group', attrs: { 'data-content-type': ct.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('div', {}, [
+            el('strong', { text: ct.name }),
+            el('span', { className: 'pj-muted', text: '  (' + ct.id + ' \u00B7 ' + ct.kind + ' \u00B7 ' + (ct.seedEntries || []).length + ' entr' + ((ct.seedEntries || []).length === 1 ? 'y' : 'ies') + ')' })
+          ]),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'remove-content-type', 'data-ct-id': ct.id },
+            text: 'Remove collection',
+            disabled: state.busy || types.length <= 1,
+            on: { click: function () {
+              postAction('/api/studio/project/content-types/remove', { contentTypeId: ct.id }, 'Removed collection "' + ct.name + '".');
+            } }
+          })
+        ]),
+        el('div', { className: 'pj-field-label', text: 'Fields' })
+      ].concat(fieldRows).concat([
+        addFieldRow,
+        el('div', { className: 'pj-field-label', text: 'Sample / seed entries' })
+      ]).concat(entryCards).concat([
+        el('div', { className: 'pj-subcard', attrs: { 'data-add-seed-entry': ct.id } }, [
+          el('strong', { text: 'Add a new ' + ct.name.toLowerCase() + ' entry' }),
+          el('div', { className: 'pj-tok-grid' }, newEntryInputs),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'add-seed-entry', 'data-ct-id': ct.id },
+            text: '+ Add entry',
+            disabled: state.busy,
+            on: { click: function () {
+              var values = {};
+              (ct.fields || []).forEach(function (f) {
+                if (f.id in ne && String(ne[f.id]).trim() !== '') values[f.id] = ne[f.id];
+              });
+              postAction('/api/studio/project/seed-entries/upsert', { contentTypeId: ct.id, values: values }, 'Added new entry to ' + ct.name + '.').then(function (res) {
+                if (res && res.status === 200) { state.newEntryDrafts[ct.id] = {}; render(); }
+              });
+            } }
+          })
+        ])
+      ])));
+    });
+
+    kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-add-content-type': 'true' } }, [
+      el('strong', { text: 'Add a content collection' }),
+      el('div', { className: 'pj-row' }, [
+        el('input', {
+          className: 'pj-input',
+          attrs: { type: 'text', placeholder: 'Collection name (e.g. Case Study, Team Member, Menu Item)', 'data-field': 'newCollectionName' },
+          value: state.drafts.newCollectionName,
+          on: { input: function (e) { state.drafts.newCollectionName = e.target.value; } }
+        }),
+        makeSelect(COLLECTION_KIND_OPTIONS, state.drafts.newCollectionKind, { 'data-field': 'newCollectionKind' }, function (e) { state.drafts.newCollectionKind = e.target.value; }),
+        el('button', {
+          className: 'pj-btn pj-primary',
+          attrs: { 'data-action': 'add-content-type' },
+          text: '+ Add collection',
+          disabled: state.busy,
+          on: { click: function () {
+            if (!String(state.drafts.newCollectionName || '').trim()) {
+              state.error = { message: 'Enter a name for the new content collection.', problems: [] };
+              render();
+              return;
+            }
+            var colName = state.drafts.newCollectionName.trim();
+            postAction('/api/studio/project/content-types/add', { name: colName, kind: state.drafts.newCollectionKind }, 'Added collection "' + colName + '".').then(function (res) {
+              if (res && res.status === 201) { state.drafts.newCollectionName = ''; render(); }
+            });
+          } }
+        })
+      ])
+    ]));
+
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'content-model' } }, kids);
+  }
+
+  function renderAssetsEditor() {
+    var assets = (state.project && state.project.assets) || [];
+    var bindings = (state.project && state.project.assetBindings) || {};
+    var assetOptions = assets.map(function (a) { return [a.id, a.id + ' (' + a.logicalPath + ')']; });
+
+    var kids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: 'Brand & media assets' }),
+        el('span', { className: 'pj-pill pj-pill-draft', text: assets.length + ' asset' + (assets.length === 1 ? '' : 's') })
+      ]),
+      el('p', { className: 'pj-muted', text: 'Register your logos, social sharing (OG) card, and media paths with descriptive alt text so generated pages stay accessible and free of broken references.' })
+    ];
+
+    if (assetOptions.length > 0) {
+      var slotPicker = function (label, slotKey, currentId) {
+        return el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: label }),
+          makeSelect(assetOptions, currentId || assetOptions[0][0], { 'data-asset-slot': slotKey }, function (e) {
+            postAction('/api/studio/project/assets/bind', { slot: slotKey, assetId: e.target.value }, 'Updated ' + label.toLowerCase() + '.');
+          })
+        ]);
+      };
+      kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-asset-bindings': 'true' } }, [
+        el('strong', { text: 'Brand asset slots' }),
+        el('div', { className: 'pj-tok-grid' }, [
+          slotPicker('Primary logo', 'logoPrimary', bindings.logoPrimary),
+          slotPicker('Inverse logo', 'logoInverse', bindings.logoInverse),
+          slotPicker('Default social sharing (OG) image', 'defaultOg', bindings.defaultOg)
+        ])
+      ]));
+    }
+
+    assets.forEach(function (asset) {
+      var d = state.assetDrafts[asset.id] || {};
+      state.assetDrafts[asset.id] = d;
+      var val = function (k) { return k in d ? d[k] : (asset[k] !== undefined && asset[k] !== null ? String(asset[k]) : ''); };
+      var saveAsset = function () {
+        var payload = {
+          id: asset.id,
+          kind: val('kind') || asset.kind,
+          logicalPath: val('logicalPath'),
+          altText: val('altText'),
+          width: val('width'),
+          height: val('height')
+        };
+        postAction('/api/studio/project/assets/upsert', payload, 'Saved asset "' + asset.id + '".').then(function (res) {
+          if (res && res.status === 200) { delete state.assetDrafts[asset.id]; render(); }
+        });
+      };
+
+      var inUse = (asset.referencedBy || []).length > 0;
+      kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-asset-item': asset.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('div', {}, [
+            el('strong', { text: asset.id }),
+            el('span', { className: 'pj-muted', text: inUse ? '  \u00B7 Used by: ' + asset.referencedBy.join(', ') : '  \u00B7 Unused' })
+          ]),
+          asset.unfinished ? el('span', { className: 'pj-pill pj-pill-warn', text: 'Alt text placeholder' }) : el('span', { className: 'pj-pill pj-pill-ok', text: 'Ready' })
+        ]),
+        el('div', { className: 'pj-tok-grid' }, [
+          el('div', { className: 'pj-tok-field' }, [
+            el('label', { className: 'pj-field-label', text: 'Alt text (accessibility description)' }),
+            el('input', {
+              className: 'pj-input',
+              attrs: { type: 'text', placeholder: todoHint(asset.altText) || 'Describe this asset', 'data-asset-field': asset.id + ':altText' },
+              value: val('altText'),
+              on: {
+                focus: clearTodoOnFocus(function (v) { d.altText = v; }),
+                input: function (e) { d.altText = e.target.value; },
+                change: function (e) { d.altText = e.target.value; },
+                keydown: function (e) { if (e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); saveAsset(); } }
+              }
+            })
+          ]),
+          el('div', { className: 'pj-tok-field' }, [
+            el('label', { className: 'pj-field-label', text: 'Logical path' }),
+            el('input', {
+              className: 'pj-input',
+              attrs: { type: 'text', placeholder: 'media/hero.jpg', 'data-asset-field': asset.id + ':logicalPath' },
+              value: val('logicalPath'),
+              on: { input: function (e) { d.logicalPath = e.target.value; } }
+            })
+          ]),
+          el('div', { className: 'pj-tok-field' }, [
+            el('label', { className: 'pj-field-label', text: 'Asset kind' }),
+            makeSelect(ASSET_KIND_OPTIONS, val('kind') || asset.kind, { 'data-asset-field': asset.id + ':kind' }, function (e) { d.kind = e.target.value; })
+          ]),
+          el('div', { className: 'pj-tok-field' }, [
+            el('label', { className: 'pj-field-label', text: 'Width \u00D7 Height (px, optional)' }),
+            el('div', { className: 'pj-row' }, [
+              el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Width', 'data-asset-field': asset.id + ':width' }, value: val('width'), on: { input: function (e) { d.width = e.target.value; } } }),
+              el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Height', 'data-asset-field': asset.id + ':height' }, value: val('height'), on: { input: function (e) { d.height = e.target.value; } } })
+            ])
+          ])
+        ]),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-asset', 'data-asset-id': asset.id }, text: 'Save asset', disabled: state.busy, on: { click: saveAsset } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-asset', 'data-asset-id': asset.id }, text: 'Remove', disabled: state.busy || inUse, on: { click: function () {
+            postAction('/api/studio/project/assets/remove', { assetId: asset.id }, 'Removed asset "' + asset.id + '".');
+          } } })
+        ])
+      ]));
+    });
+
+    kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-add-asset': 'true' } }, [
+      el('strong', { text: 'Register a new asset' }),
+      el('div', { className: 'pj-tok-grid' }, [
+        el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: 'Asset kind' }),
+          makeSelect(ASSET_KIND_OPTIONS, state.drafts.newAssetKind, { 'data-field': 'newAssetKind' }, function (e) { state.drafts.newAssetKind = e.target.value; })
+        ]),
+        el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: 'Logical path' }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'media/hero-photo.jpg', 'data-field': 'newAssetPath' }, value: state.drafts.newAssetPath, on: { input: function (e) { state.drafts.newAssetPath = e.target.value; } } })
+        ]),
+        el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: 'Alt text' }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Barista pouring coffee at the counter', 'data-field': 'newAssetAlt' }, value: state.drafts.newAssetAlt, on: { input: function (e) { state.drafts.newAssetAlt = e.target.value; } } })
+        ]),
+        el('div', { className: 'pj-tok-field' }, [
+          el('label', { className: 'pj-field-label', text: 'Width \u00D7 Height (optional)' }),
+          el('div', { className: 'pj-row' }, [
+            el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: '1200', 'data-field': 'newAssetWidth' }, value: state.drafts.newAssetWidth, on: { input: function (e) { state.drafts.newAssetWidth = e.target.value; } } }),
+            el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: '800', 'data-field': 'newAssetHeight' }, value: state.drafts.newAssetHeight, on: { input: function (e) { state.drafts.newAssetHeight = e.target.value; } } })
+          ])
+        ])
+      ]),
+      el('button', {
+        className: 'pj-btn pj-primary',
+        attrs: { 'data-action': 'add-asset' },
+        text: '+ Add asset',
+        disabled: state.busy,
+        on: { click: function () {
+          postAction('/api/studio/project/assets/upsert', {
+            kind: state.drafts.newAssetKind,
+            logicalPath: state.drafts.newAssetPath,
+            altText: state.drafts.newAssetAlt,
+            width: state.drafts.newAssetWidth,
+            height: state.drafts.newAssetHeight
+          }, 'Registered new asset.').then(function (res) {
+            if (res && res.status === 200) {
+              state.drafts.newAssetPath = '';
+              state.drafts.newAssetAlt = '';
+              state.drafts.newAssetWidth = '';
+              state.drafts.newAssetHeight = '';
+              render();
+            }
+          });
+        } }
+      })
+    ]));
+
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'assets' } }, kids);
   }
 
   // ---------------------------------------------------------------- review summary
