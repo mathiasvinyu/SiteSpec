@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseSiteSpec } from "../../src/canonical/serializer.js";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE_PATH = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE_PATH = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 function loadValidFixture(): Record<string, any> {
   return parseSiteSpec(fs.readFileSync(EXAMPLE_PATH, "utf8")) as Record<string, any>;

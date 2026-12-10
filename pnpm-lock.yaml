@@ -8,15 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@sitespec/accelerator-engine':
-        specifier: workspace:*
-        version: link:packages/accelerator-engine
-      '@sitespec/accelerator-framework':
-        specifier: workspace:*
-        version: link:packages/accelerator-framework
-      '@sitespec/accelerator-validation':
-        specifier: workspace:*
-        version: link:packages/accelerator-validation
       '@sitespec/adapter-framework':
         specifier: workspace:*
         version: link:packages/adapter-framework
@@ -62,9 +53,6 @@ importers:
       '@sitespec/impact-analysis':
         specifier: workspace:*
         version: link:packages/impact-analysis
-      '@sitespec/industry-models':
-        specifier: workspace:*
-        version: link:packages/industry-models
       '@sitespec/payload-adapter':
         specifier: workspace:*
         version: link:packages/payload-adapter
@@ -129,38 +117,6 @@ importers:
       vitest:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@20.19.43)
-
-  packages/accelerator-engine:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: workspace:*
-        version: link:../accelerator-framework
-      '@sitespec/accelerator-validation':
-        specifier: workspace:*
-        version: link:../accelerator-validation
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/accelerator-framework:
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/accelerator-validation:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: workspace:*
-        version: link:../accelerator-framework
-      zod:
-        specifier: ^3.23.8
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
 
   packages/adapter-framework:
     dependencies:
@@ -413,16 +369,6 @@ importers:
       zod:
         specifier: ^3.23.8
         version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.5.4
-        version: 5.9.3
-
-  packages/industry-models:
-    dependencies:
-      '@sitespec/accelerator-framework':
-        specifier: workspace:*
-        version: link:../accelerator-framework
     devDependencies:
       typescript:
         specifier: ^5.5.4

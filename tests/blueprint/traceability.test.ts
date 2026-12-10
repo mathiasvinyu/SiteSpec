@@ -5,7 +5,7 @@ import { parseSiteSpec } from "../../src/canonical/serializer.js";
 import { deriveTraceability } from "../../src/blueprint/traceability.js";
 
 type Doc = Record<string, any>;
-const EXAMPLE = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 function load(): Doc {
   const doc = structuredClone(parseSiteSpec(fs.readFileSync(EXAMPLE, "utf8"))) as Doc;

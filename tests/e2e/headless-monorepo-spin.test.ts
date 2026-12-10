@@ -3,7 +3,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { spinHeadlessWorkspace } from '../../src/cli/spin-orchestrator.js';
-import { generateSiteSpecFromDiscovery } from '../../src/studio/discovery-engine.js';
+import { buildStarterSiteSpecYaml } from '../../src/cli/init-command.js';
+import { parseSiteSpec } from '../../src/canonical/serializer.js';
 
 describe('Unified Headless Monorepo Orchestration', () => {
   let tempDir: string;
@@ -19,10 +20,7 @@ describe('Unified Headless Monorepo Orchestration', () => {
   });
 
   it('spins a complete dual-app monorepo when cms="payload"', async () => {
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: 'Telemetry Cloud Systems',
-      archetype: 'saas'
-    });
+    const spec = parseSiteSpec(buildStarterSiteSpecYaml('Telemetry Cloud Systems')) as any;
 
     const result = await spinHeadlessWorkspace(spec, {
       outDir: tempDir,
@@ -81,10 +79,7 @@ describe('Unified Headless Monorepo Orchestration', () => {
   });
 
   it('spins a flat static website without apps/ nesting when cms="none"', async () => {
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: 'Simple Static Practice',
-      archetype: 'professional-services'
-    });
+    const spec = parseSiteSpec(buildStarterSiteSpecYaml('Simple Static Practice')) as any;
 
     const result = await spinHeadlessWorkspace(spec, {
       outDir: tempDir,

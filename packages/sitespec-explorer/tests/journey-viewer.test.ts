@@ -6,7 +6,7 @@ import { VisualizationContext } from "@sitespec/visualization-core";
 import { renderJourneyViewer } from "../src/journey/journey-viewer.js";
 
 type Doc = Record<string, any>;
-const EXAMPLE = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 function spec(): Doc {
   const doc = structuredClone(yaml.parse(fs.readFileSync(EXAMPLE, "utf8")));

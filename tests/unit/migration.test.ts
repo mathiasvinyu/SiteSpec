@@ -5,7 +5,7 @@ import { parseSiteSpec } from "../../src/canonical/serializer.js";
 import { migrateSpec } from "../../src/governance/migration.js";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE_PATH = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE_PATH = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 describe("Forward-Compatible Schema Migration & Extensions Preservation (User Story 4)", () => {
   it("migrates a v1.0.0 specification forward to v1.1.0 losslessly and recalculates contentHash", () => {

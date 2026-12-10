@@ -27,14 +27,13 @@ import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { handleReviewCli } from "@sitespec/review-workflow";
 import { handleTimelineCli, renderTimelineViewer } from "@sitespec/timeline-visualizer";
 import { handleAnalystCli } from "@sitespec/cli-analyst";
-import { initializeSiteSpec, ARCHETYPES, DEFAULT_TEMPLATE, SAMPLE_TEMPLATES } from "./init-command.js";
+import { initializeSiteSpec, buildStarterSiteSpecYaml } from "./init-command.js";
 import { runGenerateCommand } from "./generate-command.js";
 import { stampContentHash } from "./content-hash-stamp.js";
 import { REFERENCE_PROJECT_SPEC } from "./reference-project.js";
 import { LivePreview } from "../preview/live-preview.js";
 import { startStudioServer } from "../studio/server.js";
 import { spinHeadlessWorkspace } from "./spin-orchestrator.js";
-import { generateSiteSpecFromDiscovery } from "../studio/discovery-engine.js";
 import http from "node:http";
 
 
@@ -53,8 +52,8 @@ globalRegistry.register("timeline", renderTimelineViewer);
 function printUsage(): void {
   console.log(`Usage:
   sitespec studio [--port 3456] [--dir <workspace>] [--out <dir>]
-  sitespec spin <project-name> [--archetype professional-services|local-business|saas|contractor] [--cms payload|none] [--out <dir>]
-  sitespec init [--name "Site Name"] [--template research-first|professional-services|local-business|saas|enterprise|contractor] [--out <dir>]   (default: research-first)
+  sitespec spin <project-name> [--cms payload|none] [--out <dir>]
+  sitespec init [--name "Site Name"] [--out <dir>]   (blank research-first starter)
   sitespec generate <file.sitespec.yaml|json> [--out <dir>] [--clean] [--draft] [--strict-warnings] [--cms payload|none]\n    (refuses unless the spec is valid, approved, hash-verified and free of TODO placeholders; --draft builds a preview anyway)
 
   sitespec validate <file.sitespec.yaml|json> [--verify-hash] [--strict-warnings] [--json]
@@ -91,14 +90,16 @@ function main(): void {
 
   if (command === "spin") {
     const projectName = args[1] || "my-sitespec-site";
-    let archetype = "saas";
     let cms: "payload" | "none" = "payload";
     let outDir = path.join("demo-sites", projectName);
 
     for (let i = 2; i < args.length; i++) {
-      if (args[i] === "--archetype" && args[i + 1]) {
-        archetype = args[i + 1];
-        i++;
+      if (args[i] === "--archetype") {
+        const retired = args[i + 1] || "(unspecified)";
+        console.error(
+          `Error: Pre-made industry archetype "${retired}" has been retired. Run "sitespec spin ${projectName}" without --archetype to start from the clean blank specification scaffold.`
+        );
+        process.exit(1);
       } else if (args[i] === "--cms" && args[i + 1]) {
         cms = args[i + 1] === "none" ? "none" : "payload";
         i++;
@@ -108,15 +109,13 @@ function main(): void {
       }
     }
 
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: projectName
-        .split(/[-_]/)
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" "),
-      archetype: archetype as any
-    });
+    const businessName = projectName
+      .split(/[-_]/)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+    const spec = parseSiteSpec(buildStarterSiteSpecYaml(businessName)) as any;
 
-    console.log(`\n🚀 Spinning up ${cms === "payload" ? "Headless Monorepo" : "Static Website"} for "${projectName}"...`);
+    console.log(`\n🚀 Spinning up ${cms === "payload" ? "Headless Monorepo" : "Static Website"} for "${projectName}" (blank starter)...`);
     spinHeadlessWorkspace(spec, {
       outDir,
       cms,
@@ -172,9 +171,8 @@ function main(): void {
   }
 
   if (command === "init") {
-
     let name = "My New Website";
-    let template = DEFAULT_TEMPLATE;
+    let template: string | undefined = undefined;
     let outDir = ".";
 
     for (let i = 1; i < args.length; i++) {
@@ -192,24 +190,14 @@ function main(): void {
 
     try {
       const res = initializeSiteSpec({ name, template, outDir });
-      console.log(`✓ Created new SiteSpec blueprint at ${res.outPath} using "${template}" template.`);
-      if (SAMPLE_TEMPLATES.includes(template)) {
-        console.log(`\n⚠ "${template}" is a complete sample site for a fictional business. Only the site name and domain were replaced;`);
-        console.log(`  all other copy (descriptions, legal text, contacts, audiences) still belongs to the sample.`);
-        console.log(`  For a real project, start blank instead: sitespec init --name "${name}" --template research-first`);
-        console.log(`\nNext steps:`);
-        console.log(`  1. Replace the sample copy in: ${res.outPath}`);
-        console.log(`  2. Validate: sitespec validate ${res.outPath}`);
-        console.log(`  3. Generate website: sitespec generate ${res.outPath}`);
-      } else {
-        console.log(`\nNext steps (research first, then structure, then build):`);
-        console.log(`  1. Fill in audiences and goals, then record research sources and findings in: ${res.outPath}`);
-        console.log(`  2. Replace each TODO (find them with: grep -n TODO ${res.outPath})`);
-        console.log(`  3. Validate as you go: sitespec validate ${res.outPath} --strict-warnings`);
-        console.log(`  4. Re-stamp the content hash after editing: sitespec hash ${res.outPath} --write`);
-        console.log(`  5. Generate website: sitespec generate ${res.outPath}`);
-        console.log(`\nFull walkthrough: docs/research-to-spec.md`);
-      }
+      console.log(`✓ Created new SiteSpec project at ${res.outPath} (blank research-first starter).`);
+      console.log(`\nNext steps (Brief -> Research -> Structure -> Design -> Build -> Review & Approve -> Publish):`);
+      console.log(`  1. Open in Studio: sitespec studio --dir ${path.dirname(res.outPath)}`);
+      console.log(`  2. Or fill in audiences, goals, research, structure, and copy in: ${res.outPath}`);
+      console.log(`  3. Validate as you go: sitespec validate ${res.outPath} --strict-warnings`);
+      console.log(`  4. Re-stamp the content hash after manual edits: sitespec hash ${res.outPath} --write`);
+      console.log(`  5. Generate website once approved: sitespec generate ${res.outPath}`);
+      console.log(`\nFull walkthrough: docs/research-to-spec.md`);
       process.exit(0);
     } catch (err: any) {
       console.error(`Error initializing SiteSpec: ${err.message}`);

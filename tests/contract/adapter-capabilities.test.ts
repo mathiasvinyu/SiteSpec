@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AdapterCapabilityManifest, checkAdapterCompatibility } from "../../src/governance/capabilities.js";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE_PATH = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE_PATH = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 const STACK_A_PATH = path.resolve(process.cwd(), "tests/fixtures/manifests/stack-astro-wp.json");
 const STACK_B_PATH = path.resolve(process.cwd(), "tests/fixtures/manifests/stack-nextjs-sanity.json");
 

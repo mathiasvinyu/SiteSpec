@@ -1,8 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { initializeSiteSpec, ARCHETYPES } from "@sitespec/core";
+import { initializeSiteSpec, parseSiteSpec } from "@sitespec/core";
 import { generateAstroSite } from "@sitespec/astro-generator";
-import { parseSiteSpec } from "@sitespec/core";
 
 export interface CreateSiteOptions {
   projectName: string;
@@ -17,17 +16,12 @@ export async function createSiteSpecProject(options: CreateSiteOptions) {
     ? path.resolve(process.cwd(), options.targetDir)
     : path.resolve(process.cwd(), options.projectName);
 
-  if (!fs.existsSync(targetDir)) {
-    fs.mkdirSync(targetDir, { recursive: true });
-  }
-
   const businessName = options.businessName || options.projectName;
-  const template = options.template || "research-first";
 
-  // 1. Initialize canonical specification
+  // 1. Initialize clean blank canonical specification (rejects retired pre-made template names)
   const initResult = initializeSiteSpec({
     name: businessName,
-    template,
+    template: options.template,
     outDir: targetDir
   });
 
@@ -38,14 +32,14 @@ export async function createSiteSpecProject(options: CreateSiteOptions) {
     private: true,
     type: "module",
     scripts: {
-      "dev": "astro dev",
-      "build": "astro build",
-      "preview": "astro preview",
-      "sitespec:validate": "sitespec validate sitespec.yaml",
+      dev: "astro dev",
+      build: "astro build",
+      preview: "astro preview",
+      "sitespec:validate": "sitespec validate sitespec.yaml --verify-hash",
       "sitespec:generate": "sitespec generate sitespec.yaml --out . --clean"
     },
     dependencies: {
-      "astro": "^4.0.0"
+      astro: "^4.0.0"
     }
   };
 
@@ -55,7 +49,7 @@ export async function createSiteSpecProject(options: CreateSiteOptions) {
     "utf8"
   );
 
-  // 3. Compile full Astro project directly into target directory if requested
+  // 3. Compile initial draft Astro project directly into target directory if requested
   let generatedFilesCount = 0;
   if (options.generateOutput !== false) {
     const rawYaml = fs.readFileSync(initResult.outPath, "utf8");
@@ -74,24 +68,24 @@ export async function createSiteSpecProject(options: CreateSiteOptions) {
 
 Created with [SiteSpec](https://github.com/sitespec/sitespec) — The Specification-First Web Platform.
 
-## 🌟 The Philosophy
+## The Workflow
 > **"The specification is the product; code is compiled output."**
 
-In this repository, \`sitespec.yaml\` is the **single source of truth**. All pages, layouts, styles, and routes are compiled deterministically from this specification.
+\`sitespec.yaml\` is your single source of truth. Work through **Brief → Research → Structure → Design → Build → Review & Approve → Publish** in SiteSpec Studio or your editor, then regenerate your site deterministically at any time.
 
-## 🚀 Getting Started
+## Getting Started
 
 \`\`\`bash
 # Install dependencies
 npm install
 
-# Run the local development server
+# Run the local Astro preview
 npm run dev
 
-# Build for production
-npm run build
+# Validate your specification
+npm run sitespec:validate
 
-# Regenerate from sitespec.yaml anytime
+# Regenerate from sitespec.yaml once approved
 npm run sitespec:generate
 \`\`\`
 `;
@@ -99,11 +93,9 @@ npm run sitespec:generate
   fs.writeFileSync(path.join(targetDir, "README.md"), readmeContent, "utf8");
 
   return {
+    success: true,
     targetDir,
     specPath: initResult.outPath,
     generatedFilesCount
   };
 }
-
-export { ARCHETYPES };
-

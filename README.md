@@ -96,10 +96,9 @@ hash-verified and free of `TODO` placeholders, and it tells you which of those f
 The full walkthrough, including how research findings are traced to pages, is in
 [`docs/research-to-spec.md`](docs/research-to-spec.md).
 
-> `init` defaults to the blank `research-first` starter. The other templates
-> (`professional-services`, `local-business`, `saas`, `enterprise`, `contractor`) are complete
-> sample sites for fictional businesses. Use them to explore what a finished spec looks like,
-> not as the starting point for a real client.
+> Every new project created by `sitespec init`, `sitespec spin`, `create-sitespec`, or the Studio
+> starts from the single blank `research-first` starter (pre-made industry templates are retired).
+> To inspect what a complete, approved specification looks like, see `fixtures/reference-project/sitespec.yaml`.
 
 ### Run the Test Suite
 
@@ -199,7 +198,7 @@ You can preview any SiteSpec v1 blueprint visually in your browser (using the bu
    ```bash
    pnpm preview
    # Or specify any custom .sitespec.yaml / .sitespec.json file and port:
-   pnpm sitespec preview src/templates/professional-services.sitespec.yaml --port 4173
+   pnpm sitespec preview fixtures/reference-project/sitespec.yaml --port 4173
    ```
 3. Open **http://localhost:4173** in your browser. The top studio bar lets you switch between two interactive views:
    - **Live Website Preview**: Renders all static and dynamic collection routes (`/`, `/services`, `/services/waste-heat-recovery`, `/case-studies`, `/case-studies/nordstahl-annealing-heat-recovery`, `/about`, `/contact`, `/privacy-policy`) styled directly with the specification's `designSystem` tokens, navigation menus, forms, and `contentModel.seedEntries`.
@@ -214,7 +213,7 @@ You can preview any SiteSpec v1 blueprint visually in your browser (using the bu
 To generate a self-contained static HTML file that can be opened directly in any browser or shared with stakeholders without running a local server:
 
 ```bash
-pnpm sitespec preview src/templates/professional-services.sitespec.yaml --out dist/preview.html
+pnpm sitespec preview fixtures/reference-project/sitespec.yaml --out dist/preview.html
 open dist/preview.html
 ```
 
@@ -227,11 +226,11 @@ To inspect validation diagnostics, canonical content hashes, and adapter compati
 pnpm validate:example
 
 # Structured JSON validation report
-pnpm sitespec validate src/templates/professional-services.sitespec.yaml --verify-hash --json
+pnpm sitespec validate fixtures/reference-project/sitespec.yaml --verify-hash --json
 
 # Multi-stack adapter capability pre-flight checks (Astro+WP vs Next.js+Sanity)
-pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml --manifest tests/fixtures/manifests/stack-astro-wp.json
-pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
+pnpm sitespec check-compat fixtures/reference-project/sitespec.yaml --manifest tests/fixtures/manifests/stack-astro-wp.json
+pnpm sitespec check-compat fixtures/reference-project/sitespec.yaml --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
 ---
@@ -273,10 +272,10 @@ Computes the deterministic SHA-256 digest (`sha256:<64-hex>`) of a specification
 
 ```bash
 # Print canonical content hash to stdout
-pnpm sitespec hash src/templates/professional-services.sitespec.yaml
+pnpm sitespec hash fixtures/reference-project/sitespec.yaml
 
 # Update metadata.contentHash in-place
-pnpm sitespec hash src/templates/professional-services.sitespec.yaml --write
+pnpm sitespec hash fixtures/reference-project/sitespec.yaml --write
 ```
 
 ### 4. Adapter Capability Pre-Flight Check
@@ -284,10 +283,10 @@ pnpm sitespec hash src/templates/professional-services.sitespec.yaml --write
 Evaluates whether a validated SiteSpec v1 document is 100% compatible with a target adapter's capability manifest before artefact generation begins:
 
 ```bash
-pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml \
+pnpm sitespec check-compat fixtures/reference-project/sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-astro-wp.json
 
-pnpm sitespec check-compat src/templates/professional-services.sitespec.yaml \
+pnpm sitespec check-compat fixtures/reference-project/sitespec.yaml \
   --manifest tests/fixtures/manifests/stack-nextjs-sanity.json
 ```
 
@@ -336,7 +335,7 @@ import {
 } from "@sitespec/core";
 
 // 1. Validate a YAML or JSON specification
-const rawYaml = fs.readFileSync("src/templates/professional-services.sitespec.yaml", "utf8");
+const rawYaml = fs.readFileSync("fixtures/reference-project/sitespec.yaml", "utf8");
 const result = validateSiteSpec(rawYaml, { verifyContentHash: true });
 
 if (!result.valid) {
@@ -525,8 +524,7 @@ SiteSpec v1 enforces a strict boundary between **what exists** (the canonical sp
 ├── fixtures/reference-project/               # Complete approved sample project (tests and demos use it)
 ├── tsup.config.ts                            # Bundles src/ + every live packages/* into dist/ (see "Building a Standalone CLI / Library")
 ├── src/templates/
-│   ├── research-first.sitespec.yaml          # Blank starter with the research layer scaffolded (init default)
-│   └── professional-services.sitespec.yaml   # Complete reference B2B sample specification
+│   └── research-first.sitespec.yaml          # Single blank starter with the research layer scaffolded
 ├── schemas/
 │   └── v1/
 │       └── sitespec.schema.json              # Generated JSON Schema (Draft 2020-12)

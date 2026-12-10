@@ -6,7 +6,7 @@ import { formatSiteSpec, parseSiteSpec } from "../../src/canonical/serializer.js
 import { SiteSpecV1 } from "../../src/types/sitespec.js";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE_PATH = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE_PATH = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 describe("Canonical Serialization & SHA-256 Content Hashing (User Story 2)", () => {
   it("produces the exact same contentHash whether serialized as YAML or JSON or with reordered keys", () => {
