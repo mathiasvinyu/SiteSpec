@@ -692,4 +692,53 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('lets creators configure a LocalWP-style Sites folder and pick a custom project destination in Chromium (047)', async ({ page }) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-sitesdir-'));
+    const defaultRoot = path.join(tmpRoot, 'DefaultSites');
+    const customRoot = path.join(tmpRoot, 'ClientProjects');
+    const configFile = path.join(tmpRoot, 'config.json');
+    const initialProj = path.join(defaultRoot, 'starter-co');
+    initializeSiteSpec({ name: 'Starter Co', outDir: initialProj });
+
+    const port = 4190;
+    const server = startStudioServer({
+      port,
+      workspaceDir: initialProj,
+      sitesDir: defaultRoot,
+      configFile
+    });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
+
+    try {
+      await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('#ws-name')).toHaveText('Starter Co');
+
+      // 1. Open Sites Folder Settings from Dev Tools and save a custom Sites Root
+      await page.locator('#btn-dev-tools').click();
+      await page.locator('#btn-dev-sites-settings').click();
+      await expect(page.locator('#sites-settings-modal')).toBeVisible();
+      await page.locator('#settings-sites-dir').fill(customRoot);
+      await page.locator('#btn-save-sites-dir').click();
+      await expect(page.locator('#sites-settings-modal')).not.toBeVisible();
+
+      // 2. Open + New Project modal: Location is pre-filled with customRoot and shows live destination preview
+      await page.locator('#btn-new-project').click();
+      await expect(page.locator('#new-project-modal')).toBeVisible();
+      await expect(page.locator('#new-project-location')).toHaveValue(customRoot);
+      await page.locator('#new-project-name').fill('Cedar Roasters');
+      await expect(page.locator('#new-project-path-preview')).toContainText(path.join(customRoot, 'cedar-roasters'));
+      await page.locator('#btn-confirm-new-project').click();
+
+      // 3. Project is created at the custom destination and persisted in config
+      await expect(page.locator('#ws-name')).toHaveText('Cedar Roasters');
+      expect(fs.existsSync(path.join(customRoot, 'cedar-roasters', 'sitespec.yaml'))).toBe(true);
+      const savedCfg = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+      expect(savedCfg.sitesDir).toBe(customRoot);
+      expect(savedCfg.recentProjects).toContain(path.join(customRoot, 'cedar-roasters'));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

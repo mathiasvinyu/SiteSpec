@@ -23,6 +23,13 @@ import { NodeMutator } from "./node-mutator.js";
 import { CMSDriftDetector } from "./cms-drift-detector.js";
 import { StudioDeploymentCoordinator } from "./deployment-coordinator.js";
 import { renderStudioShellHtml, resolveStudioAssetPath } from "./studio-shell.js";
+import {
+  ConfigPathError,
+  StudioConfigStore,
+  defaultSitesDir,
+  expandHomePath,
+  formatDisplayPath
+} from "./user-config.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -36,6 +43,10 @@ export interface StudioServerOptions {
   allowedOrigins?: string[];
   outDir?: string;
   workspaceDir?: string;
+  /** Override the default parent folder where new projects are created (LocalWP-style Sites Root). */
+  sitesDir?: string;
+  /** Injectable config file path (defaults to ~/.sitespec/config.json; tests use a temp file). */
+  configFile?: string;
 }
 
 export function startStudioServer(options: StudioServerOptions = {}): http.Server {
@@ -44,7 +55,24 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
   const assistantState = new AssistantState({ provider: options.llmProvider });
   const previews = new PreviewManager(options.previewOptions);
   const loopbackOnly = ["127.0.0.1", "localhost", "::1"].includes(bindHost);
-  
+  const configStore = new StudioConfigStore({ configPath: options.configFile });
+
+  const hasExplicitWorkspace = Boolean(options.workspaceDir);
+  const explicitSitesDir = (() => {
+    const raw = options.sitesDir || process.env.SITESPEC_SITES_DIR;
+    if (!raw) return undefined;
+    try {
+      return expandHomePath(raw);
+    } catch {
+      return path.resolve(raw);
+    }
+  })();
+  let sessionSitesDirOverride: string | undefined = undefined;
+
+  const getActiveSitesDir = (): string => {
+    return sessionSitesDirOverride || explicitSitesDir || configStore.getSitesDir();
+  };
+
   // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or fall back to cwd
   let activeWorkspaceDir = options.workspaceDir
     ? path.resolve(options.workspaceDir)
@@ -54,7 +82,34 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
 
   const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
 
-  // Helper to discover all projects containing sitespec.yaml in the workspace root and sibling project folders
+  const getDefaultNewProjectBaseDir = (): string => {
+    if (sessionSitesDirOverride || explicitSitesDir) return getActiveSitesDir();
+    if (hasExplicitWorkspace) {
+      const currentDir = orchestrator.getWorkspaceDir();
+      return fs.existsSync(path.join(currentDir, "sitespec.yaml"))
+        ? path.dirname(currentDir)
+        : currentDir;
+    }
+    return getActiveSitesDir();
+  };
+
+  const buildSettingsPayload = () => {
+    const sitesDir = getActiveSitesDir();
+    const newProjectBaseDir = getDefaultNewProjectBaseDir();
+    const fallbackDefault = defaultSitesDir();
+    return {
+      sitesDir,
+      displaySitesDir: formatDisplayPath(sitesDir),
+      defaultSitesDir: fallbackDefault,
+      displayDefaultSitesDir: formatDisplayPath(fallbackDefault),
+      newProjectBaseDir,
+      displayNewProjectBaseDir: formatDisplayPath(newProjectBaseDir),
+      configPath: configStore.configPath,
+      recentProjects: configStore.getRecentProjects()
+    };
+  };
+
+  // Helper to discover all projects containing sitespec.yaml in the Sites Root, recent custom locations, and current workspace
   function discoverProjects(rootDir: string = process.cwd()) {
     const projects: Array<{ dir: string; name: string; brandName?: string; archetype?: string; primaryDomain?: string; isCurrent: boolean }> = [];
     const currentDir = orchestrator.getWorkspaceDir();
@@ -72,6 +127,13 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         // directory read failure fallback
       }
     };
+
+    // Scan LocalWP-style Sites Root and any custom-location recent projects
+    const sitesRoot = getActiveSitesDir();
+    addSubdirs(sitesRoot);
+    for (const recent of configStore.getRecentProjects()) {
+      scanSet.add(path.resolve(recent));
+    }
 
     addSubdirs(rootDir);
     // Also scan sibling directories of the current workspace so newly created projects appear immediately
@@ -324,14 +386,48 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       }
     }
 
-    // 0. API: Project Switcher & Multi-Project Creation Endpoints
+    // 0. API: Studio Settings (LocalWP-style customizable Sites Root)
+    if (url.pathname === "/api/studio/settings" && req.method === "GET") {
+      try {
+        return sendJson(200, { success: true, ...buildSettingsPayload() });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/settings" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        if (body.reset === true) {
+          sessionSitesDirOverride = configStore.resetSitesDir();
+        } else {
+          const saved = configStore.setSitesDir(String(body.sitesDir ?? ""));
+          sessionSitesDirOverride = saved;
+        }
+        const projects = discoverProjects();
+        return sendJson(200, {
+          success: true,
+          ...buildSettingsPayload(),
+          projects
+        });
+      } catch (err: any) {
+        if (err instanceof ConfigPathError) {
+          return sendJson(400, { success: false, code: err.code, error: err.message });
+        }
+        return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    // 0b. API: Project Switcher & Multi-Project Creation Endpoints
     if (url.pathname === "/api/studio/projects" && req.method === "GET") {
       try {
         const projects = discoverProjects();
         return sendJson(200, {
           success: true,
           currentWorkspace: orchestrator.getWorkspaceDir(),
-          projects
+          projects,
+          settings: buildSettingsPayload()
         });
       } catch (err: any) {
         return sendJson(500, { error: err.message });
@@ -361,12 +457,16 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           return sendJson(400, { success: false, code: "INVALID_FOLDER", error: "Folder name must include at least one letter or number." });
         }
 
-        const currentDir = orchestrator.getWorkspaceDir();
-        const baseDir = body.baseDir
-          ? path.resolve(String(body.baseDir))
-          : fs.existsSync(path.join(currentDir, "sitespec.yaml"))
-            ? path.dirname(currentDir)
-            : currentDir;
+        let baseDir: string;
+        if (typeof body.baseDir === "string" && body.baseDir.trim()) {
+          try {
+            baseDir = expandHomePath(body.baseDir);
+          } catch (err: any) {
+            return sendJson(400, { success: false, code: err.code || "INVALID_SITES_DIR", error: err.message });
+          }
+        } else {
+          baseDir = getDefaultNewProjectBaseDir();
+        }
         const targetDir = path.resolve(baseDir, folderSlug);
         const rel = path.relative(baseDir, targetDir);
         if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
@@ -383,6 +483,14 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         }
 
         initializeSiteSpec({ name, outDir: targetDir });
+        if (body.saveAsDefault === true) {
+          sessionSitesDirOverride = configStore.setSitesDir(baseDir);
+        }
+        try {
+          configStore.addRecentProject(targetDir);
+        } catch {
+          // Non-fatal if user config directory is read-only
+        }
         orchestrator.setWorkspaceDir(targetDir);
         const status = orchestrator.getStatus();
         const projects = discoverProjects();
@@ -394,6 +502,7 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           projectName: name,
           status,
           projects,
+          settings: buildSettingsPayload(),
           project: buildProjectModel(specFile)
         });
       } catch (err: any) {
@@ -433,6 +542,11 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     };
 
     const switchAfterRemoval = (removedDir: string) => {
+      try {
+        configStore.removeRecentProject(removedDir);
+      } catch {
+        // Non-fatal if user config directory is read-only
+      }
       const parentDir = path.dirname(removedDir);
       orchestrator.setWorkspaceDir(parentDir);
       const remaining = discoverProjects();

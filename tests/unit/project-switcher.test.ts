@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { startStudioServer } from "../../src/studio/server.js";
 
@@ -98,5 +99,53 @@ business:
     const shellJs = await shellJsRes.text();
     expect(shellJs).toContain("switchProject");
     expect(shellJs).toContain("refreshProjects");
+  });
+
+  it("supports GET/POST /api/studio/settings and creates projects at a custom baseDir with saveAsDefault", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-sites-root-"));
+    const sitesRoot = path.join(tmpRoot, "SitesRoot");
+    const customParent = path.join(tmpRoot, "ClientWork");
+    const cfgFile = path.join(tmpRoot, "studio-config.json");
+    const port = 8980;
+    const srv = startStudioServer({ port, workspaceDir: tmpRoot, sitesDir: sitesRoot, configFile: cfgFile });
+    await new Promise<void>((resolve) => (srv.listening ? resolve() : srv.once("listening", () => resolve())));
+
+    try {
+      const getSettings = await fetch(`http://127.0.0.1:${port}/api/studio/settings`);
+      expect(getSettings.status).toBe(200);
+      const settingsData = await getSettings.json();
+      expect(settingsData.sitesDir).toBe(sitesRoot);
+      expect(settingsData.newProjectBaseDir).toBe(sitesRoot);
+
+      // Invalid relative path rejected
+      const badSettings = await fetch(`http://127.0.0.1:${port}/api/studio/settings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sitesDir: "not-absolute" })
+      });
+      expect(badSettings.status).toBe(400);
+
+      // Create project at custom parent folder and save as default
+      const createdRes = await fetch(`http://127.0.0.1:${port}/api/studio/projects/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Oak Studio", baseDir: customParent, saveAsDefault: true })
+      });
+      expect(createdRes.status).toBe(201);
+      const created = await createdRes.json();
+      const expectedDir = path.join(customParent, "oak-studio");
+      expect(created.currentWorkspace).toBe(expectedDir);
+      expect(fs.existsSync(path.join(expectedDir, "sitespec.yaml"))).toBe(true);
+      expect(created.settings.sitesDir).toBe(customParent);
+      expect(created.projects.some((p: any) => p.dir === expectedDir)).toBe(true);
+
+      // Verify persisted in configFile
+      const persisted = JSON.parse(fs.readFileSync(cfgFile, "utf8"));
+      expect(persisted.sitesDir).toBe(customParent);
+      expect(persisted.recentProjects).toContain(expectedDir);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

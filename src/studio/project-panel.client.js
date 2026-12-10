@@ -905,8 +905,12 @@
     return load();
   }
 
+  var assistantSeq = 0;
+
   function loadAssistant() {
+    var seq = ++assistantSeq;
     return Promise.all([api('GET', '/api/studio/assistant/status'), api('GET', '/api/studio/assistant/notes')]).then(function (r) {
+      if (seq !== assistantSeq) return;
       if (r[0].status === 200) state.assistant = r[0].json;
       if (r[1].status === 200) state.notes = r[1].json.notes;
       render();
@@ -2312,6 +2316,7 @@
       kids.push(el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-key' }, text: 'Use this key', disabled: state.busy, on: { click: function () {
         var key = state.drafts.apiKey;
         state.drafts.apiKey = '';
+        assistantSeq++;
         busy(api('POST', '/api/studio/assistant/key', { apiKey: key }).then(function (res) { if (res.status === 200) state.assistant = res.json; else fail(res); }));
       } } }));
       kids.push(el('div', { className: 'pj-hint', text: 'The key is kept in memory while the Studio runs. It is never saved to disk or shown again.' }));

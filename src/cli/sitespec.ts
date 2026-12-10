@@ -152,6 +152,7 @@ function main(): void {
     let port = 3456;
     let outDir = path.resolve(process.cwd(), "studio-site");
     let workspaceDir: string | undefined = undefined;
+    let sitesDir: string | undefined = undefined;
 
     for (let i = 1; i < args.length; i++) {
       if (args[i] === "--port" && args[i + 1]) {
@@ -163,10 +164,13 @@ function main(): void {
       } else if ((args[i] === "--dir" || args[i] === "--workspace") && args[i + 1]) {
         workspaceDir = path.resolve(process.cwd(), args[i + 1]);
         i++;
+      } else if (args[i] === "--sites-dir" && args[i + 1]) {
+        sitesDir = args[i + 1];
+        i++;
       }
     }
 
-    startStudioServer({ port, outDir, workspaceDir });
+    startStudioServer({ port, outDir, workspaceDir, sitesDir });
     return;
   }
 
