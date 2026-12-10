@@ -224,4 +224,90 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('completes exhaustive authoring across Brief, Research, Structure, Design, Build, and Review with zero raw YAML edits', async ({ page }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-exhaustive-'));
+    const studio = await launchStudio(tmpDir, 4186);
+
+    try {
+      await page.goto(studio.url);
+      await page.locator('[data-field="name"]').fill('Northwind Freight');
+      await page.locator('[data-action="create"]').click();
+      await expect(page.locator('#tab-project .pj-header h2')).toHaveText('Northwind Freight');
+
+      // 1. Brief: add audience and goal
+      await page.locator('[data-field="newAudienceName"]').fill('Fleet Managers');
+      await page.locator('[data-field="newAudienceNeeds"]').fill('Guaranteed transit times, Clear pricing');
+      await page.locator('[data-action="add-audience"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Audience "Fleet Managers" added');
+
+      await page.locator('[data-field="newGoalName"]').fill('Request freight quote');
+      await page.locator('[data-action="add-goal"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Goal "Request freight quote" added');
+
+      // 2. Research: add manual source and finding
+      await page.locator('[data-stage="research"]').click();
+      await page.locator('[data-field="newSourceTitle"]').fill('Fleet Manager Interviews');
+      await page.locator('[data-action="add-source"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research source added');
+
+      await page.locator('[data-field="newFindingStatement"]').fill('Fleet managers verify SLA windows before calling.');
+      await page.locator('[data-action="add-finding"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research finding added');
+
+      // 3. Structure: add a Services page, link traceability, and add a Feature Grid section
+      await page.locator('[data-stage="structure"]').click();
+      await page.locator('[data-field="newPageTitle"]').fill('Services');
+      await page.locator('[data-field="newPagePath"]').fill('/services');
+      await page.locator('[data-field="newPagePurpose"]').fill('Detail regional freight lanes and guaranteed transit windows.');
+      await page.locator('[data-action="add-page"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Added page "Services"');
+
+      const servicesCard = page.locator('[data-structure-page="page-services"]');
+      await expect(servicesCard).toBeVisible();
+      await servicesCard.locator('[data-link-kind="audience"]').last().click();
+      await expect(page.locator('.pj-notice')).toContainText('Updated traceability links');
+      await servicesCard.locator('[data-link-kind="goal"]').last().click();
+      await expect(page.locator('.pj-notice')).toContainText('Updated traceability links');
+      await servicesCard.locator('[data-link-kind="finding"]').last().click();
+      await expect(page.locator('.pj-notice')).toContainText('Updated traceability links');
+
+      await servicesCard.locator('[data-add-section-select="page-services"]').selectOption('feature-grid');
+      await servicesCard.locator('[data-action="add-section"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Added feature-grid section');
+
+      // 4. Design: customize brand personality and visual density
+      await page.locator('[data-stage="design"]').click();
+      await page.locator('[data-design-field="personality"]').fill('precise, reliable, industrial');
+      await page.locator('[data-design-field="visualDensity"]').selectOption('spacious');
+      await page.locator('[data-action="save-design"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Design tokens saved');
+
+      // 5. Build: edit the newly added feature-grid and append a repeatable item
+      await page.locator('[data-stage="build"]').click();
+      const servicesOutline = page.locator('[data-outline-page="page-services"]');
+      await servicesOutline.locator('[data-action="edit-section"]').last().click();
+      const editor = page.locator('[data-section-editor]');
+      await expect(editor).toBeVisible();
+      await editor.locator('[data-action="add-list-item"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Added item to feature items');
+      await editor.locator('[data-section-field="props.items.2.title"]').fill('Same-day regional dispatch');
+      await editor.locator('[data-action="save-section"]').click();
+
+      // 6. Review: confirm traceability summary shows 100% coverage
+      await page.locator('[data-stage="review"]').click();
+      await expect(page.locator('[data-review-metric="audiences"]')).toContainText('2 / 2');
+      await expect(page.locator('[data-review-metric="goals"]')).toContainText('2 / 2');
+      await expect(page.locator('[data-review-metric="findings"]')).toContainText('3 / 3');
+
+      const finalSpec = YAML.parse(fs.readFileSync(path.join(tmpDir, 'sitespec.yaml'), 'utf8'));
+      const srv = finalSpec.pages.find((p: any) => p.id === 'page-services');
+      expect(srv).toBeTruthy();
+      expect(srv.sections.find((s: any) => s.componentType === 'feature-grid').props.items[2].title).toBe('Same-day regional dispatch');
+      expect(finalSpec.designSystem.brand.personality).toEqual(['precise', 'reliable', 'industrial']);
+    } finally {
+      await studio.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

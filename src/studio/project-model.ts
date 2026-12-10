@@ -6,6 +6,12 @@ import { etagOf } from "../blueprint/spec-editor.js";
 import { computeContentHash } from "../canonical/hash.js";
 import { validateSiteSpec } from "../validator/index.js";
 import { getContrastRatio } from "../validator/wcag-contrast.js";
+import {
+  getAvailableSectionCatalog,
+  getRepeatableListSpecs,
+  resolveDefaultTargetPageId,
+  type RepeatableListSpec
+} from "./section-catalog.js";
 
 /**
  * What the Studio shows, worked out once from the specification.
@@ -55,7 +61,23 @@ export interface Stage {
   checks: StageCheck[];
 }
 
+export interface BriefView {
+  siteName: string;
+  tagline: string;
+  primaryDomain: string;
+  legalName: string;
+  brandName: string;
+  industry: string;
+  summary: string;
+  valueProposition: string;
+  primaryEmail: string;
+}
+
 export interface DesignView {
+  personality: string[];
+  visualDensity: string;
+  surfaceStyle: string;
+  cornerStyle: string;
   actionPrimary: string;
   actionSecondary: string;
   backgroundPrimary: string;
@@ -65,6 +87,19 @@ export interface DesignView {
   bodyFont: string;
   radiusLg: string;
   contrastRatio: number;
+}
+
+export interface ReviewSummary {
+  audiencesTotal: number;
+  audiencesServed: number;
+  goalsTotal: number;
+  goalsSupported: number;
+  findingsTotal: number;
+  findingsCited: number;
+  errorCount: number;
+  warningCount: number;
+  placeholderCount: number;
+  readyToApprove: boolean;
 }
 
 export interface ProjectModel {
@@ -78,8 +113,11 @@ export interface ProjectModel {
   current: StageId;
   next?: NextAction;
   placeholderCount: number;
+  brief: BriefView;
   research: ResearchView;
   design: DesignView;
+  sectionCatalog: Array<{ type: string; label: string; description: string }>;
+  reviewSummary: ReviewSummary;
 }
 
 export interface ResearchView {
@@ -91,6 +129,8 @@ export interface ResearchView {
     id: string;
     title: string;
     path: string;
+    isHome: boolean;
+    inPrimaryNav: boolean;
     purpose?: string;
     rationale?: string;
     audienceIds: string[];
@@ -310,6 +350,26 @@ export function buildProjectModel(specFile: string): ProjectModel {
   const supportByGoal = new Map(report.goals.map((g) => [g.id, g.supportingPageIds]));
   const citedBy = (findingId: string): string[] => pages.filter((p) => Array.isArray(p.evidenceIds) && p.evidenceIds.includes(findingId)).map((p) => String(p.id));
 
+  const primaryNavPageIds = new Set<string>();
+  const navs = arr(spec.navigation);
+  const primaryNav = navs.find((n) => n.placement === "primaryHeader") ?? navs[0];
+  const collectNavPages = (items: Obj[]): void => {
+    for (const item of items) {
+      if (item.targetType === "page" && typeof item.pageId === "string") primaryNavPageIds.add(item.pageId);
+      if (Array.isArray(item.children)) collectNavPages(item.children as Obj[]);
+    }
+  };
+  if (primaryNav) collectNavPages(arr(primaryNav.items));
+
+  const business = (spec.business ?? {}) as Obj;
+  const brand = (spec.designSystem?.brand ?? {}) as Obj;
+  const beforeApproval = new Set<StageId>(["brief", "research", "structure", "design", "build", "review"]);
+  const readyToApprove =
+    !approved &&
+    stages
+      .filter((s) => beforeApproval.has(s.id))
+      .every((s) => s.checks.every((c) => c.id === "approved" || c.pass));
+
   return {
     specFile,
     etag: etagOf(raw),
@@ -320,6 +380,17 @@ export function buildProjectModel(specFile: string): ProjectModel {
     current: stages[currentIdx].id,
     next: nextAction,
     placeholderCount: allPlaceholders.length,
+    brief: {
+      siteName: str(site.name),
+      tagline: str(site.tagline),
+      primaryDomain: str(site.primaryDomain),
+      legalName: str(business.legalName),
+      brandName: str(business.brandName),
+      industry: str(business.industry),
+      summary: str(business.summary),
+      valueProposition: str(business.valueProposition),
+      primaryEmail: str(business.contacts?.primaryEmail)
+    },
     research: {
       audiences: audiences.map((a) => ({ id: str(a.id), name: str(a.name), needs: (a.needs ?? []) as string[], pageIds: pageIdsByAudience.get(str(a.id)) ?? [], unfinished: unfinished(a) })),
       goals: goals.map((g) => ({ id: str(g.id), name: str(g.name), priority: str(g.priority), targetPageId: g.targetPageId, supportingPageIds: supportByGoal.get(str(g.id)) ?? [], unfinished: unfinished(g) })),
@@ -338,6 +409,8 @@ export function buildProjectModel(specFile: string): ProjectModel {
         id: str(p.id),
         title: str(p.title),
         path: str(p.path),
+        isHome: Boolean(p.isHome),
+        inPrimaryNav: primaryNavPageIds.has(str(p.id)),
         purpose: p.purpose,
         rationale: p.rationale,
         audienceIds: (p.audienceIds ?? []) as string[],
@@ -360,6 +433,10 @@ export function buildProjectModel(specFile: string): ProjectModel {
       const bg = str(light.backgroundPrimary) || "#ffffff";
       const text = str(light.textPrimary) || "#111827";
       return {
+        personality: Array.isArray(brand.personality) ? brand.personality.map(String) : [],
+        visualDensity: str(brand.visualDensity) || "balanced",
+        surfaceStyle: str(brand.surfaceStyle) || "subtle-elevation",
+        cornerStyle: str(brand.cornerStyle) || "rounded",
         actionPrimary: str(light.actionPrimary) || "#4f46e5",
         actionSecondary: str(light.actionSecondary) || "#0284c7",
         backgroundPrimary: bg,
@@ -370,7 +447,20 @@ export function buildProjectModel(specFile: string): ProjectModel {
         radiusLg: str(radii.lg) || "12px",
         contrastRatio: getContrastRatio(text, bg) ?? 1
       };
-    })()
+    })(),
+    sectionCatalog: getAvailableSectionCatalog(spec),
+    reviewSummary: {
+      audiencesTotal: audiences.length,
+      audiencesServed: audiences.length - gaps.unservedAudiences.length,
+      goalsTotal: goals.length,
+      goalsSupported: goals.length - gaps.goalsWithoutSupport.length,
+      findingsTotal: findings.length,
+      findingsCited: findings.length - gaps.uncitedFindings.length,
+      errorCount: validation.errors.length,
+      warningCount: validation.warnings.length,
+      placeholderCount: allPlaceholders.length,
+      readyToApprove
+    }
   };
 }
 
@@ -390,6 +480,10 @@ export interface SectionLocation {
   props: Record<string, unknown>;
   /** Which props are plain strings (safe to offer as a text field) and under which path segments, relative to `editPath`. */
   editableFields: Array<{ path: Array<string | number>; label: string; value: string }>;
+  /** CTA targetPageId references found in props, rendered as page pickers rather than free text. */
+  ctaFields: Array<{ path: Array<string | number>; label: string; targetPageId: string }>;
+  /** Repeatable lists inside props (items, steps, tiers, rows, badgeItems) that support Add/Remove. */
+  repeatableLists: RepeatableListSpec[];
 }
 
 const humanizeField = (segments: Array<string | number>): string => {
@@ -435,14 +529,44 @@ function findEditableFields(props: Obj): SectionLocation["editableFields"] {
   return out;
 }
 
+function findCtaFields(props: Obj): SectionLocation["ctaFields"] {
+  const out: SectionLocation["ctaFields"] = [];
+  const walk = (node: unknown, relPath: Array<string | number>, depth: number): void => {
+    if (depth > 4 || node === null || node === undefined) return;
+    if (Array.isArray(node)) {
+      node.forEach((item, idx) => walk(item, [...relPath, idx], depth + 1));
+      return;
+    }
+    if (typeof node === "object") {
+      const obj = node as Obj;
+      if (typeof obj.targetPageId === "string") {
+        out.push({
+          path: ["props", ...relPath, "targetPageId"],
+          label: `${humanizeField(relPath)} target page`,
+          targetPageId: obj.targetPageId
+        });
+      }
+      for (const [key, value] of Object.entries(obj)) {
+        if (typeof value === "object" && value !== null) {
+          walk(value, [...relPath, key], depth + 1);
+        }
+      }
+    }
+  };
+  walk(props, [], 0);
+  return out;
+}
+
 /** Finds where a section lives, so a click in the live preview can open the right part of the spec. */
 export function locateSection(specFile: string, sectionId: string): SectionLocation | undefined {
   const spec = YAML.parse(fs.readFileSync(specFile, "utf8")) as Obj;
+  const defaultTargetPageId = resolveDefaultTargetPageId(spec);
   for (const page of arr(spec.pages)) {
     const sections = arr(page.sections);
     const index = sections.findIndex((s) => s.id === sectionId);
     if (index !== -1) {
       const props = (sections[index].props ?? {}) as Obj;
+      const componentType = str(sections[index].componentType);
       return {
         pageId: str(page.id),
         pageTitle: str(page.title),
@@ -452,10 +576,12 @@ export function locateSection(specFile: string, sectionId: string): SectionLocat
         sectionCount: sections.length,
         canMoveUp: index > 0,
         canMoveDown: index < sections.length - 1,
-        componentType: str(sections[index].componentType),
+        componentType,
         editPath: ["pages", { id: str(page.id) }, "sections", { id: sectionId }],
         props,
-        editableFields: findEditableFields(props)
+        editableFields: findEditableFields(props),
+        ctaFields: findCtaFields(props),
+        repeatableLists: getRepeatableListSpecs(componentType, props, defaultTargetPageId)
       };
     }
   }

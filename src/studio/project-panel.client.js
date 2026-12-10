@@ -1,5 +1,6 @@
 /*
- * The Studio's Project screen: the seven stages of building a site, what to do next, and the research assistant.
+ * The Studio's Project screen: the seven stages of building a site, rich per-stage editors,
+ * interactive sitemap & section builder, click-to-edit, and the research assistant.
  *
  * Everything shown comes from the Studio's project API (which is derived from the specification), and every piece
  * of text is written with textContent, never as markup. The panel keeps what a person has typed across redraws.
@@ -21,6 +22,27 @@
     ['competitorReview', 'Competitor review'],
     ['other', 'Other']
   ];
+  var CONFIDENCE_LEVELS = [
+    ['high', 'High'],
+    ['medium', 'Medium'],
+    ['low', 'Low']
+  ];
+  var DENSITY_OPTIONS = [
+    ['spacious', 'Spacious'],
+    ['balanced', 'Balanced'],
+    ['compact', 'Compact']
+  ];
+  var SURFACE_OPTIONS = [
+    ['flat', 'Flat'],
+    ['subtle-elevation', 'Subtle elevation'],
+    ['bordered', 'Bordered'],
+    ['glass', 'Glass']
+  ];
+  var CORNER_OPTIONS = [
+    ['sharp', 'Sharp'],
+    ['rounded', 'Rounded'],
+    ['pill', 'Pill']
+  ];
   var ICON = { done: '\u2713', 'in-progress': '\u25CF', todo: '\u25CB' };
 
   var state = {
@@ -39,9 +61,45 @@
     previewFrameOpen: true,
     selectedSection: null,
     sectionDraft: {},
+    ctaDraft: {},
     sectionNotFound: false,
     designDraft: {},
-    drafts: { value: null, valueFor: '', approvedBy: '', name: '', apiKey: '', noteTitle: '', noteType: 'interview', noteText: '' }
+    briefDraft: {},
+    audienceDrafts: {},
+    goalDrafts: {},
+    sourceDrafts: {},
+    findingDrafts: {},
+    pageDrafts: {},
+    addSectionChoice: {},
+    drafts: {
+      value: null,
+      valueFor: '',
+      approvedBy: '',
+      name: '',
+      apiKey: '',
+      noteTitle: '',
+      noteType: 'interview',
+      noteText: '',
+      newAudienceName: '',
+      newAudienceNeeds: '',
+      newGoalName: '',
+      newGoalPriority: 'secondary',
+      newGoalTargetPage: '',
+      newSourceTitle: '',
+      newSourceType: 'interview',
+      newSourceDate: '',
+      newSourceNotes: '',
+      newFindingStatement: '',
+      newFindingConfidence: 'medium',
+      newFindingImplication: '',
+      newFindingSourceIds: [],
+      newFindingAudienceIds: [],
+      newPageTitle: '',
+      newPagePath: '',
+      newPagePurpose: '',
+      newPageRationale: '',
+      newPageInNav: true
+    }
   };
 
   // ---------------------------------------------------------------- helpers
@@ -57,6 +115,44 @@
     if (props.on) Object.keys(props.on).forEach(function (k) { node.addEventListener(k, props.on[k]); });
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
+  }
+
+  function makeSelect(options, currentValue, attrs, onChange) {
+    return el('select', { className: 'pj-input', attrs: attrs || {}, value: currentValue, on: { change: onChange } }, options.map(function (pair) {
+      var o = el('option', { text: pair[1], attrs: { value: pair[0] } });
+      if (pair[0] === currentValue) o.selected = true;
+      return o;
+    }));
+  }
+
+  function slugify(input, fallback) {
+    var clean = String(input || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    if (!clean || !/^[a-z]/.test(clean)) return (fallback || 'item') + '-' + (clean || '1');
+    return clean;
+  }
+
+  function uniqueId(prefix, label, existing) {
+    var taken = {};
+    (existing || []).forEach(function (item) { taken[typeof item === 'string' ? item : item.id] = true; });
+    var base = slugify(prefix + '-' + label, prefix);
+    if (!taken[base]) return base;
+    for (var i = 2; i < 1000; i++) {
+      var cand = base + '-' + i;
+      if (!taken[cand]) return cand;
+    }
+    return base + '-' + Date.now();
+  }
+
+  function splitList(raw) {
+    return String(raw || '').split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  function toggleInArray(list, id) {
+    var arr = (list || []).slice();
+    var idx = arr.indexOf(id);
+    if (idx === -1) arr.push(id);
+    else arr.splice(idx, 1);
+    return arr;
   }
 
   function api(method, url, body) {
@@ -83,10 +179,11 @@
     return promise.then(function (v) { state.busy = false; render(); return v; }, function (e) { state.busy = false; state.error = { message: String((e && e.message) || e), problems: [] }; render(); });
   }
 
-  /** Sends an edit; if the project is approved, asks first, then repeats with consent. */
-  function edit(ops) {
+  /** Sends any spec-mutating Studio action; handles approval-revocation confirmation and ETag conflicts identically to edit(). */
+  function postAction(url, payload) {
     var send = function (confirmed) {
-      return api('POST', '/api/studio/project/edit', { ops: ops, ifMatch: state.project && state.project.etag, confirmRevokeApproval: confirmed || undefined });
+      var body = Object.assign({}, payload, { ifMatch: state.project && state.project.etag, confirmRevokeApproval: confirmed || undefined });
+      return api('POST', url, body);
     };
     return busy(send(false).then(function (res) {
       if (res.status === 409 && res.json.code === 'APPROVAL_WOULD_BE_REVOKED') {
@@ -96,18 +193,30 @@
       return res;
     }).then(function (res) {
       if (!res) return null;
-      if (res.status === 200) { setProject(res.json.project); state.drafts.value = null; return res; }
-      if (res.status === 409 && res.json.code === 'CONFLICT') { state.error = { message: 'The specification changed somewhere else. It has been reloaded; try your change again.', problems: [] }; return load().then(function () { return null; }); }
+      if (res.status === 200 || res.status === 201) {
+        if (res.json.project) setProject(res.json.project);
+        state.drafts.value = null;
+        return res;
+      }
+      if (res.status === 409 && res.json.code === 'CONFLICT') {
+        state.error = { message: 'The specification changed somewhere else. It has been reloaded; try your change again.', problems: [] };
+        return load().then(function () { return null; });
+      }
       fail(res);
       return null;
     }));
   }
 
-  // ---------------------------------------------------------------- click-to-edit
+  /** Sends an edit; if the project is approved, asks first, then repeats with consent. */
+  function edit(ops) {
+    return postAction('/api/studio/project/edit', { ops: ops });
+  }
 
-  /** A click on a block in the live preview arrives here (forwarded by the preview shell) with the section's id. */
+  // ---------------------------------------------------------------- click-to-edit & section list items
+
   function selectSection(sectionId) {
     state.sectionDraft = {};
+    state.ctaDraft = {};
     state.sectionNotFound = false;
     api('GET', '/api/studio/project/section?id=' + encodeURIComponent(sectionId)).then(function (res) {
       if (res.status === 200) state.selectedSection = res.json.section;
@@ -119,6 +228,7 @@
   function closeSection() {
     state.selectedSection = null;
     state.sectionDraft = {};
+    state.ctaDraft = {};
     state.sectionNotFound = false;
     render();
   }
@@ -127,15 +237,59 @@
     return fieldPath.join('.');
   }
 
+  function valueAtPath(rootObj, relPath) {
+    var cur = rootObj;
+    for (var i = 0; i < relPath.length; i++) {
+      if (cur == null) return undefined;
+      cur = cur[relPath[i]];
+    }
+    return cur;
+  }
+
   function saveSection() {
     var loc = state.selectedSection;
     if (!loc) return;
     var ops = loc.editableFields
       .filter(function (f) { var k = fieldKey(f.path); return k in state.sectionDraft && state.sectionDraft[k] !== f.value; })
       .map(function (f) { return { op: 'set', path: loc.editPath.concat(f.path), value: state.sectionDraft[fieldKey(f.path)] }; });
+    (loc.ctaFields || []).forEach(function (c) {
+      var k = fieldKey(c.path);
+      if (k in state.ctaDraft && state.ctaDraft[k] !== c.targetPageId) {
+        ops.push({ op: 'set', path: loc.editPath.concat(c.path), value: state.ctaDraft[k] });
+      }
+    });
     if (ops.length === 0) { closeSection(); return; }
     edit(ops).then(function (res) {
-      if (res && res.status === 200) selectSection(loc.sectionId); // refresh with the saved values
+      if (res && res.status === 200) selectSection(loc.sectionId);
+    });
+  }
+
+  function addListItem(listSpec) {
+    var loc = state.selectedSection;
+    if (!loc) return;
+    var current = valueAtPath({ props: loc.props }, listSpec.path);
+    if (!Array.isArray(current)) return;
+    var nextArr = current.concat([JSON.parse(JSON.stringify(listSpec.itemTemplate))]);
+    edit([{ op: 'set', path: loc.editPath.concat(listSpec.path), value: nextArr }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Added item to ' + listSpec.label.toLowerCase() + '.';
+        selectSection(loc.sectionId);
+      }
+    });
+  }
+
+  function removeListItem(listSpec, index) {
+    var loc = state.selectedSection;
+    if (!loc) return;
+    var current = valueAtPath({ props: loc.props }, listSpec.path);
+    if (!Array.isArray(current) || current.length <= listSpec.minItems) return;
+    var nextArr = current.slice();
+    nextArr.splice(index, 1);
+    edit([{ op: 'set', path: loc.editPath.concat(listSpec.path), value: nextArr }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Removed item from ' + listSpec.label.toLowerCase() + '.';
+        selectSection(loc.sectionId);
+      }
     });
   }
 
@@ -160,6 +314,329 @@
     });
   }
 
+  function addSection(pageId, componentType) {
+    var catalog = (state.project && state.project.sectionCatalog) || [];
+    var chosen = componentType || state.addSectionChoice[pageId] || (catalog[0] && catalog[0].type);
+    if (!chosen) return;
+    return postAction('/api/studio/project/sections/add', { pageId: pageId, componentType: chosen }).then(function (res) {
+      if (res && res.status === 201) {
+        state.notice = 'Added ' + chosen + ' section.';
+        render();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- brief actions
+
+  function saveBriefProfile() {
+    var b = state.project && state.project.brief;
+    if (!b) return;
+    var d = state.briefDraft;
+    var ops = [];
+    if ('siteName' in d && d.siteName.trim() && d.siteName !== b.siteName) {
+      ops.push({ op: 'set', path: ['site', 'name'], value: d.siteName.trim() });
+      ops.push({ op: 'set', path: ['business', 'brandName'], value: d.siteName.trim() });
+      ops.push({ op: 'set', path: ['business', 'legalName'], value: d.siteName.trim() });
+    }
+    if ('tagline' in d && d.tagline !== b.tagline) ops.push({ op: 'set', path: ['site', 'tagline'], value: d.tagline });
+    if ('primaryDomain' in d && d.primaryDomain !== b.primaryDomain) ops.push({ op: 'set', path: ['site', 'primaryDomain'], value: d.primaryDomain.trim() });
+    if ('industry' in d && d.industry !== b.industry) ops.push({ op: 'set', path: ['business', 'industry'], value: d.industry.trim() });
+    if ('summary' in d && d.summary !== b.summary) ops.push({ op: 'set', path: ['business', 'summary'], value: d.summary });
+    if ('valueProposition' in d && d.valueProposition !== b.valueProposition) ops.push({ op: 'set', path: ['business', 'valueProposition'], value: d.valueProposition });
+    if ('primaryEmail' in d && d.primaryEmail !== b.primaryEmail) ops.push({ op: 'set', path: ['business', 'contacts', 'primaryEmail'], value: d.primaryEmail.trim() });
+    if (ops.length === 0) return;
+    edit(ops).then(function (res) {
+      if (res && res.status === 200) {
+        state.briefDraft = {};
+        state.notice = 'Brief profile saved.';
+        render();
+      }
+    });
+  }
+
+  function addAudience() {
+    var name = state.drafts.newAudienceName.trim();
+    var needs = splitList(state.drafts.newAudienceNeeds);
+    if (!name) { state.error = { message: 'Enter a name for the audience.', problems: [] }; return render(); }
+    if (needs.length === 0) needs = ['Clear information relevant to ' + name];
+    var existing = (state.project && state.project.research && state.project.research.audiences) || [];
+    var id = uniqueId('aud', name, existing);
+    edit([{ op: 'upsert', path: ['site', 'audiences'], value: { id: id, name: name, needs: needs } }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.drafts.newAudienceName = '';
+        state.drafts.newAudienceNeeds = '';
+        state.notice = 'Audience "' + name + '" added.';
+        render();
+      }
+    });
+  }
+
+  function saveAudience(aud) {
+    var draft = state.audienceDrafts[aud.id] || {};
+    var name = ('name' in draft ? draft.name : aud.name).trim();
+    var needs = splitList('needs' in draft ? draft.needs : (aud.needs || []).join(', '));
+    if (!name || needs.length === 0) { state.error = { message: 'Audience needs a name and at least one need.', problems: [] }; return render(); }
+    edit([{ op: 'upsert', path: ['site', 'audiences'], value: { id: aud.id, name: name, needs: needs } }]).then(function (res) {
+      if (res && res.status === 200) {
+        delete state.audienceDrafts[aud.id];
+        state.notice = 'Audience saved.';
+        render();
+      }
+    });
+  }
+
+  function removeAudience(aud) {
+    if (!win.confirm('Remove audience "' + aud.name + '"?')) return;
+    edit([{ op: 'remove', path: ['site', 'audiences'], id: aud.id }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Audience removed.';
+        render();
+      }
+    });
+  }
+
+  function addGoal() {
+    var name = state.drafts.newGoalName.trim();
+    if (!name) { state.error = { message: 'Enter a name for the goal.', problems: [] }; return render(); }
+    var pages = (state.project && state.project.research && state.project.research.pages) || [];
+    var targetPageId = state.drafts.newGoalTargetPage || (pages[0] && pages[0].id) || 'page-home';
+    var existing = (state.project && state.project.research && state.project.research.goals) || [];
+    var id = uniqueId('goal', name, existing);
+    edit([{ op: 'upsert', path: ['site', 'goals'], value: { id: id, name: name, priority: state.drafts.newGoalPriority || 'secondary', targetPageId: targetPageId } }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.drafts.newGoalName = '';
+        state.notice = 'Goal "' + name + '" added.';
+        render();
+      }
+    });
+  }
+
+  function saveGoal(goal) {
+    var draft = state.goalDrafts[goal.id] || {};
+    var name = ('name' in draft ? draft.name : goal.name).trim();
+    var priority = 'priority' in draft ? draft.priority : goal.priority;
+    var targetPageId = 'targetPageId' in draft ? draft.targetPageId : goal.targetPageId;
+    if (!name || !targetPageId) { state.error = { message: 'Goal needs a name and target page.', problems: [] }; return render(); }
+    edit([{ op: 'upsert', path: ['site', 'goals'], value: { id: goal.id, name: name, priority: priority, targetPageId: targetPageId } }]).then(function (res) {
+      if (res && res.status === 200) {
+        delete state.goalDrafts[goal.id];
+        state.notice = 'Goal saved.';
+        render();
+      }
+    });
+  }
+
+  function removeGoal(goal) {
+    if (!win.confirm('Remove goal "' + goal.name + '"?')) return;
+    edit([{ op: 'remove', path: ['site', 'goals'], id: goal.id }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Goal removed.';
+        render();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- research actions
+
+  function addSource() {
+    var title = state.drafts.newSourceTitle.trim();
+    if (!title) { state.error = { message: 'Give the research source a title.', problems: [] }; return render(); }
+    var existing = (state.project && state.project.research && state.project.research.sources) || [];
+    var id = uniqueId('src', title, existing);
+    var src = { id: id, type: state.drafts.newSourceType || 'interview', title: title };
+    var date = state.drafts.newSourceDate.trim();
+    var notes = state.drafts.newSourceNotes.trim();
+    if (date) src.date = date;
+    if (notes) src.notes = notes;
+    edit([{ op: 'upsert', path: ['research', 'sources'], value: src }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.drafts.newSourceTitle = '';
+        state.drafts.newSourceDate = '';
+        state.drafts.newSourceNotes = '';
+        state.notice = 'Research source added.';
+        render();
+      }
+    });
+  }
+
+  function saveSource(src) {
+    var draft = state.sourceDrafts[src.id] || {};
+    var title = ('title' in draft ? draft.title : src.title).trim();
+    var type = 'type' in draft ? draft.type : src.type;
+    var date = ('date' in draft ? draft.date : (src.date || '')).trim();
+    var notes = ('notes' in draft ? draft.notes : (src.notes || '')).trim();
+    if (!title) { state.error = { message: 'Source title cannot be empty.', problems: [] }; return render(); }
+    var val = { id: src.id, type: type, title: title };
+    if (date) val.date = date;
+    if (notes) val.notes = notes;
+    edit([{ op: 'upsert', path: ['research', 'sources'], value: val }]).then(function (res) {
+      if (res && res.status === 200) {
+        delete state.sourceDrafts[src.id];
+        state.notice = 'Research source saved.';
+        render();
+      }
+    });
+  }
+
+  function removeSource(src) {
+    if (!win.confirm('Remove research source "' + src.title + '"?')) return;
+    edit([{ op: 'remove', path: ['research', 'sources'], id: src.id }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Research source removed.';
+        render();
+      }
+    });
+  }
+
+  function addFinding() {
+    var statement = state.drafts.newFindingStatement.trim();
+    if (!statement) { state.error = { message: 'Write the research finding statement.', problems: [] }; return render(); }
+    var r = state.project && state.project.research;
+    var sources = (r && r.sources) || [];
+    var sourceIds = state.drafts.newFindingSourceIds.length ? state.drafts.newFindingSourceIds.slice() : (sources[0] ? [sources[0].id] : []);
+    if (sourceIds.length === 0) { state.error = { message: 'Add a research source before recording a finding.', problems: [] }; return render(); }
+    var id = uniqueId('finding', statement, (r && r.findings) || []);
+    var val = {
+      id: id,
+      statement: statement,
+      sourceIds: sourceIds,
+      confidence: state.drafts.newFindingConfidence || 'medium'
+    };
+    if (state.drafts.newFindingAudienceIds.length > 0) val.audienceIds = state.drafts.newFindingAudienceIds.slice();
+    var implication = state.drafts.newFindingImplication.trim();
+    if (implication) val.implication = implication;
+    edit([{ op: 'upsert', path: ['research', 'findings'], value: val }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.drafts.newFindingStatement = '';
+        state.drafts.newFindingImplication = '';
+        state.drafts.newFindingSourceIds = [];
+        state.drafts.newFindingAudienceIds = [];
+        state.notice = 'Research finding added.';
+        render();
+      }
+    });
+  }
+
+  function saveFinding(f) {
+    var draft = state.findingDrafts[f.id] || {};
+    var statement = ('statement' in draft ? draft.statement : f.statement).trim();
+    var confidence = 'confidence' in draft ? draft.confidence : f.confidence;
+    var implication = ('implication' in draft ? draft.implication : (f.implication || '')).trim();
+    var sourceIds = 'sourceIds' in draft ? draft.sourceIds : (f.sourceIds || []);
+    var audienceIds = 'audienceIds' in draft ? draft.audienceIds : (f.audienceIds || []);
+    if (!statement || sourceIds.length === 0) { state.error = { message: 'A finding requires a statement and at least one source.', problems: [] }; return render(); }
+    var val = { id: f.id, statement: statement, sourceIds: sourceIds, confidence: confidence };
+    if (audienceIds.length > 0) val.audienceIds = audienceIds;
+    if (implication) val.implication = implication;
+    edit([{ op: 'upsert', path: ['research', 'findings'], value: val }]).then(function (res) {
+      if (res && res.status === 200) {
+        delete state.findingDrafts[f.id];
+        state.notice = 'Research finding saved.';
+        render();
+      }
+    });
+  }
+
+  function removeFinding(f) {
+    if (!win.confirm('Remove research finding "' + f.id + '"?')) return;
+    edit([{ op: 'remove', path: ['research', 'findings'], id: f.id }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Research finding removed.';
+        render();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- structure actions
+
+  function addNewPage() {
+    var title = state.drafts.newPageTitle.trim();
+    if (!title) { state.error = { message: 'Give the new page a title.', problems: [] }; return render(); }
+    postAction('/api/studio/project/pages/add', {
+      title: title,
+      path: state.drafts.newPagePath.trim() || undefined,
+      purpose: state.drafts.newPagePurpose.trim() || undefined,
+      rationale: state.drafts.newPageRationale.trim() || undefined,
+      inPrimaryNav: state.drafts.newPageInNav
+    }).then(function (res) {
+      if (res && res.status === 201) {
+        state.drafts.newPageTitle = '';
+        state.drafts.newPagePath = '';
+        state.drafts.newPagePurpose = '';
+        state.drafts.newPageRationale = '';
+        state.drafts.newPageInNav = true;
+        state.notice = 'Added page "' + title + '" at ' + res.json.path + '.';
+        render();
+      }
+    });
+  }
+
+  function savePageMeta(page) {
+    var draft = state.pageDrafts[page.id] || {};
+    var ops = [];
+    if ('title' in draft && draft.title.trim() && draft.title.trim() !== page.title) {
+      ops.push({ op: 'set', path: ['pages', { id: page.id }, 'title'], value: draft.title.trim() });
+    }
+    if ('purpose' in draft && draft.purpose !== (page.purpose || '')) {
+      ops.push({ op: 'set', path: ['pages', { id: page.id }, 'purpose'], value: draft.purpose });
+    }
+    if ('rationale' in draft && draft.rationale !== (page.rationale || '')) {
+      ops.push({ op: 'set', path: ['pages', { id: page.id }, 'rationale'], value: draft.rationale });
+    }
+    if (ops.length === 0) return;
+    edit(ops).then(function (res) {
+      if (res && res.status === 200) {
+        delete state.pageDrafts[page.id];
+        state.notice = 'Page details saved.';
+        render();
+      }
+    });
+  }
+
+  function movePage(fromIdx, toIdx) {
+    edit([{ op: 'move', path: ['pages'], from: fromIdx, to: toIdx }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Sitemap order updated.';
+        render();
+      }
+    });
+  }
+
+  function togglePageNav(page) {
+    postAction('/api/studio/project/pages/nav', { pageId: page.id, include: !page.inPrimaryNav }).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = res.json.inPrimaryNav ? 'Added "' + page.title + '" to header navigation.' : 'Removed "' + page.title + '" from header navigation.';
+        render();
+      }
+    });
+  }
+
+  function removePageById(page) {
+    if (!win.confirm('Remove page "' + page.title + '" (' + page.path + ') and its navigation links?')) return;
+    postAction('/api/studio/project/pages/remove', { pageId: page.id }).then(function (res) {
+      if (res && res.status === 200) {
+        if (state.selectedSection && state.selectedSection.pageId === page.id) state.selectedSection = null;
+        state.notice = 'Page "' + page.title + '" removed.';
+        render();
+      }
+    });
+  }
+
+  function togglePageLink(page, fieldName, targetId) {
+    var nextList = toggleInArray(page[fieldName] || [], targetId);
+    var op = nextList.length > 0
+      ? { op: 'set', path: ['pages', { id: page.id }, fieldName], value: nextList }
+      : { op: 'delete', path: ['pages', { id: page.id }, fieldName] };
+    edit([op]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Updated traceability links on "' + page.title + '".';
+        render();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- design actions
+
   function readableTextOnHex(hex) {
     var m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m) return '#ffffff';
@@ -175,6 +652,21 @@
     var light = ['designSystem', 'colors', 'semantic', 'light'];
     var ops = [];
     var draft = state.designDraft;
+    if ('personality' in draft) {
+      var traits = splitList(draft.personality);
+      if (traits.length > 0 && traits.join(', ') !== (d.personality || []).join(', ')) {
+        ops.push({ op: 'set', path: ['designSystem', 'brand', 'personality'], value: traits });
+      }
+    }
+    if (draft.visualDensity && draft.visualDensity !== d.visualDensity) {
+      ops.push({ op: 'set', path: ['designSystem', 'brand', 'visualDensity'], value: draft.visualDensity });
+    }
+    if (draft.surfaceStyle && draft.surfaceStyle !== d.surfaceStyle) {
+      ops.push({ op: 'set', path: ['designSystem', 'brand', 'surfaceStyle'], value: draft.surfaceStyle });
+    }
+    if (draft.cornerStyle && draft.cornerStyle !== d.cornerStyle) {
+      ops.push({ op: 'set', path: ['designSystem', 'brand', 'cornerStyle'], value: draft.cornerStyle });
+    }
     if (draft.actionPrimary && draft.actionPrimary !== d.actionPrimary) {
       ops.push({ op: 'set', path: light.concat(['actionPrimary']), value: draft.actionPrimary });
       ops.push({ op: 'set', path: light.concat(['textOnBrand']), value: readableTextOnHex(draft.actionPrimary) });
@@ -261,9 +753,15 @@
     else if (state.sectionNotFound) main.appendChild(el('div', { className: 'pj-hint', attrs: { 'data-section-not-found': 'true' }, text: 'That part of the page is not a section this project can edit yet.' }));
     if (state.project.next) main.appendChild(renderNext());
     main.appendChild(renderStage());
-    if (state.selected === 'research') main.appendChild(renderAssistant());
+    if (state.selected === 'brief') renderBriefEditors().forEach(function (card) { main.appendChild(card); });
+    if (state.selected === 'research') {
+      renderResearchManual().forEach(function (card) { main.appendChild(card); });
+      main.appendChild(renderAssistant());
+    }
+    if (state.selected === 'structure') renderStructureBuilder().forEach(function (card) { main.appendChild(card); });
     if (state.selected === 'design') main.appendChild(renderDesignTokens());
     if (state.selected === 'build') main.appendChild(renderPagesOutline());
+    if (state.selected === 'review') main.appendChild(renderReviewSummary());
     if (state.selected === 'publish') main.appendChild(renderPublish());
     shell.appendChild(main);
   }
@@ -340,18 +838,55 @@
   function renderSectionEditor() {
     var loc = state.selectedSection;
     if (!loc) return null;
+    var pages = (state.project && state.project.research && state.project.research.pages) || [];
+    var pageOptions = pages.map(function (p) { return [p.id, (p.title || p.id) + ' (' + p.path + ')']; });
+
     var kids = [
       el('h3', { text: 'Editing: ' + loc.componentType + ' on ' + loc.pageTitle }),
       el('div', { className: 'pj-muted', text: loc.pagePath })
     ];
-    if (loc.editableFields.length === 0) {
-      kids.push(el('div', { className: 'pj-hint', text: 'This section has no plain text to edit here. Change it directly in sitespec.yaml.' }));
+    if (loc.editableFields.length === 0 && (!loc.ctaFields || loc.ctaFields.length === 0)) {
+      kids.push(el('div', { className: 'pj-hint', text: 'This section has no plain text to edit here.' }));
     }
     loc.editableFields.forEach(function (f) {
       var key = fieldKey(f.path);
       var current = key in state.sectionDraft ? state.sectionDraft[key] : f.value;
       kids.push(el('label', { className: 'pj-field-label', text: f.label }));
       kids.push(el('textarea', { className: 'pj-input', attrs: { rows: '2', 'data-section-field': key }, value: current, on: { input: function (e) { state.sectionDraft[key] = e.target.value; } } }));
+    });
+    (loc.ctaFields || []).forEach(function (c) {
+      var key = fieldKey(c.path);
+      var current = key in state.ctaDraft ? state.ctaDraft[key] : c.targetPageId;
+      kids.push(el('label', { className: 'pj-field-label', text: c.label }));
+      kids.push(makeSelect(pageOptions, current, { 'data-cta-field': key }, function (e) { state.ctaDraft[key] = e.target.value; }));
+    });
+    (loc.repeatableLists || []).forEach(function (listSpec) {
+      var key = fieldKey(listSpec.path);
+      var removeBtns = [];
+      for (var idx = 0; idx < listSpec.count; idx++) {
+        (function (itemIdx) {
+          removeBtns.push(el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'remove-list-item', 'data-list-path': key, 'data-item-index': String(itemIdx) },
+            text: 'Remove #' + (itemIdx + 1),
+            disabled: state.busy || listSpec.count <= listSpec.minItems,
+            on: { click: function () { removeListItem(listSpec, itemIdx); } }
+          }));
+        })(idx);
+      }
+      kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-repeatable-list': key } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: listSpec.label + ' (' + listSpec.count + ')' }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'add-list-item', 'data-list-path': key },
+            text: '+ Add item',
+            disabled: state.busy,
+            on: { click: function () { addListItem(listSpec); } }
+          })
+        ]),
+        el('div', { className: 'pj-row' }, removeBtns)
+      ]));
     });
     kids.push(el('div', { className: 'pj-row' }, [
       el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-section' }, text: 'Save section', disabled: state.busy, on: { click: saveSection } }),
@@ -362,15 +897,398 @@
     return el('div', { className: 'pj-card', attrs: { 'data-section-editor': loc.sectionId } }, kids);
   }
 
+  // ---------------------------------------------------------------- brief editors
+
+  function renderBriefEditors() {
+    var b = state.project && state.project.brief;
+    var r = state.project && state.project.research;
+    if (!b || !r) return [];
+
+    var bVal = function (k) { return k in state.briefDraft ? state.briefDraft[k] : (b[k] || ''); };
+    var setB = function (k) { return function (e) { state.briefDraft[k] = e.target.value; }; };
+    var briefInput = function (label, key, placeholder, multiline) {
+      return el('div', { className: 'pj-tok-field' }, [
+        el('label', { className: 'pj-field-label', text: label }),
+        multiline
+          ? el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { input: setB(key) } })
+          : el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { input: setB(key) } })
+      ]);
+    };
+
+    var profileCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-profile' } }, [
+      el('h3', { text: 'Site & business profile' }),
+      el('p', { className: 'pj-muted', text: 'Define the core identity, positioning, and contact email that anchor the rest of the specification.' }),
+      el('div', { className: 'pj-tok-grid' }, [
+        briefInput('Site / brand name', 'siteName', 'Acme Co'),
+        briefInput('Tagline', 'tagline', 'Short, plain-language promise'),
+        briefInput('Primary domain', 'primaryDomain', 'https://example.com'),
+        briefInput('Industry', 'industry', 'e.g. Logistics, Healthcare, Architecture'),
+        briefInput('Contact email', 'primaryEmail', 'hello@example.com')
+      ]),
+      briefInput('Business summary', 'summary', 'What does the business do and for whom?', true),
+      briefInput('Value proposition', 'valueProposition', 'Why should visitors choose this business?', true),
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-brief-profile' }, text: 'Save brief profile', disabled: state.busy, on: { click: saveBriefProfile } })
+    ]);
+
+    var audRows = (r.audiences || []).map(function (aud) {
+      var d = state.audienceDrafts[aud.id] || {};
+      var curName = 'name' in d ? d.name : aud.name;
+      var curNeeds = 'needs' in d ? d.needs : (aud.needs || []).join(', ');
+      return el('div', { className: 'pj-subcard', attrs: { 'data-audience-id': aud.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: aud.id }),
+          el('span', { className: 'pj-muted', text: aud.pageIds.length ? 'Served by ' + aud.pageIds.length + ' page(s)' : 'Not served by any page yet' })
+        ]),
+        el('input', { className: 'pj-input', attrs: { type: 'text', 'data-audience-name': aud.id }, value: curName, on: { input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).name = e.target.value; } } }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Needs (comma-separated)', 'data-audience-needs': aud.id }, value: curNeeds, on: { input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).needs = e.target.value; } } }),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-audience', 'data-id': aud.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveAudience(aud); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-audience', 'data-id': aud.id }, text: 'Remove', disabled: state.busy || r.audiences.length <= 1, on: { click: function () { removeAudience(aud); } } })
+        ])
+      ]);
+    });
+
+    var audiencesCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-audiences' } }, [
+      el('h3', { text: 'Target audiences' }),
+      el('p', { className: 'pj-muted', text: 'List the real groups of people visiting this site and what they need to accomplish.' })
+    ].concat(audRows).concat([
+      el('div', { className: 'pj-subcard' }, [
+        el('strong', { text: 'Add audience' }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Audience name (e.g. Operations managers)', 'data-field': 'newAudienceName' }, value: state.drafts.newAudienceName, on: { input: function (e) { state.drafts.newAudienceName = e.target.value; } } }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Key needs, separated by commas', 'data-field': 'newAudienceNeeds' }, value: state.drafts.newAudienceNeeds, on: { input: function (e) { state.drafts.newAudienceNeeds = e.target.value; } } }),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-audience' }, text: '+ Add audience', disabled: state.busy, on: { click: addAudience } })
+      ])
+    ]));
+
+    var pageOpts = (r.pages || []).map(function (p) { return [p.id, (p.title || p.id) + ' (' + p.path + ')']; });
+    var priorityOpts = [['primary', 'Primary'], ['secondary', 'Secondary']];
+    var goalRows = (r.goals || []).map(function (goal) {
+      var d = state.goalDrafts[goal.id] || {};
+      var curName = 'name' in d ? d.name : goal.name;
+      var curPriority = 'priority' in d ? d.priority : goal.priority;
+      var curTarget = 'targetPageId' in d ? d.targetPageId : (goal.targetPageId || (pageOpts[0] && pageOpts[0][0]) || '');
+      return el('div', { className: 'pj-subcard', attrs: { 'data-goal-id': goal.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: goal.id }),
+          el('span', { className: 'pj-muted', text: goal.supportingPageIds.length ? 'Supported by ' + goal.supportingPageIds.length + ' page(s)' : 'No supporting page yet' })
+        ]),
+        el('input', { className: 'pj-input', attrs: { type: 'text', 'data-goal-name': goal.id }, value: curName, on: { input: function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).name = e.target.value; } } }),
+        el('div', { className: 'pj-tok-grid' }, [
+          makeSelect(priorityOpts, curPriority, { 'data-goal-priority': goal.id }, function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).priority = e.target.value; }),
+          makeSelect(pageOpts, curTarget, { 'data-goal-target': goal.id }, function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).targetPageId = e.target.value; })
+        ]),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-goal', 'data-id': goal.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveGoal(goal); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-goal', 'data-id': goal.id }, text: 'Remove', disabled: state.busy || r.goals.length <= 1, on: { click: function () { removeGoal(goal); } } })
+        ])
+      ]);
+    });
+
+    var newGoalTarget = state.drafts.newGoalTargetPage || (pageOpts[0] && pageOpts[0][0]) || '';
+    var goalsCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-goals' } }, [
+      el('h3', { text: 'Site goals' }),
+      el('p', { className: 'pj-muted', text: 'Define the concrete outcomes this site must drive and the pages where visitors convert.' })
+    ].concat(goalRows).concat([
+      el('div', { className: 'pj-subcard' }, [
+        el('strong', { text: 'Add goal' }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Goal name (e.g. Request a technical consultation)', 'data-field': 'newGoalName' }, value: state.drafts.newGoalName, on: { input: function (e) { state.drafts.newGoalName = e.target.value; } } }),
+        el('div', { className: 'pj-tok-grid' }, [
+          makeSelect(priorityOpts, state.drafts.newGoalPriority, { 'data-field': 'newGoalPriority' }, function (e) { state.drafts.newGoalPriority = e.target.value; }),
+          makeSelect(pageOpts, newGoalTarget, { 'data-field': 'newGoalTargetPage' }, function (e) { state.drafts.newGoalTargetPage = e.target.value; })
+        ]),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-goal' }, text: '+ Add goal', disabled: state.busy, on: { click: addGoal } })
+      ])
+    ]));
+
+    return [profileCard, audiencesCard, goalsCard];
+  }
+
+  // ---------------------------------------------------------------- research manual editors
+
+  function renderResearchManual() {
+    var r = state.project && state.project.research;
+    if (!r) return [];
+    var sources = r.sources || [];
+    var findings = r.findings || [];
+    var audiences = r.audiences || [];
+
+    var srcRows = sources.map(function (src) {
+      var d = state.sourceDrafts[src.id] || {};
+      var curTitle = 'title' in d ? d.title : src.title;
+      var curType = 'type' in d ? d.type : src.type;
+      var curDate = 'date' in d ? d.date : (src.date || '');
+      var curNotes = 'notes' in d ? d.notes : (src.notes || '');
+      return el('div', { className: 'pj-subcard', attrs: { 'data-source-id': src.id } }, [
+        el('strong', { text: src.id }),
+        el('div', { className: 'pj-tok-grid' }, [
+          el('input', { className: 'pj-input', attrs: { type: 'text', 'data-source-title': src.id }, value: curTitle, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; } } }),
+          makeSelect(SOURCE_TYPES, curType, { 'data-source-type': src.id }, function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).type = e.target.value; }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD', 'data-source-date': src.id }, value: curDate, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; } } })
+        ]),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Notes from this source', 'data-source-notes': src.id }, value: curNotes, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; } } }),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-source', 'data-id': src.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveSource(src); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-source', 'data-id': src.id }, text: 'Remove', disabled: state.busy || sources.length <= 1, on: { click: function () { removeSource(src); } } })
+        ])
+      ]);
+    });
+
+    var sourcesCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'research-sources' } }, [
+      el('h3', { text: 'Research sources' }),
+      el('p', { className: 'pj-muted', text: 'Record where your evidence came from—interviews, workshops, surveys, analytics, or competitor scans.' })
+    ].concat(srcRows).concat([
+      el('div', { className: 'pj-subcard' }, [
+        el('strong', { text: 'Add research source' }),
+        el('div', { className: 'pj-tok-grid' }, [
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-field': 'newSourceTitle' }, value: state.drafts.newSourceTitle, on: { input: function (e) { state.drafts.newSourceTitle = e.target.value; } } }),
+          makeSelect(SOURCE_TYPES, state.drafts.newSourceType, { 'data-field': 'newSourceType' }, function (e) { state.drafts.newSourceType = e.target.value; }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD (optional)', 'data-field': 'newSourceDate' }, value: state.drafts.newSourceDate, on: { input: function (e) { state.drafts.newSourceDate = e.target.value; } } })
+        ]),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Summary notes (optional)', 'data-field': 'newSourceNotes' }, value: state.drafts.newSourceNotes, on: { input: function (e) { state.drafts.newSourceNotes = e.target.value; } } }),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-source' }, text: '+ Add source', disabled: state.busy, on: { click: addSource } })
+      ])
+    ]));
+
+    var findingRows = findings.map(function (f) {
+      var d = state.findingDrafts[f.id] || {};
+      var curStmt = 'statement' in d ? d.statement : f.statement;
+      var curConf = 'confidence' in d ? d.confidence : f.confidence;
+      var curImp = 'implication' in d ? d.implication : (f.implication || '');
+      var curSrcIds = 'sourceIds' in d ? d.sourceIds : (f.sourceIds || []);
+      var curAudIds = 'audienceIds' in d ? d.audienceIds : (f.audienceIds || []);
+      return el('div', { className: 'pj-subcard', attrs: { 'data-finding-id': f.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: f.id }),
+          el('span', { className: 'pj-muted', text: f.citedByPageIds.length ? 'Cited on ' + f.citedByPageIds.length + ' page(s)' : 'Not cited on any page yet' })
+        ]),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', 'data-finding-statement': f.id }, value: curStmt, on: { input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; } } }),
+        el('div', { className: 'pj-tok-grid' }, [
+          makeSelect(CONFIDENCE_LEVELS, curConf, { 'data-finding-confidence': f.id }, function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).confidence = e.target.value; }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Implication for the site', 'data-finding-implication': f.id }, value: curImp, on: { input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).implication = e.target.value; } } })
+        ]),
+        el('div', { className: 'pj-row' }, sources.map(function (src) {
+          var active = curSrcIds.indexOf(src.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-finding-source': f.id + ':' + src.id },
+            text: (active ? '\u2713 ' : '+ ') + src.title,
+            on: { click: function () { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).sourceIds = toggleInArray(curSrcIds, src.id); render(); } }
+          });
+        })),
+        el('div', { className: 'pj-row' }, audiences.map(function (aud) {
+          var active = curAudIds.indexOf(aud.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-finding-audience': f.id + ':' + aud.id },
+            text: (active ? '\u2713 ' : '+ ') + aud.name,
+            on: { click: function () { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).audienceIds = toggleInArray(curAudIds, aud.id); render(); } }
+          });
+        })),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-finding', 'data-id': f.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveFinding(f); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-finding', 'data-id': f.id }, text: 'Remove', disabled: state.busy || findings.length <= 1, on: { click: function () { removeFinding(f); } } })
+        ])
+      ]);
+    });
+
+    var findingsCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'research-findings' } }, [
+      el('h3', { text: 'Research findings' }),
+      el('p', { className: 'pj-muted', text: 'Author observed facts manually or accept quote-verified proposals from the assistant below. Every finding can be cited in Structure.' })
+    ].concat(findingRows).concat([
+      el('div', { className: 'pj-subcard' }, [
+        el('strong', { text: 'Add finding manually' }),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'What did the research show?', 'data-field': 'newFindingStatement' }, value: state.drafts.newFindingStatement, on: { input: function (e) { state.drafts.newFindingStatement = e.target.value; } } }),
+        el('div', { className: 'pj-tok-grid' }, [
+          makeSelect(CONFIDENCE_LEVELS, state.drafts.newFindingConfidence, { 'data-field': 'newFindingConfidence' }, function (e) { state.drafts.newFindingConfidence = e.target.value; }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'What does this mean for the site?', 'data-field': 'newFindingImplication' }, value: state.drafts.newFindingImplication, on: { input: function (e) { state.drafts.newFindingImplication = e.target.value; } } })
+        ]),
+        el('div', { className: 'pj-field-label', text: 'Sources' }),
+        el('div', { className: 'pj-row' }, sources.map(function (src) {
+          var active = state.drafts.newFindingSourceIds.indexOf(src.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-new-finding-source': src.id },
+            text: (active ? '\u2713 ' : '+ ') + src.title,
+            on: { click: function () { state.drafts.newFindingSourceIds = toggleInArray(state.drafts.newFindingSourceIds, src.id); render(); } }
+          });
+        })),
+        el('div', { className: 'pj-field-label', text: 'Audiences' }),
+        el('div', { className: 'pj-row' }, audiences.map(function (aud) {
+          var active = state.drafts.newFindingAudienceIds.indexOf(aud.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-new-finding-audience': aud.id },
+            text: (active ? '\u2713 ' : '+ ') + aud.name,
+            on: { click: function () { state.drafts.newFindingAudienceIds = toggleInArray(state.drafts.newFindingAudienceIds, aud.id); render(); } }
+          });
+        })),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-finding' }, text: '+ Add finding', disabled: state.busy, on: { click: addFinding } })
+      ])
+    ]));
+
+    return [sourcesCard, findingsCard];
+  }
+
+  // ---------------------------------------------------------------- structure builder
+
+  function renderStructureBuilder() {
+    var r = state.project && state.project.research;
+    if (!r) return [];
+    var pages = r.pages || [];
+    var audiences = r.audiences || [];
+    var goals = r.goals || [];
+    var findings = r.findings || [];
+    var catalog = (state.project && state.project.sectionCatalog) || [];
+    var catalogOpts = catalog.map(function (c) { return [c.type, c.label]; });
+
+    var addPageCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-add-page' } }, [
+      el('h3', { text: 'Add a page to the sitemap' }),
+      el('p', { className: 'pj-muted', text: 'Shape your site architecture from scratch. New pages start with valid SEO metadata, a Page Header section, and optional header navigation.' }),
+      el('div', { className: 'pj-tok-grid' }, [
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Page title (e.g. Services)', 'data-field': 'newPageTitle' }, value: state.drafts.newPageTitle, on: { input: function (e) { state.drafts.newPageTitle = e.target.value; } } }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'URL path (e.g. /services)', 'data-field': 'newPagePath' }, value: state.drafts.newPagePath, on: { input: function (e) { state.drafts.newPagePath = e.target.value; } } })
+      ]),
+      el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Purpose: what this page must achieve', 'data-field': 'newPagePurpose' }, value: state.drafts.newPagePurpose, on: { input: function (e) { state.drafts.newPagePurpose = e.target.value; } } }),
+      el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Rationale: why this page belongs in the sitemap', 'data-field': 'newPageRationale' }, value: state.drafts.newPageRationale, on: { input: function (e) { state.drafts.newPageRationale = e.target.value; } } }),
+      el('div', { className: 'pj-row' }, [
+        el('button', {
+          className: 'pj-chip' + (state.drafts.newPageInNav ? ' pj-chip-on' : ''),
+          attrs: { 'aria-pressed': String(state.drafts.newPageInNav), 'data-action': 'toggle-new-page-nav' },
+          text: (state.drafts.newPageInNav ? '\u2713 ' : '') + 'Include in primary navigation',
+          on: { click: function () { state.drafts.newPageInNav = !state.drafts.newPageInNav; render(); } }
+        }),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-page' }, text: '+ Add page', disabled: state.busy, on: { click: addNewPage } })
+      ])
+    ]);
+
+    var gapBits = [];
+    if (r.gaps.unservedAudiences.length) gapBits.push('Unserved audiences: ' + r.gaps.unservedAudiences.join(', '));
+    if (r.gaps.goalsWithoutSupport.length) gapBits.push('Unsupported goals: ' + r.gaps.goalsWithoutSupport.join(', '));
+    if (r.gaps.uncitedFindings.length) gapBits.push('Uncited findings: ' + r.gaps.uncitedFindings.join(', '));
+    if (r.gaps.pagesWithoutAudience.length) gapBits.push('Pages missing audience: ' + r.gaps.pagesWithoutAudience.join(', '));
+
+    var sitemapKids = [
+      el('h3', { text: 'Sitemap & page section plans' }),
+      el('p', { className: 'pj-muted', text: 'Reorder pages, link each page to audiences, goals and research findings, and compose every page\u2019s sections from the canonical catalog.' })
+    ];
+    if (gapBits.length > 0) {
+      sitemapKids.push(el('div', { className: 'pj-hint', attrs: { 'data-structure-gaps': 'true' }, text: 'Open traceability gaps \u2014 ' + gapBits.join(' \u00B7 ') }));
+    }
+
+    pages.forEach(function (page, pIdx) {
+      var d = state.pageDrafts[page.id] || {};
+      var curTitle = 'title' in d ? d.title : (page.title || '');
+      var curPurpose = 'purpose' in d ? d.purpose : (page.purpose || '');
+      var curRationale = 'rationale' in d ? d.rationale : (page.rationale || '');
+      var secs = page.sections || [];
+      var chosenType = state.addSectionChoice[page.id] || (catalog[0] && catalog[0].type) || 'feature-grid';
+
+      var secRows = secs.map(function (sec, sIdx) {
+        return el('div', { className: 'pj-sec-row', attrs: { 'data-structure-section': sec.id } }, [
+          el('div', { className: 'pj-sec-info' }, [
+            el('strong', { text: sec.componentType }),
+            el('span', { className: 'pj-muted', text: '  ' + (sec.headline || sec.id) })
+          ]),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'edit-section', 'data-section-id': sec.id }, text: 'Edit', disabled: state.busy, on: { click: function () { selectSection(sec.id); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-up', 'data-section-id': sec.id }, text: '\u2191', disabled: state.busy || sIdx === 0, on: { click: function () { moveSection(page.id, sIdx, sIdx - 1, state.selectedSection && state.selectedSection.sectionId === sec.id ? sec.id : null); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-down', 'data-section-id': sec.id }, text: '\u2193', disabled: state.busy || sIdx === secs.length - 1, on: { click: function () { moveSection(page.id, sIdx, sIdx + 1, state.selectedSection && state.selectedSection.sectionId === sec.id ? sec.id : null); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-section', 'data-section-id': sec.id }, text: 'Remove', disabled: state.busy || secs.length <= 1, on: { click: function () { removeSection(page.id, sec.id); } } })
+          ])
+        ]);
+      });
+
+      sitemapKids.push(el('div', { className: 'pj-subcard', attrs: { 'data-structure-page': page.id } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: (page.title || page.id) + '  (' + page.path + ')' }),
+          page.isHome ? el('span', { className: 'pj-pill pj-pill-ok', text: 'Home' }) : null,
+          page.inPrimaryNav ? el('span', { className: 'pj-pill pj-pill-draft', text: 'Header nav' }) : null
+        ]),
+        el('div', { className: 'pj-row' }, [
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-page-up', 'data-page-id': page.id }, text: '\u2191 Page up', disabled: state.busy || pIdx === 0, on: { click: function () { movePage(pIdx, pIdx - 1); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-page-down', 'data-page-id': page.id }, text: '\u2193 Page down', disabled: state.busy || pIdx === pages.length - 1, on: { click: function () { movePage(pIdx, pIdx + 1); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'toggle-page-nav', 'data-page-id': page.id }, text: page.inPrimaryNav ? 'Hide from nav' : 'Show in nav', disabled: state.busy, on: { click: function () { togglePageNav(page); } } }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-page', 'data-page-id': page.id }, text: 'Remove page', disabled: state.busy || page.isHome || pages.length <= 1, on: { click: function () { removePageById(page); } } })
+        ]),
+        el('div', { className: 'pj-tok-grid' }, [
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Page title', 'data-page-title': page.id }, value: curTitle, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).title = e.target.value; } } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Purpose', 'data-page-purpose': page.id }, value: curPurpose, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).purpose = e.target.value; } } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Rationale', 'data-page-rationale': page.id }, value: curRationale, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).rationale = e.target.value; } } })
+        ]),
+        el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-page-meta', 'data-page-id': page.id }, text: 'Save page details', disabled: state.busy, on: { click: function () { savePageMeta(page); } } }),
+        el('div', { className: 'pj-field-label', text: 'Audiences served' }),
+        el('div', { className: 'pj-row' }, audiences.map(function (aud) {
+          var active = (page.audienceIds || []).indexOf(aud.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-link-kind': 'audience', 'data-link-page': page.id, 'data-link-id': aud.id },
+            text: (active ? '\u2713 ' : '+ ') + aud.name,
+            disabled: state.busy,
+            on: { click: function () { togglePageLink(page, 'audienceIds', aud.id); } }
+          });
+        })),
+        el('div', { className: 'pj-field-label', text: 'Goals supported' }),
+        el('div', { className: 'pj-row' }, goals.map(function (g) {
+          var active = (page.goalIds || []).indexOf(g.id) !== -1;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-link-kind': 'goal', 'data-link-page': page.id, 'data-link-id': g.id },
+            text: (active ? '\u2713 ' : '+ ') + g.name,
+            disabled: state.busy,
+            on: { click: function () { togglePageLink(page, 'goalIds', g.id); } }
+          });
+        })),
+        el('div', { className: 'pj-field-label', text: 'Research findings cited' }),
+        el('div', { className: 'pj-row' }, findings.map(function (f) {
+          var active = (page.evidenceIds || []).indexOf(f.id) !== -1;
+          var label = f.statement.length > 52 ? f.statement.slice(0, 52) + '\u2026' : f.statement;
+          return el('button', {
+            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+            attrs: { 'aria-pressed': String(active), 'data-link-kind': 'finding', 'data-link-page': page.id, 'data-link-id': f.id },
+            text: (active ? '\u2713 ' : '+ ') + label,
+            disabled: state.busy,
+            on: { click: function () { togglePageLink(page, 'evidenceIds', f.id); } }
+          });
+        })),
+        el('div', { className: 'pj-field-label', text: 'Sections on this page (' + secs.length + ')' })
+      ].concat(secRows).concat([
+        el('div', { className: 'pj-row' }, [
+          makeSelect(catalogOpts, chosenType, { 'data-add-section-select': page.id }, function (e) { state.addSectionChoice[page.id] = e.target.value; }),
+          el('button', {
+            className: 'pj-btn pj-primary',
+            attrs: { 'data-action': 'add-section', 'data-page-id': page.id },
+            text: '+ Add section',
+            disabled: state.busy,
+            on: { click: function () { addSection(page.id, state.addSectionChoice[page.id] || chosenType); } }
+          })
+        ])
+      ])));
+    });
+
+    return [addPageCard, el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-sitemap' } }, sitemapKids)];
+  }
+
+  // ---------------------------------------------------------------- design tokens
+
   function renderDesignTokens() {
     var d = state.project && state.project.design;
     if (!d) return null;
-    var val = function (key) { return key in state.designDraft ? state.designDraft[key] : (d[key] || ''); };
+    var val = function (key) {
+      if (key in state.designDraft) return state.designDraft[key];
+      if (key === 'personality') return (d.personality || []).join(', ');
+      return d[key] || '';
+    };
     var setDraft = function (key) { return function (e) { state.designDraft[key] = e.target.value; }; };
     var field = function (label, key, placeholder) {
       return el('div', { className: 'pj-tok-field' }, [
         el('label', { className: 'pj-field-label', text: label }),
         el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-design-field': key }, value: val(key), on: { input: setDraft(key) } })
+      ]);
+    };
+    var selectField = function (label, key, options) {
+      return el('div', { className: 'pj-tok-field' }, [
+        el('label', { className: 'pj-field-label', text: label }),
+        makeSelect(options, val(key), { 'data-design-field': key }, setDraft(key))
       ]);
     };
     var contrastOk = d.contrastRatio >= 4.5;
@@ -379,8 +1297,12 @@
         el('h3', { text: 'Design tokens' }),
         el('span', { className: 'pj-pill ' + (contrastOk ? 'pj-pill-ok' : 'pj-pill-warn'), attrs: { 'data-contrast': String(d.contrastRatio) }, text: 'WCAG contrast ' + d.contrastRatio + ':1' })
       ]),
-      el('p', { className: 'pj-muted', text: 'Update colours, fonts and corner radius through the validated spec editor. Text-on-brand stays readable automatically.' }),
+      el('p', { className: 'pj-muted', text: 'Shape brand personality, density, surface and corner style, semantic colours, fonts and corner radius. Text-on-brand stays readable automatically.' }),
       el('div', { className: 'pj-tok-grid' }, [
+        field('Brand personality (comma-separated)', 'personality', 'clear, direct, calm'),
+        selectField('Visual density', 'visualDensity', DENSITY_OPTIONS),
+        selectField('Surface style', 'surfaceStyle', SURFACE_OPTIONS),
+        selectField('Corner style', 'cornerStyle', CORNER_OPTIONS),
         field('Primary action colour', 'actionPrimary', '#1e3a8a'),
         field('Secondary action colour', 'actionSecondary', '#0284c7'),
         field('Page background', 'backgroundPrimary', '#ffffff'),
@@ -393,15 +1315,20 @@
     ]);
   }
 
+  // ---------------------------------------------------------------- build outline
+
   function renderPagesOutline() {
     var pages = (state.project && state.project.research && state.project.research.pages) || [];
     if (pages.length === 0) return null;
+    var catalog = (state.project && state.project.sectionCatalog) || [];
+    var catalogOpts = catalog.map(function (c) { return [c.type, c.label]; });
     var kids = [
       el('h3', { text: 'Pages & sections' }),
-      el('p', { className: 'pj-muted', text: 'Edit any section\u2019s text (including list items), reorder sections, or remove sections directly from here.' })
+      el('p', { className: 'pj-muted', text: 'Edit any section\u2019s text (including list items and CTA links), add canonical sections, reorder sections, or remove sections directly from here.' })
     ];
     pages.forEach(function (page) {
       var secs = page.sections || [];
+      var chosenType = state.addSectionChoice[page.id] || (catalog[0] && catalog[0].type) || 'feature-grid';
       var secNodes = secs.map(function (sec, idx) {
         return el('div', { className: 'pj-sec-row', attrs: { 'data-outline-section': sec.id } }, [
           el('div', { className: 'pj-sec-info' }, [
@@ -421,9 +1348,43 @@
           el('strong', { text: page.title || page.id }),
           el('span', { className: 'pj-muted', text: '  ' + page.path })
         ])
-      ].concat(secNodes)));
+      ].concat(secNodes).concat([
+        el('div', { className: 'pj-row' }, [
+          makeSelect(catalogOpts, chosenType, { 'data-outline-add-select': page.id }, function (e) { state.addSectionChoice[page.id] = e.target.value; }),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'outline-add-section', 'data-page-id': page.id }, text: '+ Add section', disabled: state.busy, on: { click: function () { addSection(page.id, state.addSectionChoice[page.id] || chosenType); } } })
+        ])
+      ])));
     });
     return el('div', { className: 'pj-card', attrs: { 'data-section': 'pages-outline' } }, kids);
+  }
+
+  // ---------------------------------------------------------------- review summary
+
+  function renderReviewSummary() {
+    var sum = state.project && state.project.reviewSummary;
+    var r = state.project && state.project.research;
+    if (!sum || !r) return null;
+    var metric = function (label, value, ok, key) {
+      return el('div', { className: 'pj-metric', attrs: { 'data-review-metric': key } }, [
+        el('div', { className: 'pj-muted', text: label }),
+        el('strong', { className: ok ? 'pj-ok' : 'pj-open', text: value })
+      ]);
+    };
+    var kids = [
+      el('h3', { text: 'Traceability & readiness summary' }),
+      el('p', { className: 'pj-muted', text: 'Audit every audience, goal, finding, placeholder, and validation rule before recording sign-off.' }),
+      el('div', { className: 'pj-tok-grid' }, [
+        metric('Audiences served', sum.audiencesServed + ' / ' + sum.audiencesTotal, sum.audiencesServed === sum.audiencesTotal && sum.audiencesTotal > 0, 'audiences'),
+        metric('Goals supported', sum.goalsSupported + ' / ' + sum.goalsTotal, sum.goalsSupported === sum.goalsTotal && sum.goalsTotal > 0, 'goals'),
+        metric('Findings cited', sum.findingsCited + ' / ' + sum.findingsTotal, sum.findingsCited === sum.findingsTotal && sum.findingsTotal > 0, 'findings'),
+        metric('Validation', sum.errorCount + ' errors \u00B7 ' + sum.warningCount + ' warnings', sum.errorCount === 0 && sum.warningCount === 0, 'validation'),
+        metric('Placeholders remaining', String(sum.placeholderCount), sum.placeholderCount === 0, 'placeholders')
+      ])
+    ];
+    if (r.gaps.unservedAudiences.length) kids.push(el('div', { className: 'pj-hint', text: 'Unserved audiences: ' + r.gaps.unservedAudiences.join(', ') }));
+    if (r.gaps.goalsWithoutSupport.length) kids.push(el('div', { className: 'pj-hint', text: 'Unsupported goals: ' + r.gaps.goalsWithoutSupport.join(', ') }));
+    if (r.gaps.uncitedFindings.length) kids.push(el('div', { className: 'pj-hint', text: 'Uncited findings: ' + r.gaps.uncitedFindings.join(', ') }));
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'review-summary' } }, kids);
   }
 
   function renderNext() {
@@ -448,7 +1409,12 @@
     } else if (n.kind === 'generate') {
       kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'go-publish' }, text: 'Go to Publish', on: { click: function () { state.selected = 'publish'; state.userPicked = true; render(); } } }));
     } else {
-      kids.push(el('div', { className: 'pj-hint', text: 'Make this change in sitespec.yaml (the preview and these checks update when you save).' }));
+      kids.push(el('button', {
+        className: 'pj-btn',
+        attrs: { 'data-action': 'go-next-stage' },
+        text: 'Open ' + n.stage + ' stage',
+        on: { click: function () { state.selected = n.stage; state.userPicked = true; render(); } }
+      }));
     }
     return el('div', { className: 'pj-next', attrs: { 'data-kind': n.kind } }, kids);
   }
@@ -501,11 +1467,7 @@
       kids.push(el('div', { className: 'pj-hint', attrs: { 'data-usage': 'true' }, text: 'Key set for this session. ' + used + '.' }));
     }
 
-    var typeSelect = el('select', { className: 'pj-input', attrs: { 'data-field': 'noteType' }, on: { change: function (e) { state.drafts.noteType = e.target.value; } } }, SOURCE_TYPES.map(function (t) {
-      var o = el('option', { text: t[1], attrs: { value: t[0] } });
-      if (t[0] === state.drafts.noteType) o.selected = true;
-      return o;
-    }));
+    var typeSelect = makeSelect(SOURCE_TYPES, state.drafts.noteType, { 'data-field': 'noteType' }, function (e) { state.drafts.noteType = e.target.value; });
     kids.push(el('div', { className: 'pj-notes-form' }, [
       el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'What are these notes? e.g. Interviews with six buyers', 'data-field': 'noteTitle' }, value: state.drafts.noteTitle, on: { input: function (e) { state.drafts.noteTitle = e.target.value; } } }),
       typeSelect,
@@ -565,21 +1527,25 @@
     '.pj-pill{padding:.15rem .6rem;border-radius:999px;font-size:.75rem;font-weight:700}',
     '.pj-pill-ok{background:#064e3b;color:#6ee7b7}.pj-pill-draft{background:#1e293b;color:#cbd5e1}.pj-pill-warn{background:#451a03;color:#fcd34d}',
     '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#22304d);border-radius:10px;background:var(--surface,#131b2e);padding:1rem;display:flex;flex-direction:column;gap:.6rem}',
+    '.pj-subcard{border:1px solid var(--border,#22304d);border-radius:8px;background:rgba(255,255,255,.02);padding:.75rem;display:flex;flex-direction:column;gap:.5rem}',
     '.pj-next{border-color:var(--primary,#3b82f6)}.pj-next-label{font-size:.7rem;font-weight:800;text-transform:uppercase;color:var(--primary,#3b82f6)}.pj-next-message{font-weight:600}',
     '.pj-path{font-size:.75rem;color:var(--text-muted,#94a3b8)}.pj-muted,.pj-hint{color:var(--text-muted,#94a3b8);font-size:.8rem}',
     '.pj-input{width:100%;padding:.5rem .6rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit}',
     '.pj-btn{padding:.45rem .9rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--surface-light,#1e293b);color:inherit;cursor:pointer;font:inherit;text-decoration:none;align-self:flex-start}',
     '.pj-btn[disabled]{opacity:.5;cursor:not-allowed}.pj-primary{background:var(--primary,#3b82f6);border-color:var(--primary,#3b82f6)}',
+    '.pj-chip{padding:.3rem .65rem;border-radius:999px;border:1px solid var(--border,#22304d);background:transparent;color:inherit;cursor:pointer;font-size:.78rem}',
+    '.pj-chip-on{background:rgba(59,130,246,.22);border-color:var(--primary,#3b82f6);color:#bfdbfe}',
+    '.pj-metric{border:1px solid var(--border,#22304d);border-radius:8px;padding:.65rem;display:flex;flex-direction:column;gap:.2rem}',
     '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.3rem}.pj-ok{color:var(--success,#10b981)}.pj-open{color:#fca5a5}',
     '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:8px;padding:.7rem}.pj-problem{font-family:monospace;font-size:.75rem;margin-top:.25rem}',
     '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:8px;padding:.6rem}',
     '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:8px;padding:.75rem;display:flex;flex-direction:column;gap:.4rem}',
     '.pj-proposal-statement{font-weight:700}.pj-quote{border-left:3px solid var(--primary,#3b82f6);padding-left:.7rem;color:#cbd5e1;font-style:italic}',
     '.pj-notes-form{display:flex;flex-direction:column;gap:.5rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}',
-    '.pj-live-head{display:flex;align-items:center;gap:.6rem}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
+    '.pj-live-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
     '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#22304d);border-radius:8px;background:#fff}',
     '.pj-field-label{font-size:.75rem;font-weight:700;color:var(--text-muted,#94a3b8);margin-top:.3rem}',
-    '.pj-row{display:flex;gap:.5rem;flex-wrap:wrap}',
+    '.pj-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.pj-row>.pj-input{width:auto;min-width:190px;flex:1}',
     '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem}',
     '.pj-tok-field{display:flex;flex-direction:column;gap:.25rem}',
     '.pj-page-group{border-top:1px solid var(--border,#22304d);padding-top:.6rem;display:flex;flex-direction:column;gap:.45rem}',

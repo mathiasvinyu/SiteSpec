@@ -304,3 +304,141 @@ describe("routes that share a prefix", () => {
     expect(Array.isArray(r.json.projects)).toBe(true);
   });
 });
+
+describe("structural sitemap & section authoring actions", () => {
+  const dir = (): string => workspace("structure-actions");
+
+  beforeAll(async () => {
+    await call("POST", "/api/studio/project/create", { workspaceDir: dir(), name: "Structure Actions Co" });
+  });
+
+  it("adds a new page with valid SEO & nav wiring, rejects duplicate paths, and adds canonical sections", async () => {
+    const beforeRaw = specOf(dir());
+    const p0 = await project(dir());
+
+    const added = await call("POST", "/api/studio/project/pages/add", {
+      workspaceDir: dir(),
+      title: "Services",
+      path: "/services",
+      purpose: "Explain our core delivery services to prospective buyers.",
+      rationale: "Directly addresses primary audience evaluation questions.",
+      inPrimaryNav: true,
+      ifMatch: p0.etag
+    });
+    expect(added.status).toBe(201);
+    expect(added.json.pageId).toBe("page-services");
+    expect(added.json.path).toBe("/services");
+    expect(added.json.project.research.pages.some((pg: any) => pg.id === "page-services" && pg.inPrimaryNav)).toBe(true);
+
+    // Duplicate path is refused cleanly
+    const dup = await call("POST", "/api/studio/project/pages/add", {
+      workspaceDir: dir(),
+      title: "Services Duplicate",
+      path: "/services"
+    });
+    expect(dup.status).toBe(409);
+    expect(dup.json.code).toBe("DUPLICATE_PATH");
+
+    // Homepage path "/" is refused cleanly
+    const homeDup = await call("POST", "/api/studio/project/pages/add", {
+      workspaceDir: dir(),
+      title: "Second Home",
+      path: "/"
+    });
+    expect(homeDup.status).toBe(400);
+
+    // Add canonical sections to the new page
+    const addGrid = await call("POST", "/api/studio/project/sections/add", {
+      workspaceDir: dir(),
+      pageId: "page-services",
+      componentType: "feature-grid"
+    });
+    expect(addGrid.status).toBe(201);
+    expect(addGrid.json.componentType).toBe("feature-grid");
+
+    const addFaq = await call("POST", "/api/studio/project/sections/add", {
+      workspaceDir: dir(),
+      pageId: "page-services",
+      componentType: "faq-accordion"
+    });
+    expect(addFaq.status).toBe(201);
+
+    // Locate the newly added feature-grid and check repeatableLists
+    const located = await call("GET", `/api/studio/project/section?id=${encodeURIComponent(addGrid.json.sectionId)}&${q(dir())}`);
+    expect(located.status).toBe(200);
+    expect(located.json.section.repeatableLists).toHaveLength(1);
+    expect(located.json.section.repeatableLists[0].path).toEqual(["props", "items"]);
+
+    // Unsupported section type rejected cleanly
+    const badSec = await call("POST", "/api/studio/project/sections/add", {
+      workspaceDir: dir(),
+      pageId: "page-services",
+      componentType: "not-a-real-component"
+    });
+    expect(badSec.status).toBe(400);
+    expect(badSec.json.code).toBe("UNSUPPORTED_SECTION");
+
+    // YAML comments preserved if present, and spec changed validly
+    expect(specOf(dir())).not.toBe(beforeRaw);
+  });
+
+  it("toggles primary nav, refuses removing home page, and cleans up nav links when removing a page", async () => {
+    const hideNav = await call("POST", "/api/studio/project/pages/nav", {
+      workspaceDir: dir(),
+      pageId: "page-services",
+      include: false
+    });
+    expect(hideNav.status).toBe(200);
+    expect(hideNav.json.project.research.pages.find((pg: any) => pg.id === "page-services").inPrimaryNav).toBe(false);
+
+    const showNav = await call("POST", "/api/studio/project/pages/nav", {
+      workspaceDir: dir(),
+      pageId: "page-services",
+      include: true
+    });
+    expect(showNav.status).toBe(200);
+    expect(showNav.json.project.research.pages.find((pg: any) => pg.id === "page-services").inPrimaryNav).toBe(true);
+
+    // Cannot remove homepage
+    const rmHome = await call("POST", "/api/studio/project/pages/remove", {
+      workspaceDir: dir(),
+      pageId: "page-home"
+    });
+    expect(rmHome.status).toBe(422);
+    expect(rmHome.json.code).toBe("CANNOT_REMOVE_HOME");
+
+    // Remove page-services and confirm its nav item is cleaned up atomically
+    const rmServices = await call("POST", "/api/studio/project/pages/remove", {
+      workspaceDir: dir(),
+      pageId: "page-services"
+    });
+    expect(rmServices.status).toBe(200);
+    const parsed = YAML.parse(specOf(dir()));
+    expect(parsed.pages.some((pg: any) => pg.id === "page-services")).toBe(false);
+    expect(parsed.navigation[0].items.some((item: any) => item.pageId === "page-services")).toBe(false);
+  });
+
+  it("enforces approval revocation confirmation on structural page/section additions", async () => {
+    const approvedDir = workspace("structure-approved");
+    fs.mkdirSync(approvedDir, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(approvedDir, "sitespec.yaml"));
+
+    const refused = await call("POST", "/api/studio/project/pages/add", {
+      workspaceDir: approvedDir,
+      title: "Case Studies",
+      path: "/case-studies"
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
+
+    const confirmed = await call("POST", "/api/studio/project/pages/add", {
+      workspaceDir: approvedDir,
+      title: "Case Studies",
+      path: "/case-studies",
+      confirmRevokeApproval: true
+    });
+    expect(confirmed.status).toBe(201);
+    expect(confirmed.json.revokedApproval).toBe(true);
+    expect(confirmed.json.project.lifecycle).toBe("draft");
+  });
+});

@@ -7,7 +7,15 @@ import { evaluateGenerationGate } from "../cli/generation-gate.js";
 import { runGenerateCommand } from "../cli/generate-command.js";
 import type { PreviewManager } from "./preview-manager.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
-import { approveProject, NotReadyError } from "./project-actions.js";
+import {
+  ActionInputError,
+  addPage,
+  addSectionToPage,
+  approveProject,
+  NotReadyError,
+  removePage,
+  setPagePrimaryNav
+} from "./project-actions.js";
 import { buildProjectModel, locateSection } from "./project-model.js";
 
 export interface ProjectRouteContext {
@@ -131,6 +139,51 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
       return sendJson(200, { success: true, changed: result.changed, revokedApproval: result.revokedApproval, introducedWarnings: result.introducedWarnings, project: buildProjectModel(specFile) }), true;
     }
 
+    if (url.pathname === "/api/studio/project/pages/add" && req.method === "POST") {
+      const result = addPage(specFile, {
+        title: body.title,
+        path: body.path,
+        purpose: body.purpose,
+        rationale: body.rationale,
+        inPrimaryNav: body.inPrimaryNav !== false,
+        audienceIds: Array.isArray(body.audienceIds) ? body.audienceIds.map(String) : undefined,
+        goalIds: Array.isArray(body.goalIds) ? body.goalIds.map(String) : undefined,
+        evidenceIds: Array.isArray(body.evidenceIds) ? body.evidenceIds.map(String) : undefined,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(201, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/pages/remove" && req.method === "POST") {
+      const result = removePage(specFile, {
+        pageId: body.pageId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/pages/nav" && req.method === "POST") {
+      const result = setPagePrimaryNav(specFile, {
+        pageId: body.pageId,
+        include: body.include === true,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/sections/add" && req.method === "POST") {
+      const result = addSectionToPage(specFile, {
+        pageId: body.pageId,
+        componentType: body.componentType,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(201, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
     if (url.pathname === "/api/studio/project/approve" && req.method === "POST") {
       const result = approveProject(specFile, { approvedBy: body.approvedBy, ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined });
       return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
@@ -156,6 +209,7 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
     return sendJson(404, { success: false, code: "NOT_FOUND", error: "Unknown project route." }), true;
   } catch (err) {
     if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON()), true;
+    if (err instanceof ActionInputError) return sendJson(err.status, { success: false, code: err.code, error: err.message }), true;
     if (err instanceof NotReadyError) return sendJson(422, { success: false, code: "NOT_READY", error: err.message, problems: err.problems }), true;
     if (err instanceof BadRequest) return sendJson(400, { success: false, code: err.code, error: err.message }), true;
     return sendJson(500, { success: false, error: (err as Error).message }), true;
