@@ -71,6 +71,11 @@ export interface BriefView {
   summary: string;
   valueProposition: string;
   primaryEmail: string;
+  authorName: string;
+  projectDescription: string;
+  defaultSeoDescription: string;
+  brandVoiceTone: string[];
+  brandVoiceGuidelines: string[];
 }
 
 export interface DesignView {
@@ -100,6 +105,7 @@ export interface ReviewSummary {
   warningCount: number;
   placeholderCount: number;
   readyToApprove: boolean;
+  diagnostics: Array<{ severity: "error" | "warning"; code: string; path?: string; message: string }>;
 }
 
 export interface ContentFieldView {
@@ -173,9 +179,10 @@ export interface ProjectModel {
 }
 
 export interface ResearchView {
+  iaRationale?: string;
   audiences: Array<{ id: string; name: string; needs: string[]; pageIds: string[]; unfinished: boolean }>;
   goals: Array<{ id: string; name: string; priority: string; targetPageId?: string; supportingPageIds: string[]; unfinished: boolean }>;
-  sources: Array<{ id: string; type: string; title: string; date?: string; notes?: string; unfinished: boolean }>;
+  sources: Array<{ id: string; type: string; title: string; date?: string; participants?: string; notes?: string; unfinished: boolean }>;
   findings: Array<{ id: string; statement: string; confidence: string; sourceIds: string[]; audienceIds: string[]; implication?: string; citedByPageIds: string[]; unfinished: boolean }>;
   pages: Array<{
     id: string;
@@ -185,6 +192,8 @@ export interface ResearchView {
     inPrimaryNav: boolean;
     purpose?: string;
     rationale?: string;
+    seoTitle?: string;
+    seoDescription?: string;
     audienceIds: string[];
     goalIds: string[];
     evidenceIds: string[];
@@ -282,7 +291,7 @@ export function buildProjectModel(specFile: string): ProjectModel {
   const researchChecks: StageCheck[] = [
     need("research", "source-exists", "At least one research source", sources.length > 0, "Record where your evidence came from", "$.research.sources"),
     need("research", "finding-exists", "At least one finding", findings.length > 0, "Write down one thing the research showed", "$.research.findings"),
-    placeholderCheck("research", "research-text", "Research", research, "$.research"),
+    placeholderCheck("research", "research-text", "Research", { sources: research.sources, findings: research.findings }, "$.research"),
     {
       id: "findings-cite-sources",
       label: "Every finding cites a source",
@@ -323,7 +332,7 @@ export function buildProjectModel(specFile: string): ProjectModel {
       detail: gaps.uncitedFindings.length ? `Uncited: ${gaps.uncitedFindings.join(", ")}` : undefined,
       action: gaps.uncitedFindings.length ? { stage: "structure", kind: "link", message: `Cite "${gaps.uncitedFindings[0]}" on the page it justifies`, path: "$.pages" } : undefined
     },
-    placeholderCheck("structure", "page-rationale", "Page purposes and rationales", pages.map((p) => ({ purpose: p.purpose, rationale: p.rationale })), "$.pages")
+    placeholderCheck("structure", "page-rationale", "Page purposes and rationales", pages.map((p) => ({ purpose: p.purpose, rationale: p.rationale })), "$.pages", [[research.iaRationale, "$.research.iaRationale"]])
   ];
 
   // ---- 4. design
@@ -478,12 +487,18 @@ export function buildProjectModel(specFile: string): ProjectModel {
       industry: str(business.industry),
       summary: str(business.summary),
       valueProposition: str(business.valueProposition),
-      primaryEmail: str(business.contacts?.primaryEmail)
+      primaryEmail: str(business.contacts?.primaryEmail),
+      authorName: str(arr(spec.metadata?.authors)[0]?.name),
+      projectDescription: str(spec.metadata?.description),
+      defaultSeoDescription: str(site.seo?.defaultDescription),
+      brandVoiceTone: Array.isArray(business.brandVoice?.tone) ? business.brandVoice.tone.map(String) : [],
+      brandVoiceGuidelines: Array.isArray(business.brandVoice?.styleGuidelines) ? business.brandVoice.styleGuidelines.map(String) : []
     },
     research: {
+      iaRationale: typeof research.iaRationale === "string" ? research.iaRationale : undefined,
       audiences: audiences.map((a) => ({ id: str(a.id), name: str(a.name), needs: (a.needs ?? []) as string[], pageIds: pageIdsByAudience.get(str(a.id)) ?? [], unfinished: unfinished(a) })),
       goals: goals.map((g) => ({ id: str(g.id), name: str(g.name), priority: str(g.priority), targetPageId: g.targetPageId, supportingPageIds: supportByGoal.get(str(g.id)) ?? [], unfinished: unfinished(g) })),
-      sources: sources.map((s) => ({ id: str(s.id), type: str(s.type), title: str(s.title), date: s.date, notes: s.notes, unfinished: unfinished(s) })),
+      sources: sources.map((s) => ({ id: str(s.id), type: str(s.type), title: str(s.title), date: s.date, participants: typeof s.participants === "string" ? s.participants : undefined, notes: s.notes, unfinished: unfinished(s) })),
       findings: findings.map((f) => ({
         id: str(f.id),
         statement: str(f.statement),
@@ -502,6 +517,8 @@ export function buildProjectModel(specFile: string): ProjectModel {
         inPrimaryNav: primaryNavPageIds.has(str(p.id)),
         purpose: p.purpose,
         rationale: p.rationale,
+        seoTitle: typeof p.seo?.title === "string" ? p.seo.title : undefined,
+        seoDescription: typeof p.seo?.description === "string" ? p.seo.description : undefined,
         audienceIds: (p.audienceIds ?? []) as string[],
         goalIds: (p.goalIds ?? []) as string[],
         evidenceIds: (p.evidenceIds ?? []) as string[],
@@ -615,7 +632,11 @@ export function buildProjectModel(specFile: string): ProjectModel {
       errorCount: validation.errors.length,
       warningCount: validation.warnings.length,
       placeholderCount: allPlaceholders.length,
-      readyToApprove
+      readyToApprove,
+      diagnostics: [
+        ...validation.errors.map((e) => ({ severity: "error" as const, code: e.code, path: e.path, message: e.message })),
+        ...validation.warnings.map((w) => ({ severity: "warning" as const, code: w.code, path: w.path, message: w.message }))
+      ]
     }
   };
 }

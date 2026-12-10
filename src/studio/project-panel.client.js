@@ -108,6 +108,8 @@
     entryDrafts: {},
     newEntryDrafts: {},
     assetDrafts: {},
+    pageSeoDrafts: {},
+    iaRationaleDraft: null,
     drafts: {
       value: null,
       valueFor: '',
@@ -125,6 +127,7 @@
       newSourceTitle: '',
       newSourceType: 'interview',
       newSourceDate: '',
+      newSourceParticipants: '',
       newSourceNotes: '',
       newFindingStatement: '',
       newFindingConfidence: 'medium',
@@ -443,14 +446,26 @@
     if ('siteName' in d && d.siteName.trim() && d.siteName !== b.siteName) {
       ops.push({ op: 'set', path: ['site', 'name'], value: d.siteName.trim() });
       ops.push({ op: 'set', path: ['business', 'brandName'], value: d.siteName.trim() });
-      ops.push({ op: 'set', path: ['business', 'legalName'], value: d.siteName.trim() });
+      if (!('legalName' in d)) ops.push({ op: 'set', path: ['business', 'legalName'], value: d.siteName.trim() });
     }
+    if ('legalName' in d && d.legalName.trim() && d.legalName !== b.legalName) ops.push({ op: 'set', path: ['business', 'legalName'], value: d.legalName.trim() });
     if ('tagline' in d && d.tagline !== b.tagline) ops.push({ op: 'set', path: ['site', 'tagline'], value: d.tagline });
     if ('primaryDomain' in d && d.primaryDomain !== b.primaryDomain) ops.push({ op: 'set', path: ['site', 'primaryDomain'], value: d.primaryDomain.trim() });
     if ('industry' in d && d.industry !== b.industry) ops.push({ op: 'set', path: ['business', 'industry'], value: d.industry.trim() });
     if ('summary' in d && d.summary !== b.summary) ops.push({ op: 'set', path: ['business', 'summary'], value: d.summary });
     if ('valueProposition' in d && d.valueProposition !== b.valueProposition) ops.push({ op: 'set', path: ['business', 'valueProposition'], value: d.valueProposition });
     if ('primaryEmail' in d && d.primaryEmail !== b.primaryEmail) ops.push({ op: 'set', path: ['business', 'contacts', 'primaryEmail'], value: d.primaryEmail.trim() });
+    if ('authorName' in d && d.authorName.trim() && d.authorName !== b.authorName) ops.push({ op: 'set', path: ['metadata', 'authors', 0, 'name'], value: d.authorName.trim() });
+    if ('projectDescription' in d && d.projectDescription.trim() && d.projectDescription !== b.projectDescription) ops.push({ op: 'set', path: ['metadata', 'description'], value: d.projectDescription.trim() });
+    if ('defaultSeoDescription' in d && d.defaultSeoDescription.trim() && d.defaultSeoDescription !== b.defaultSeoDescription) ops.push({ op: 'set', path: ['site', 'seo', 'defaultDescription'], value: d.defaultSeoDescription.trim() });
+    if ('brandVoiceTone' in d) {
+      var tones = splitList(d.brandVoiceTone);
+      if (tones.length > 0) ops.push({ op: 'set', path: ['business', 'brandVoice', 'tone'], value: tones });
+    }
+    if ('brandVoiceGuidelines' in d) {
+      var guides = splitList(d.brandVoiceGuidelines);
+      if (guides.length > 0) ops.push({ op: 'set', path: ['business', 'brandVoice', 'styleGuidelines'], value: guides });
+    }
     if (ops.length === 0) return;
     edit(ops).then(function (res) {
       if (res && res.status === 200) {
@@ -552,13 +567,16 @@
     var id = uniqueId('src', title, existing);
     var src = { id: id, type: state.drafts.newSourceType || 'interview', title: title };
     var date = state.drafts.newSourceDate.trim();
+    var participants = String(state.drafts.newSourceParticipants || '').trim();
     var notes = state.drafts.newSourceNotes.trim();
     if (date) src.date = date;
+    if (participants) src.participants = participants;
     if (notes) src.notes = notes;
     edit([{ op: 'upsert', path: ['research', 'sources'], value: src }]).then(function (res) {
       if (res && res.status === 200) {
         state.drafts.newSourceTitle = '';
         state.drafts.newSourceDate = '';
+        state.drafts.newSourceParticipants = '';
         state.drafts.newSourceNotes = '';
         state.notice = 'Research source added.';
         render();
@@ -571,10 +589,12 @@
     var title = ('title' in draft ? draft.title : src.title).trim();
     var type = 'type' in draft ? draft.type : src.type;
     var date = ('date' in draft ? draft.date : (src.date || '')).trim();
+    var participants = ('participants' in draft ? draft.participants : (src.participants || '')).trim();
     var notes = ('notes' in draft ? draft.notes : (src.notes || '')).trim();
     if (!title) { state.error = { message: 'Source title cannot be empty.', problems: [] }; return render(); }
     var val = { id: src.id, type: type, title: title };
     if (date) val.date = date;
+    if (participants) val.participants = participants;
     if (notes) val.notes = notes;
     edit([{ op: 'upsert', path: ['research', 'sources'], value: val }]).then(function (res) {
       if (res && res.status === 200) {
@@ -852,6 +872,8 @@
     state.entryDrafts = {};
     state.newEntryDrafts = {};
     state.assetDrafts = {};
+    state.pageSeoDrafts = {};
+    state.iaRationaleDraft = null;
     state.proposals = [];
     state.discarded = 0;
     state.drafts.value = null;
@@ -1094,7 +1116,12 @@
     var r = state.project && state.project.research;
     if (!b || !r) return [];
 
-    var bVal = function (k) { return k in state.briefDraft ? state.briefDraft[k] : (b[k] || ''); };
+    var bVal = function (k) {
+      if (k in state.briefDraft) return state.briefDraft[k];
+      if (k === 'brandVoiceTone') return (b.brandVoiceTone || []).join(', ');
+      if (k === 'brandVoiceGuidelines') return (b.brandVoiceGuidelines || []).join(', ');
+      return b[k] || '';
+    };
     var setB = function (k) { return function (e) { state.briefDraft[k] = e.target.value; }; };
     var focusB = function (k) { return clearTodoOnFocus(function (v) { state.briefDraft[k] = v; }); };
     var briefInput = function (label, key, placeholder, multiline) {
@@ -1108,16 +1135,22 @@
 
     var profileCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-profile' } }, [
       el('h3', { text: 'Site & business profile' }),
-      el('p', { className: 'pj-muted', text: 'Define the core identity, positioning, and contact email that anchor the rest of the specification.' }),
+      el('p', { className: 'pj-muted', text: 'Define the core identity, positioning, brand voice, SEO defaults, and contact email that anchor the specification.' }),
       el('div', { className: 'pj-tok-grid' }, [
         briefInput('Site / brand name', 'siteName', 'Acme Co'),
+        briefInput('Legal entity name', 'legalName', 'Acme Holdings (Pty) Ltd'),
         briefInput('Tagline', 'tagline', 'Short, plain-language promise'),
         briefInput('Primary domain', 'primaryDomain', 'https://example.com'),
-        briefInput('Industry', 'industry', 'e.g. Logistics, Healthcare, Architecture'),
-        briefInput('Contact email', 'primaryEmail', 'hello@example.com')
+        briefInput('Industry', 'industry', 'e.g. Hospitality, Healthcare, Architecture'),
+        briefInput('Contact email', 'primaryEmail', 'hello@example.com'),
+        briefInput('Spec author name', 'authorName', 'Your name'),
+        briefInput('Brand voice tone (comma-separated)', 'brandVoiceTone', 'warm, direct, clear')
       ]),
+      briefInput('Project description', 'projectDescription', 'One line explaining what this website is for'),
+      briefInput('Default SEO meta description (50\u2013160 chars)', 'defaultSeoDescription', 'Concise description shown in search results', true),
       briefInput('Business summary', 'summary', 'What does the business do and for whom?', true),
       briefInput('Value proposition', 'valueProposition', 'Why should visitors choose this business?', true),
+      briefInput('Writing style guidelines (comma-separated)', 'brandVoiceGuidelines', 'Plain language, avoid jargon, lead with outcomes', true),
       el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-brief-profile' }, text: 'Save brief profile', disabled: state.busy, on: { click: saveBriefProfile } })
     ]);
 
@@ -1238,13 +1271,15 @@
       var curTitle = 'title' in d ? d.title : src.title;
       var curType = 'type' in d ? d.type : src.type;
       var curDate = 'date' in d ? d.date : (src.date || '');
+      var curParticipants = 'participants' in d ? d.participants : (src.participants || '');
       var curNotes = 'notes' in d ? d.notes : (src.notes || '');
       return el('div', { className: 'pj-subcard', attrs: { 'data-source-id': src.id } }, [
         el('strong', { text: src.id }),
         el('div', { className: 'pj-tok-grid' }, [
           el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-source-title': src.id }, value: curTitle, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, keydown: onEnterKey(function () { saveSource(src); }) } }),
           makeSelect(SOURCE_TYPES, curType, { 'data-source-type': src.id }, function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).type = e.target.value; }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD', 'data-source-date': src.id }, value: curDate, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; } } })
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD', 'data-source-date': src.id }, value: curDate, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; } } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Participants (optional)', 'data-source-participants': src.id }, value: curParticipants, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).participants = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).participants = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).participants = e.target.value; }, keydown: onEnterKey(function () { saveSource(src); }) } })
         ]),
         el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Notes from this source', 'data-source-notes': src.id }, value: curNotes, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; } } }),
         el('div', { className: 'pj-row' }, [
@@ -1361,6 +1396,35 @@
     var findings = r.findings || [];
     var catalog = (state.project && state.project.sectionCatalog) || [];
     var catalogOpts = catalog.map(function (c) { return [c.type, c.label]; });
+
+    var curIaRationale = state.iaRationaleDraft !== null ? state.iaRationaleDraft : (r.iaRationale || '');
+    var iaRationaleCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'ia-rationale' } }, [
+      el('h3', { text: 'Information architecture rationale' }),
+      el('p', { className: 'pj-muted', text: 'Explain why these pages, in this order, follow from your audiences, goals, and research findings.' }),
+      el('textarea', {
+        className: 'pj-input',
+        attrs: { rows: '2', placeholder: todoHint(r.iaRationale || '') || 'Why this sitemap serves the audiences and goals', 'data-field': 'iaRationale' },
+        value: curIaRationale,
+        on: {
+          focus: clearTodoOnFocus(function (v) { state.iaRationaleDraft = v; }),
+          input: function (e) { state.iaRationaleDraft = e.target.value; },
+          change: function (e) { state.iaRationaleDraft = e.target.value; }
+        }
+      }),
+      el('button', {
+        className: 'pj-btn pj-primary',
+        attrs: { 'data-action': 'save-ia-rationale' },
+        text: 'Save IA rationale',
+        disabled: state.busy,
+        on: { click: function () {
+          var val = String(state.iaRationaleDraft !== null ? state.iaRationaleDraft : (r.iaRationale || '')).trim();
+          if (!val) { state.error = { message: 'Enter an information architecture rationale before saving.', problems: [] }; return render(); }
+          edit([{ op: 'set', path: ['research', 'iaRationale'], value: val }]).then(function (res) {
+            if (res && res.status === 200) { state.iaRationaleDraft = null; state.notice = 'Information architecture rationale saved.'; render(); }
+          });
+        } }
+      })
+    ]);
 
     var addPageCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-add-page' } }, [
       el('h3', { text: 'Add a page to the sitemap' }),
@@ -1486,7 +1550,7 @@
       ])));
     });
 
-    return [addPageCard, el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-sitemap' } }, sitemapKids)];
+    return [iaRationaleCard, addPageCard, el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-sitemap' } }, sitemapKids)];
   }
 
   // ---------------------------------------------------------------- design tokens
@@ -1585,10 +1649,68 @@
           ])
         ]);
       });
+      var seoDraft = state.pageSeoDrafts[page.id] || {};
+      state.pageSeoDrafts[page.id] = seoDraft;
+      var curSeoTitle = 'title' in seoDraft ? seoDraft.title : (page.seoTitle || '');
+      var curSeoDesc = 'description' in seoDraft ? seoDraft.description : (page.seoDescription || '');
+      var descLen = curSeoDesc.trim().length;
+      var descOk = !isTodoText(curSeoDesc) && descLen >= 50 && descLen <= 160;
+      var savePageSeo = function () {
+        var nextTitle = ('title' in seoDraft ? seoDraft.title : (page.seoTitle || '')).trim();
+        var nextDesc = ('description' in seoDraft ? seoDraft.description : (page.seoDescription || '')).trim();
+        var ops = [];
+        if (nextTitle && nextTitle !== page.seoTitle) ops.push({ op: 'set', path: ['pages', { id: page.id }, 'seo', 'title'], value: nextTitle });
+        if (nextDesc && nextDesc !== page.seoDescription) ops.push({ op: 'set', path: ['pages', { id: page.id }, 'seo', 'description'], value: nextDesc });
+        if (ops.length === 0) return;
+        edit(ops).then(function (res) {
+          if (res && res.status === 200) {
+            delete state.pageSeoDrafts[page.id];
+            state.notice = 'Saved SEO metadata for ' + (page.title || page.id) + '.';
+            render();
+          }
+        });
+      };
+
       kids.push(el('div', { className: 'pj-page-group', attrs: { 'data-outline-page': page.id } }, [
         el('div', { className: 'pj-page-head' }, [
           el('strong', { text: page.title || page.id }),
           el('span', { className: 'pj-muted', text: '  ' + page.path })
+        ]),
+        el('div', { className: 'pj-subcard', attrs: { 'data-page-seo': page.id } }, [
+          el('div', { className: 'pj-live-head' }, [
+            el('strong', { text: 'Page SEO metadata' }),
+            el('span', { className: 'pj-pill ' + (descOk ? 'pj-pill-ok' : 'pj-pill-warn'), attrs: { 'data-seo-len': page.id }, text: descLen + ' chars (50\u2013160 recommended)' })
+          ]),
+          el('div', { className: 'pj-tok-grid' }, [
+            el('div', { className: 'pj-tok-field' }, [
+              el('label', { className: 'pj-field-label', text: 'SEO title' }),
+              el('input', {
+                className: 'pj-input',
+                attrs: { type: 'text', placeholder: todoHint(page.seoTitle || '') || 'Page title | Brand', 'data-page-seo-title': page.id },
+                value: curSeoTitle,
+                on: {
+                  focus: clearTodoOnFocus(function (v) { seoDraft.title = v; }),
+                  input: function (e) { seoDraft.title = e.target.value; },
+                  change: function (e) { seoDraft.title = e.target.value; },
+                  keydown: onEnterKey(savePageSeo)
+                }
+              })
+            ]),
+            el('div', { className: 'pj-tok-field' }, [
+              el('label', { className: 'pj-field-label', text: 'SEO meta description (50\u2013160 chars)' }),
+              el('textarea', {
+                className: 'pj-input',
+                attrs: { rows: '2', placeholder: todoHint(page.seoDescription || '') || 'Write a 50-160 character search summary for this page', 'data-page-seo-desc': page.id },
+                value: curSeoDesc,
+                on: {
+                  focus: clearTodoOnFocus(function (v) { seoDraft.description = v; }),
+                  input: function (e) { seoDraft.description = e.target.value; },
+                  change: function (e) { seoDraft.description = e.target.value; }
+                }
+              })
+            ])
+          ]),
+          el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-page-seo', 'data-page-id': page.id }, text: 'Save page SEO', disabled: state.busy, on: { click: savePageSeo } })
         ])
       ].concat(secNodes).concat([
         el('div', { className: 'pj-row' }, [
@@ -1990,6 +2112,36 @@
     if (r.gaps.unservedAudiences.length) kids.push(el('div', { className: 'pj-hint', text: 'Unserved audiences: ' + r.gaps.unservedAudiences.join(', ') }));
     if (r.gaps.goalsWithoutSupport.length) kids.push(el('div', { className: 'pj-hint', text: 'Unsupported goals: ' + r.gaps.goalsWithoutSupport.join(', ') }));
     if (r.gaps.uncitedFindings.length) kids.push(el('div', { className: 'pj-hint', text: 'Uncited findings: ' + r.gaps.uncitedFindings.join(', ') }));
+    (sum.diagnostics || []).slice(0, 8).forEach(function (diag) {
+      kids.push(el('div', { className: 'pj-hint', attrs: { 'data-review-diagnostic': diag.code }, text: '[' + diag.severity.toUpperCase() + '] ' + (diag.path ? humanizeJsonPath(diag.path) + ': ' : '') + diag.message }));
+    });
+    var approved = state.project.lifecycle === 'approved';
+    var signoffKids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('strong', { text: 'Sign-off & approval' }),
+        el('span', { className: 'pj-pill ' + (approved ? 'pj-pill-ok' : (sum.readyToApprove ? 'pj-pill-ok' : 'pj-pill-draft')), text: approved ? 'Approved by ' + state.project.approvedBy : (sum.readyToApprove ? 'Ready for sign-off' : 'Complete remaining items first') })
+      ])
+    ];
+    if (!approved) {
+      signoffKids.push(el('input', {
+        className: 'pj-input',
+        attrs: { type: 'text', placeholder: 'Who is signing off? Name and role (e.g. Nina M., Owner)', 'data-review-field': 'approvedBy' },
+        value: state.drafts.approvedBy,
+        on: { input: function (e) { state.drafts.approvedBy = e.target.value; } }
+      }));
+      signoffKids.push(el('button', {
+        className: 'pj-btn pj-primary',
+        attrs: { 'data-action': 'review-approve' },
+        text: 'Record sign-off',
+        disabled: state.busy || !sum.readyToApprove,
+        on: { click: function () {
+          busy(api('POST', '/api/studio/project/approve', { approvedBy: state.drafts.approvedBy, ifMatch: state.project.etag }).then(function (res) {
+            if (res.status === 200) { setProject(res.json.project); state.notice = 'Signed off by ' + res.json.approvedBy + '.'; } else fail(res);
+          }));
+        } }
+      }));
+    }
+    kids.push(el('div', { className: 'pj-subcard', attrs: { 'data-section': 'review-signoff' } }, signoffKids));
     return el('div', { className: 'pj-card', attrs: { 'data-section': 'review-summary' } }, kids);
   }
 
