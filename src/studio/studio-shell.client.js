@@ -37,32 +37,76 @@ function closeDevToolsMenu() {
 }
 
 let newProjectFolderTouched = false;
+let newProjectLocationTouched = false;
+let settingsSitesDirTouched = false;
+let studioSettings = null;
 function slugifyFolder(raw) {
   return String(raw || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
 }
 
-function syncNewProjectFolder() {
-  if (newProjectFolderTouched) return;
-  const nameInput = document.getElementById('new-project-name');
-  const folderInput = document.getElementById('new-project-folder');
-  if (nameInput && folderInput) folderInput.value = slugifyFolder(nameInput.value);
+async function loadStudioSettings() {
+  try {
+    const res = await fetch('/api/studio/settings');
+    if (res.status === 200) {
+      const data = await res.json();
+      if (data.success) studioSettings = data;
+    }
+  } catch {
+    // non-fatal
+  }
+  return studioSettings;
 }
 
-function openNewProjectModal(event) {
+function updateNewProjectPathPreview() {
+  const locInput = document.getElementById('new-project-location');
+  const folderInput = document.getElementById('new-project-folder');
+  const nameInput = document.getElementById('new-project-name');
+  const previewEl = document.getElementById('new-project-path-preview');
+  if (!previewEl) return;
+  const base = (locInput && locInput.value.trim()) || (studioSettings && studioSettings.displayNewProjectBaseDir) || '~/SiteSpec Sites';
+  const slug = slugifyFolder((folderInput && folderInput.value.trim()) || (nameInput && nameInput.value.trim())) || '<project-folder>';
+  const sep = base.endsWith('/') || base.endsWith('\\') ? '' : '/';
+  previewEl.textContent = 'Will be created at: ' + base + sep + slug;
+}
+
+function syncNewProjectFolder() {
+  if (!newProjectFolderTouched) {
+    const nameInput = document.getElementById('new-project-name');
+    const folderInput = document.getElementById('new-project-folder');
+    if (nameInput && folderInput) folderInput.value = slugifyFolder(nameInput.value);
+  }
+  updateNewProjectPathPreview();
+}
+
+async function openNewProjectModal(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('project-switcher-menu');
   if (menu) menu.classList.remove('active');
   closeDevToolsMenu();
   newProjectFolderTouched = false;
+  newProjectLocationTouched = false;
   const nameInput = document.getElementById('new-project-name');
   const folderInput = document.getElementById('new-project-folder');
+  const locInput = document.getElementById('new-project-location');
+  const saveDefaultBox = document.getElementById('new-project-save-default');
   const errBox = document.getElementById('new-project-error');
   if (nameInput) nameInput.value = '';
   if (folderInput) folderInput.value = '';
+  if (saveDefaultBox) saveDefaultBox.checked = false;
   if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+  if (locInput && studioSettings) {
+    locInput.value = studioSettings.displayNewProjectBaseDir || studioSettings.newProjectBaseDir || '';
+  }
+  updateNewProjectPathPreview();
   const modal = document.getElementById('new-project-modal');
   if (modal) modal.style.display = 'flex';
   if (nameInput) setTimeout(() => nameInput.focus(), 20);
+
+  const fresh = await loadStudioSettings();
+  if (fresh && locInput && !newProjectLocationTouched) {
+    locInput.value = fresh.displayNewProjectBaseDir || fresh.newProjectBaseDir || '';
+    updateNewProjectPathPreview();
+  }
 }
 
 function closeNewProjectModal() {
@@ -73,10 +117,14 @@ function closeNewProjectModal() {
 async function submitNewProject() {
   const nameInput = document.getElementById('new-project-name');
   const folderInput = document.getElementById('new-project-folder');
+  const locInput = document.getElementById('new-project-location');
+  const saveDefaultBox = document.getElementById('new-project-save-default');
   const errBox = document.getElementById('new-project-error');
   const btn = document.getElementById('btn-confirm-new-project');
   const name = (nameInput ? nameInput.value : '').trim();
   const folder = (folderInput ? folderInput.value : '').trim();
+  const baseDir = (locInput ? locInput.value : '').trim();
+  const saveAsDefault = Boolean(saveDefaultBox && saveDefaultBox.checked);
 
   if (!name) {
     if (errBox) { errBox.textContent = 'Give the new project a name.'; errBox.classList.add('active'); }
@@ -90,11 +138,17 @@ async function submitNewProject() {
     const res = await fetch('/api/studio/projects/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, folder: folder || undefined })
+      body: JSON.stringify({
+        name,
+        folder: folder || undefined,
+        baseDir: baseDir || undefined,
+        saveAsDefault: saveAsDefault || undefined
+      })
     });
     const data = await res.json();
     if (res.status === 201 && data.success) {
       currentStatus = data.status;
+      if (data.settings) studioSettings = data.settings;
       const wsEl = document.getElementById('ws-name');
       if (wsEl) wsEl.textContent = data.projectName;
       availableProjects = data.projects || [];
@@ -107,7 +161,7 @@ async function submitNewProject() {
       } else if (window.SiteSpecProject) {
         window.SiteSpecProject.refresh();
       }
-      showStudioToast('Created project "' + data.projectName + '"', 'success', 'New Project');
+      showStudioToast('Created project "' + data.projectName + '" in ' + data.currentWorkspace, 'success', 'New Project');
     } else {
       if (errBox) { errBox.textContent = data.error || 'Could not create project.'; errBox.classList.add('active'); }
     }
@@ -115,6 +169,91 @@ async function submitNewProject() {
     if (errBox) { errBox.textContent = err.message || 'Network error while creating project.'; errBox.classList.add('active'); }
   } finally {
     if (btn) btn.disabled = false;
+  }
+}
+
+async function openSitesSettingsModal(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('project-switcher-menu');
+  if (menu) menu.classList.remove('active');
+  closeDevToolsMenu();
+  settingsSitesDirTouched = false;
+  const input = document.getElementById('settings-sites-dir');
+  const meta = document.getElementById('settings-sites-meta');
+  const errBox = document.getElementById('sites-settings-error');
+  if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+  if (studioSettings) {
+    if (input) input.value = studioSettings.displaySitesDir || studioSettings.sitesDir || '';
+    if (meta) meta.textContent = 'Default: ' + (studioSettings.displayDefaultSitesDir || '~/SiteSpec Sites') + ' · Saved in ' + studioSettings.configPath;
+  }
+  const modal = document.getElementById('sites-settings-modal');
+  if (modal) modal.style.display = 'flex';
+  if (input) setTimeout(() => input.focus(), 20);
+  const fresh = await loadStudioSettings();
+  if (fresh) {
+    if (input && !settingsSitesDirTouched) input.value = fresh.displaySitesDir || fresh.sitesDir || '';
+    if (meta) meta.textContent = 'Default: ' + (fresh.displayDefaultSitesDir || '~/SiteSpec Sites') + ' · Saved in ' + fresh.configPath;
+  }
+}
+
+function closeSitesSettingsModal() {
+  const modal = document.getElementById('sites-settings-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function saveSitesSettings() {
+  const input = document.getElementById('settings-sites-dir');
+  const errBox = document.getElementById('sites-settings-error');
+  const btn = document.getElementById('btn-save-sites-dir');
+  const sitesDir = (input ? input.value : '').trim();
+  if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/studio/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sitesDir })
+    });
+    const data = await res.json();
+    if (res.status === 200 && data.success) {
+      studioSettings = data;
+      availableProjects = data.projects || availableProjects;
+      renderProjectList();
+      closeSitesSettingsModal();
+      showStudioToast('Default Sites folder set to ' + (data.displaySitesDir || data.sitesDir), 'success', 'Sites Folder Saved');
+    } else {
+      if (errBox) { errBox.textContent = data.error || 'Could not save Sites folder.'; errBox.classList.add('active'); }
+    }
+  } catch (err) {
+    if (errBox) { errBox.textContent = err.message || 'Network error saving Sites folder.'; errBox.classList.add('active'); }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function resetSitesSettings() {
+  const input = document.getElementById('settings-sites-dir');
+  const errBox = document.getElementById('sites-settings-error');
+  if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+  try {
+    const res = await fetch('/api/studio/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reset: true })
+    });
+    const data = await res.json();
+    if (res.status === 200 && data.success) {
+      studioSettings = data;
+      availableProjects = data.projects || availableProjects;
+      renderProjectList();
+      if (input) input.value = data.displaySitesDir || data.sitesDir || '';
+      showStudioToast('Reset Sites folder to ' + (data.displaySitesDir || data.sitesDir), 'info', 'Sites Folder Reset');
+    } else if (errBox) {
+      errBox.textContent = data.error || 'Could not reset Sites folder.';
+      errBox.classList.add('active');
+    }
+  } catch (err) {
+    if (errBox) { errBox.textContent = err.message || 'Network error resetting Sites folder.'; errBox.classList.add('active'); }
   }
 }
 
@@ -1026,3 +1165,4 @@ async function applyProposal() {
 // Polling status every 2 seconds
 setInterval(fetchStatus, 2000);
 updateUI();
+loadStudioSettings();
