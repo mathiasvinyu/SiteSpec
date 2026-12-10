@@ -1,0 +1,56 @@
+/*
+ * Tailwind utility layer for generated SiteSpec sites.
+ *
+ * This does NOT replace the per-project design-token system in
+ * tokens.css (generated per spec by resolveTokensToCss) or the
+ * hand-rolled primitives in global.css (.ss-container, .ss-card,
+ * .ss-btn, etc.) — both keep working exactly as before. Tailwind's
+ * utility classes are bridged onto the SAME CSS custom properties
+ * tokens.css already defines, so `bg-action-primary`, `text-ink`,
+ * `rounded-card` and friends automatically pick up each project's
+ * own brand colors, fonts, radii and spacing with no per-site
+ * Tailwind config. Use Tailwind utilities for new/custom sections;
+ * the generated block registry components keep using the existing
+ * .ss-* primitives untouched.
+ */
+@import "tailwindcss";
+
+/* This site's dark mode is a manual [data-theme="dark"] attribute
+   toggle (see ThemeToggle.astro), not the OS color-scheme preference
+   Tailwind's `dark:` variant assumes by default — match it so
+   `dark:` utilities respond to the real toggle. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Every key below is deliberately namespaced ("brand-", "-display",
+ * "-card"/"-btn"/"-site") so it can never collide with a CSS custom
+ * property tokens.css itself emits (those come straight from the
+ * spec's own camelCase keys — backgroundPrimary, actionPrimary,
+ * surfaceCard, borderSubtle, textOnBrand, and so on). A same-name
+ * collision here would make the property reference itself and
+ * silently break theming (an invalid self-referential custom
+ * property resolves to nothing), so keep these names distinct from
+ * anything 02-resolve-tokens.ts generates.
+ */
+@theme {
+  --font-sans: var(--font-body, system-ui, -apple-system, sans-serif);
+  --font-display: var(--font-heading, var(--font-body, system-ui, sans-serif));
+
+  --color-brand-bg: var(--color-bg-primary, #ffffff);
+  --color-brand-bg-soft: var(--color-bg-secondary, #f8fafc);
+  --color-brand-ink: var(--color-text-primary, #0f172a);
+  --color-brand-ink-soft: var(--color-text-secondary, #475569);
+  --color-brand-action: var(--color-action-primary, #1b6650);
+  --color-brand-surface: var(--color-surface-card, #ffffff);
+  --color-brand-border: var(--color-border-subtle, #e2e8f0);
+  --color-brand-border-strong: var(--color-border-strong, #94a3b8);
+  --color-brand-link: var(--color-link-default, var(--color-action-primary, #1b6650));
+  --color-brand-on-action: var(--color-text-on-brand, #ffffff);
+
+  --radius-card: var(--card-radius, 12px);
+  --radius-btn: var(--btn-radius, 8px);
+
+  --shadow-card: var(--card-shadow, var(--shadow-sm));
+
+  --container-site: var(--container-max-width, 1240px);
+}

@@ -83,6 +83,10 @@ export async function generateAstroSite(
     content: resolveTokensToCss(spec)
   });
   files.push({
+    filePath: 'src/styles/tailwind.css',
+    content: readTemplate('styles/tailwind.css')
+  });
+  files.push({
     filePath: 'src/styles/global.css',
     content: readTemplate('styles/global.css.template')
   });
