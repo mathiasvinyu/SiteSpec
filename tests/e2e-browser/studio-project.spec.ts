@@ -310,4 +310,54 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('surfaces top-level + New Project modal, switches projects with live 7-stage refresh, and organizes Dev Tools cleanly', async ({ page }) => {
+    const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-novice-'));
+    const alphaDir = path.join(rootDir, 'alpha-studio');
+    fs.mkdirSync(alphaDir, { recursive: true });
+    fs.copyFileSync(REFERENCE_SPEC, path.join(alphaDir, 'sitespec.yaml'));
+    const studio = await launchStudio(alphaDir, 4187);
+
+    try {
+      await page.goto(studio.url);
+
+      // 1. Top-level + New Project button is immediately visible (not buried in dropdown)
+      const newProjBtn = page.locator('#btn-new-project');
+      await expect(newProjBtn).toBeVisible();
+      await expect(page.locator('#dev-tools-menu')).not.toBeVisible();
+
+      // 2. Open Dev Tools dropdown cleanly
+      await page.locator('#btn-dev-tools').click();
+      await expect(page.locator('#dev-tools-menu')).toBeVisible();
+      await expect(page.locator('#btn-cms-admin')).toBeVisible();
+
+      // 3. Create a brand-new sibling project from the top-level button
+      await newProjBtn.click();
+      await expect(page.locator('#new-project-modal')).toBeVisible();
+      await page.locator('#new-project-name').fill('Harbor Bakery');
+      await expect(page.locator('#new-project-folder')).toHaveValue('harbor-bakery');
+      await page.locator('#btn-confirm-new-project').click();
+
+      // 4. Studio switches cleanly into Harbor Bakery and refreshes the 7-stage Project screen
+      await expect(page.locator('#ws-name')).toHaveText('Harbor Bakery');
+      await expect(page.locator('#tab-project .pj-header h2')).toHaveText('Harbor Bakery');
+      await expect(page.locator('[data-progress="true"]')).toBeVisible();
+      expect(fs.existsSync(path.join(rootDir, 'harbor-bakery', 'sitespec.yaml'))).toBe(true);
+
+      // 5. Guided stage footer advances cleanly from Brief -> Research
+      await page.locator('[data-action="next-stage"]').click();
+      await expect(page.locator('[data-stage="research"]')).toHaveClass(/pj-selected/);
+
+      // 6. Switching back to the original project refreshes the Project screen live
+      await page.locator('.workspace-indicator').click();
+      const origItem = page.locator('#project-list .project-item').filter({ hasNotText: 'Harbor Bakery' }).first();
+      await expect(origItem).toBeVisible();
+      await origItem.click();
+      await expect(page.locator('#tab-project .pj-header h2')).not.toHaveText('Harbor Bakery');
+      await expect(page.locator('[data-lifecycle="approved"]')).toBeVisible();
+    } finally {
+      await studio.stop();
+      fs.rmSync(rootDir, { recursive: true, force: true });
+    }
+  });
 });

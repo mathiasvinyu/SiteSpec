@@ -44,6 +44,15 @@
     ['pill', 'Pill']
   ];
   var ICON = { done: '\u2713', 'in-progress': '\u25CF', todo: '\u25CB' };
+  var STAGE_GUIDE = {
+    brief: 'Start by naming who visits this site, what they need, and the outcomes that make the site worthwhile.',
+    research: 'Capture real evidence from interviews, workshops, or competitor scans—manually or with the quote-verified assistant.',
+    structure: 'Shape your sitemap from scratch: add pages, link audiences, goals and findings, and choose each page\u2019s sections.',
+    design: 'Set the brand\u2019s visual personality, spacing, colours, and fonts. Accessibility contrast is checked automatically.',
+    build: 'Write real copy for every section, refine repeating list items, and verify every button links to the right page.',
+    review: 'Check full traceability, validation, and placeholder status below, then record named sign-off when ready.',
+    publish: 'Generate the approved production site, or build a clearly labelled draft preview at any point.'
+  };
 
   var state = {
     project: null,
@@ -153,6 +162,39 @@
     if (idx === -1) arr.push(id);
     else arr.splice(idx, 1);
     return arr;
+  }
+
+  function humanizeJsonPath(rawPath) {
+    if (!rawPath) return '';
+    return String(rawPath)
+      .replace(/^\$\.?/, '')
+      .replace(/\[(\d+)\]/g, function (_, n) { return ' #' + (Number(n) + 1); })
+      .split('.')
+      .filter(Boolean)
+      .map(function (part) {
+        return part.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function (c) { return c.toUpperCase(); });
+      })
+      .join(' \u2192 ');
+  }
+
+  function hexOrFallback(val, fallback) {
+    return /^#[0-9a-f]{6}$/i.test(String(val || '').trim()) ? String(val).trim() : (fallback || '#3b82f6');
+  }
+
+  function hexContrast(fg, bg) {
+    var lum = function (hex) {
+      var m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+      if (!m) return null;
+      var n = parseInt(m[1], 16);
+      var ch = function (c) { var s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+      return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
+    };
+    var l1 = lum(fg);
+    var l2 = lum(bg);
+    if (l1 === null || l2 === null) return null;
+    var hi = Math.max(l1, l2);
+    var lo = Math.min(l1, l2);
+    return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
   }
 
   function api(method, url, body) {
@@ -722,6 +764,32 @@
     });
   }
 
+  /** Clears stale drafts, open section editors, and preview handles when switching or creating a project workspace. */
+  function resetAndRefresh() {
+    state.selected = null;
+    state.userPicked = false;
+    state.error = null;
+    state.notice = '';
+    state.selectedSection = null;
+    state.sectionDraft = {};
+    state.ctaDraft = {};
+    state.sectionNotFound = false;
+    state.preview = null;
+    state.designDraft = {};
+    state.briefDraft = {};
+    state.audienceDrafts = {};
+    state.goalDrafts = {};
+    state.sourceDrafts = {};
+    state.findingDrafts = {};
+    state.pageDrafts = {};
+    state.addSectionChoice = {};
+    state.proposals = [];
+    state.discarded = 0;
+    state.drafts.value = null;
+    state.drafts.valueFor = '';
+    return load();
+  }
+
   function loadAssistant() {
     return Promise.all([api('GET', '/api/studio/assistant/status'), api('GET', '/api/studio/assistant/notes')]).then(function (r) {
       if (r[0].status === 200) state.assistant = r[0].json;
@@ -763,6 +831,8 @@
     if (state.selected === 'build') main.appendChild(renderPagesOutline());
     if (state.selected === 'review') main.appendChild(renderReviewSummary());
     if (state.selected === 'publish') main.appendChild(renderPublish());
+    var footerNav = renderStageFooter();
+    if (footerNav) main.appendChild(footerNav);
     shell.appendChild(main);
   }
 
@@ -781,7 +851,18 @@
 
   function renderRail() {
     var p = state.project;
-    return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, p.stages.map(function (s) {
+    var doneCount = p.stages.filter(function (s) { return s.status === 'done'; }).length;
+    var pct = p.stages.length ? Math.round((doneCount / p.stages.length) * 100) : 0;
+    var progressCard = el('div', { className: 'pj-progress', attrs: { 'data-progress': 'true' } }, [
+      el('div', { className: 'pj-progress-head' }, [
+        el('span', { className: 'pj-progress-label', text: 'Workflow progress' }),
+        el('strong', { text: doneCount + ' of ' + p.stages.length })
+      ]),
+      el('div', { className: 'pj-progress-bar' }, [
+        el('div', { className: 'pj-progress-fill', attrs: { style: 'width:' + pct + '%' } })
+      ])
+    ]);
+    var stageButtons = p.stages.map(function (s, idx) {
       var passed = s.checks.filter(function (c) { return c.pass; }).length;
       return el('button', {
         className: 'pj-stage pj-' + s.status + (s.id === state.selected ? ' pj-selected' : ''),
@@ -789,10 +870,37 @@
         on: { click: function () { state.selected = s.id; state.userPicked = true; render(); if (s.id === 'research') loadAssistant(); } }
       }, [
         el('span', { className: 'pj-icon', text: ICON[s.status] }),
+        el('span', { className: 'pj-stage-num', text: (idx + 1) + '.' }),
         el('span', { className: 'pj-stage-title', text: s.title }),
         el('span', { className: 'pj-count', text: passed + '/' + s.checks.length })
       ]);
-    }));
+    });
+    return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, [progressCard].concat(stageButtons));
+  }
+
+  function renderStageFooter() {
+    var stages = (state.project && state.project.stages) || [];
+    var idx = -1;
+    for (var i = 0; i < stages.length; i++) {
+      if (stages[i].id === state.selected) { idx = i; break; }
+    }
+    if (idx === -1) return null;
+    var prev = idx > 0 ? stages[idx - 1] : null;
+    var next = idx < stages.length - 1 ? stages[idx + 1] : null;
+    var goTo = function (id) {
+      state.selected = id;
+      state.userPicked = true;
+      render();
+      if (id === 'research') loadAssistant();
+    };
+    return el('div', { className: 'pj-stage-footer', attrs: { 'data-section': 'stage-footer' } }, [
+      prev
+        ? el('button', { className: 'pj-btn', attrs: { 'data-action': 'prev-stage', 'data-target-stage': prev.id }, text: '\u2190 Previous: ' + prev.title, on: { click: function () { goTo(prev.id); } } })
+        : el('span', {}),
+      next
+        ? el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'next-stage', 'data-target-stage': next.id }, text: 'Continue to ' + next.title + ' \u2192', on: { click: function () { goTo(next.id); } } })
+        : el('span', {})
+    ]);
   }
 
   function renderHeader() {
@@ -1285,17 +1393,38 @@
         el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-design-field': key }, value: val(key), on: { input: setDraft(key) } })
       ]);
     };
+    var colorField = function (label, key, placeholder) {
+      var currentHex = val(key);
+      return el('div', { className: 'pj-tok-field' }, [
+        el('label', { className: 'pj-field-label', text: label }),
+        el('div', { className: 'pj-color-row' }, [
+          el('input', {
+            className: 'pj-color-swatch',
+            attrs: { type: 'color', 'aria-label': label + ' picker', 'data-design-swatch': key },
+            value: hexOrFallback(currentHex, placeholder),
+            on: { input: function (e) { state.designDraft[key] = e.target.value; render(); } }
+          }),
+          el('input', {
+            className: 'pj-input',
+            attrs: { type: 'text', placeholder: placeholder || '', 'data-design-field': key },
+            value: currentHex,
+            on: { input: setDraft(key) }
+          })
+        ])
+      ]);
+    };
     var selectField = function (label, key, options) {
       return el('div', { className: 'pj-tok-field' }, [
         el('label', { className: 'pj-field-label', text: label }),
         makeSelect(options, val(key), { 'data-design-field': key }, setDraft(key))
       ]);
     };
-    var contrastOk = d.contrastRatio >= 4.5;
+    var liveRatio = hexContrast(val('textPrimary'), val('backgroundPrimary')) || d.contrastRatio;
+    var contrastOk = liveRatio >= 4.5;
     return el('div', { className: 'pj-card', attrs: { 'data-section': 'design-tokens' } }, [
       el('div', { className: 'pj-live-head' }, [
         el('h3', { text: 'Design tokens' }),
-        el('span', { className: 'pj-pill ' + (contrastOk ? 'pj-pill-ok' : 'pj-pill-warn'), attrs: { 'data-contrast': String(d.contrastRatio) }, text: 'WCAG contrast ' + d.contrastRatio + ':1' })
+        el('span', { className: 'pj-pill ' + (contrastOk ? 'pj-pill-ok' : 'pj-pill-warn'), attrs: { 'data-contrast': String(liveRatio) }, text: 'WCAG contrast ' + liveRatio + ':1' })
       ]),
       el('p', { className: 'pj-muted', text: 'Shape brand personality, density, surface and corner style, semantic colours, fonts and corner radius. Text-on-brand stays readable automatically.' }),
       el('div', { className: 'pj-tok-grid' }, [
@@ -1303,10 +1432,10 @@
         selectField('Visual density', 'visualDensity', DENSITY_OPTIONS),
         selectField('Surface style', 'surfaceStyle', SURFACE_OPTIONS),
         selectField('Corner style', 'cornerStyle', CORNER_OPTIONS),
-        field('Primary action colour', 'actionPrimary', '#1e3a8a'),
-        field('Secondary action colour', 'actionSecondary', '#0284c7'),
-        field('Page background', 'backgroundPrimary', '#ffffff'),
-        field('Primary text colour', 'textPrimary', '#111827'),
+        colorField('Primary action colour', 'actionPrimary', '#1e3a8a'),
+        colorField('Secondary action colour', 'actionSecondary', '#0284c7'),
+        colorField('Page background', 'backgroundPrimary', '#ffffff'),
+        colorField('Primary text colour', 'textPrimary', '#111827'),
         field('Heading font', 'headingFont', 'Plus Jakarta Sans'),
         field('Body font', 'bodyFont', 'Inter'),
         field('Card corner radius (lg)', 'radiusLg', '12px')
@@ -1390,7 +1519,12 @@
   function renderNext() {
     var n = state.project.next;
     var kids = [el('div', { className: 'pj-next-label', text: 'Next step' }), el('div', { className: 'pj-next-message', text: n.message })];
-    if (n.path) kids.push(el('code', { className: 'pj-path', text: n.path }));
+    if (n.path) {
+      kids.push(el('div', { className: 'pj-next-loc' }, [
+        el('span', { className: 'pj-muted', text: humanizeJsonPath(n.path) }),
+        el('code', { className: 'pj-path', text: n.path })
+      ]));
+    }
 
     if (n.kind === 'edit' && n.editPath) {
       var key = JSON.stringify(n.editPath);
@@ -1420,10 +1554,16 @@
   }
 
   function renderStage() {
-    var s = state.project.stages.filter(function (x) { return x.id === state.selected; })[0] || state.project.stages[0];
-    return el('div', { className: 'pj-card', attrs: { 'data-detail': s.id } }, [
-      el('h3', { text: s.title }),
-      el('p', { className: 'pj-muted', text: s.summary }),
+    var stages = state.project.stages;
+    var s = stages.filter(function (x) { return x.id === state.selected; })[0] || stages[0];
+    var stepNum = stages.indexOf(s) + 1;
+    var guide = STAGE_GUIDE[s.id] || s.summary;
+    return el('div', { className: 'pj-card pj-stage-banner', attrs: { 'data-detail': s.id } }, [
+      el('div', { className: 'pj-live-head' }, [
+        el('span', { className: 'pj-pill pj-pill-draft', text: 'Stage ' + stepNum + ' of ' + stages.length }),
+        el('h3', { text: s.title })
+      ]),
+      el('p', { className: 'pj-guide', text: guide }),
       el('ul', { className: 'pj-checks' }, s.checks.map(function (c) {
         return el('li', { className: c.pass ? 'pj-ok' : 'pj-open', attrs: { 'data-check': c.id, 'data-pass': String(c.pass) } }, [
           el('span', { text: (c.pass ? '\u2713 ' : '\u2717 ') + c.label }),
@@ -1516,44 +1656,62 @@
   }
 
   var CSS = [
-    '.pj-shell{display:flex;gap:1rem;height:100%;padding:1.25rem;overflow:auto;color:var(--text,#f8fafc);font-size:.9rem}',
-    '.pj-rail{display:flex;flex-direction:column;gap:.35rem;min-width:200px}',
-    '.pj-stage{display:flex;align-items:center;gap:.6rem;padding:.6rem .75rem;border:1px solid var(--border,#22304d);border-radius:8px;background:var(--surface,#131b2e);color:inherit;cursor:pointer;text-align:left;font:inherit}',
-    '.pj-stage.pj-selected{border-color:var(--primary,#3b82f6)}',
-    '.pj-stage.pj-done .pj-icon{color:var(--success,#10b981)}.pj-stage.pj-in-progress .pj-icon{color:var(--primary,#3b82f6)}.pj-stage.pj-todo{opacity:.7}',
-    '.pj-stage-title{flex:1;font-weight:600}.pj-count{color:var(--text-muted,#94a3b8);font-size:.75rem}',
-    '.pj-main{flex:1;display:flex;flex-direction:column;gap:.9rem;min-width:0}',
-    '.pj-header{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-header h2{margin-right:.4rem}',
-    '.pj-pill{padding:.15rem .6rem;border-radius:999px;font-size:.75rem;font-weight:700}',
+    '.pj-shell{display:flex;gap:1.25rem;height:100%;padding:1.35rem 1.5rem;overflow:auto;color:var(--text,#f8fafc);font-size:.9rem;max-width:1360px;width:100%;margin:0 auto}',
+    '.pj-rail{display:flex;flex-direction:column;gap:.4rem;min-width:230px;width:230px;flex-shrink:0}',
+    '.pj-progress{padding:.75rem .85rem;border:1px solid var(--border,#22304d);border-radius:10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:.45rem;margin-bottom:.25rem}',
+    '.pj-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:.78rem}',
+    '.pj-progress-label{color:var(--text-muted,#94a3b8);font-weight:600}',
+    '.pj-progress-bar{height:6px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}',
+    '.pj-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary,#3b82f6),var(--success,#10b981));transition:width .25s ease}',
+    '.pj-stage{display:flex;align-items:center;gap:.5rem;padding:.65rem .8rem;border:1px solid var(--border,#22304d);border-radius:9px;background:var(--surface,#131b2e);color:inherit;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s ease,background .15s ease}',
+    '.pj-stage:hover{border-color:rgba(59,130,246,.55);background:#172238}',
+    '.pj-stage.pj-selected{border-color:var(--primary,#3b82f6);background:rgba(59,130,246,.14)}',
+    '.pj-stage.pj-done .pj-icon{color:var(--success,#10b981)}.pj-stage.pj-in-progress .pj-icon{color:var(--primary,#3b82f6)}.pj-stage.pj-todo{opacity:.75}',
+    '.pj-stage-num{color:var(--text-muted,#94a3b8);font-size:.78rem;font-weight:700;min-width:1.1rem}',
+    '.pj-stage-title{flex:1;font-weight:600}.pj-count{color:var(--text-muted,#94a3b8);font-size:.74rem}',
+    '.pj-main{flex:1;display:flex;flex-direction:column;gap:1rem;min-width:0;padding-bottom:1.5rem}',
+    '.pj-header{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-header h2{margin-right:.4rem;font-size:1.35rem;letter-spacing:-.02em}',
+    '.pj-pill{padding:.2rem .65rem;border-radius:999px;font-size:.74rem;font-weight:700}',
     '.pj-pill-ok{background:#064e3b;color:#6ee7b7}.pj-pill-draft{background:#1e293b;color:#cbd5e1}.pj-pill-warn{background:#451a03;color:#fcd34d}',
-    '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#22304d);border-radius:10px;background:var(--surface,#131b2e);padding:1rem;display:flex;flex-direction:column;gap:.6rem}',
-    '.pj-subcard{border:1px solid var(--border,#22304d);border-radius:8px;background:rgba(255,255,255,.02);padding:.75rem;display:flex;flex-direction:column;gap:.5rem}',
-    '.pj-next{border-color:var(--primary,#3b82f6)}.pj-next-label{font-size:.7rem;font-weight:800;text-transform:uppercase;color:var(--primary,#3b82f6)}.pj-next-message{font-weight:600}',
-    '.pj-path{font-size:.75rem;color:var(--text-muted,#94a3b8)}.pj-muted,.pj-hint{color:var(--text-muted,#94a3b8);font-size:.8rem}',
-    '.pj-input{width:100%;padding:.5rem .6rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit}',
-    '.pj-btn{padding:.45rem .9rem;border-radius:6px;border:1px solid var(--border,#22304d);background:var(--surface-light,#1e293b);color:inherit;cursor:pointer;font:inherit;text-decoration:none;align-self:flex-start}',
-    '.pj-btn[disabled]{opacity:.5;cursor:not-allowed}.pj-primary{background:var(--primary,#3b82f6);border-color:var(--primary,#3b82f6)}',
-    '.pj-chip{padding:.3rem .65rem;border-radius:999px;border:1px solid var(--border,#22304d);background:transparent;color:inherit;cursor:pointer;font-size:.78rem}',
+    '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#22304d);border-radius:12px;background:var(--surface,#131b2e);padding:1.15rem 1.25rem;display:flex;flex-direction:column;gap:.65rem}',
+    '.pj-stage-banner{background:linear-gradient(180deg,rgba(59,130,246,.08),rgba(19,27,46,.95))}',
+    '.pj-guide{color:#cbd5e1;font-size:.88rem;line-height:1.5}',
+    '.pj-subcard{border:1px solid var(--border,#22304d);border-radius:9px;background:rgba(255,255,255,.025);padding:.85rem;display:flex;flex-direction:column;gap:.55rem}',
+    '.pj-next{border-color:rgba(59,130,246,.7);background:rgba(59,130,246,.06)}.pj-next-label{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--primary,#3b82f6)}.pj-next-message{font-weight:600;font-size:.95rem}',
+    '.pj-next-loc{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}',
+    '.pj-path{font-size:.72rem;color:var(--text-muted,#94a3b8);opacity:.65}.pj-muted,.pj-hint{color:var(--text-muted,#94a3b8);font-size:.82rem;line-height:1.45}',
+    '.pj-input{width:100%;padding:.52rem .68rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit;transition:border-color .15s ease}',
+    '.pj-input:focus-visible,.pj-btn:focus-visible,.pj-chip:focus-visible,.pj-stage:focus-visible{outline:2px solid var(--primary,#3b82f6);outline-offset:2px}',
+    '.pj-btn{padding:.48rem .95rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--surface-light,#1e293b);color:inherit;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;align-self:flex-start;transition:background .15s ease,border-color .15s ease}',
+    '.pj-btn:hover:not([disabled]){background:#26354d;border-color:#3b4d6e}',
+    '.pj-btn[disabled]{opacity:.48;cursor:not-allowed}.pj-primary{background:var(--primary,#3b82f6);border-color:var(--primary,#3b82f6);color:#fff}',
+    '.pj-primary:hover:not([disabled]){background:var(--primary-hover,#2563eb);border-color:var(--primary-hover,#2563eb)}',
+    '.pj-chip{padding:.32rem .72rem;border-radius:999px;border:1px solid var(--border,#22304d);background:transparent;color:inherit;cursor:pointer;font-size:.78rem;transition:all .15s ease}',
+    '.pj-chip:hover:not([disabled]){border-color:var(--primary,#3b82f6)}',
     '.pj-chip-on{background:rgba(59,130,246,.22);border-color:var(--primary,#3b82f6);color:#bfdbfe}',
-    '.pj-metric{border:1px solid var(--border,#22304d);border-radius:8px;padding:.65rem;display:flex;flex-direction:column;gap:.2rem}',
-    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.3rem}.pj-ok{color:var(--success,#10b981)}.pj-open{color:#fca5a5}',
-    '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:8px;padding:.7rem}.pj-problem{font-family:monospace;font-size:.75rem;margin-top:.25rem}',
-    '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:8px;padding:.6rem}',
-    '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:8px;padding:.75rem;display:flex;flex-direction:column;gap:.4rem}',
-    '.pj-proposal-statement{font-weight:700}.pj-quote{border-left:3px solid var(--primary,#3b82f6);padding-left:.7rem;color:#cbd5e1;font-style:italic}',
-    '.pj-notes-form{display:flex;flex-direction:column;gap:.5rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}',
+    '.pj-color-row{display:flex;align-items:center;gap:.45rem}',
+    '.pj-color-swatch{width:38px;height:36px;padding:2px;border:1px solid var(--border,#22304d);border-radius:7px;background:var(--bg,#0b0f19);cursor:pointer;flex-shrink:0}',
+    '.pj-stage-footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding-top:.5rem;border-top:1px solid var(--border,#22304d)}',
+    '.pj-metric{border:1px solid var(--border,#22304d);border-radius:9px;padding:.75rem;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:.25rem}',
+    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.35rem}.pj-ok{color:var(--success,#10b981)}.pj-open{color:#fca5a5}',
+    '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:9px;padding:.75rem}.pj-problem{font-family:monospace;font-size:.75rem;margin-top:.25rem}',
+    '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:9px;padding:.65rem .85rem}',
+    '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:9px;padding:.8rem;display:flex;flex-direction:column;gap:.4rem}',
+    '.pj-proposal-statement{font-weight:700}.pj-quote{border-left:3px solid var(--primary,#3b82f6);padding-left:.75rem;color:#cbd5e1;font-style:italic}',
+    '.pj-notes-form{display:flex;flex-direction:column;gap:.55rem}.pj-empty{margin:auto;color:var(--text-muted,#94a3b8)}',
     '.pj-live-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
-    '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#22304d);border-radius:8px;background:#fff}',
-    '.pj-field-label{font-size:.75rem;font-weight:700;color:var(--text-muted,#94a3b8);margin-top:.3rem}',
+    '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#22304d);border-radius:9px;background:#fff}',
+    '.pj-field-label{font-size:.76rem;font-weight:700;color:#cbd5e1;margin-top:.25rem}',
     '.pj-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.pj-row>.pj-input{width:auto;min-width:190px;flex:1}',
-    '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem}',
-    '.pj-tok-field{display:flex;flex-direction:column;gap:.25rem}',
-    '.pj-page-group{border-top:1px solid var(--border,#22304d);padding-top:.6rem;display:flex;flex-direction:column;gap:.45rem}',
-    '.pj-page-head{font-size:.85rem}',
-    '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.45rem .6rem;border-radius:6px;background:rgba(255,255,255,.03)}',
-    '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem}',
+    '.pj-tok-field{display:flex;flex-direction:column;gap:.3rem}',
+    '.pj-page-group{border-top:1px solid var(--border,#22304d);padding-top:.7rem;display:flex;flex-direction:column;gap:.45rem}',
+    '.pj-page-head{font-size:.88rem}',
+    '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.5rem .65rem;border-radius:7px;background:rgba(255,255,255,.035)}',
+    '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '@media (max-width: 960px){.pj-shell{flex-direction:column}.pj-rail{width:100%;min-width:0}}'
   ].join('\n');
 
-  win.SiteSpecProject = { init: load, refresh: load, edit: edit, selectSection: selectSection, state: state };
+  win.SiteSpecProject = { init: load, refresh: load, resetAndRefresh: resetAndRefresh, edit: edit, selectSection: selectSection, state: state };
   load();
 })(window, document, fetch);

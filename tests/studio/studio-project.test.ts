@@ -442,3 +442,38 @@ describe("structural sitemap & section authoring actions", () => {
     expect(confirmed.json.project.lifecycle).toBe("draft");
   });
 });
+
+describe("multi-project creation from the Studio header (/api/studio/projects/create)", () => {
+  it("creates a sibling project cleanly, rejects duplicates and path traversal", async () => {
+    const baseDir = workspace("multi-root");
+    fs.mkdirSync(baseDir, { recursive: true });
+
+    const created = await call("POST", "/api/studio/projects/create", {
+      baseDir,
+      name: "Harbor & Co. Bakery!"
+    });
+    expect(created.status).toBe(201);
+    expect(created.json.folder).toBe("harbor-co-bakery");
+    expect(created.json.projectName).toBe("Harbor & Co. Bakery!");
+    expect(created.json.project.siteName).toBe("Harbor & Co. Bakery!");
+    expect(fs.existsSync(path.join(baseDir, "harbor-co-bakery", "sitespec.yaml"))).toBe(true);
+
+    // Duplicate folder rejected cleanly
+    const dup = await call("POST", "/api/studio/projects/create", {
+      baseDir,
+      name: "Harbor Copy",
+      folder: "harbor-co-bakery"
+    });
+    expect(dup.status).toBe(409);
+    expect(dup.json.code).toBe("SPEC_EXISTS");
+
+    // Path traversal rejected cleanly
+    const traversal = await call("POST", "/api/studio/projects/create", {
+      baseDir,
+      name: "Escape Attempt",
+      folder: "../outside"
+    });
+    expect(traversal.status).toBe(400);
+    expect(traversal.json.code).toBe("INVALID_FOLDER");
+  });
+});
