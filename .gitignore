@@ -23,4 +23,7 @@ Thumbs.db
 playwright-report/
 test-results/
 studio-site/
+tmp/
+.astro/
+.pnpm-store/
 
