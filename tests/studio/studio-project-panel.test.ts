@@ -789,4 +789,38 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     // Security invariant: still zero raw markup writes across all 7 stages
     expect(markupWrites).toEqual([]);
   });
+
+  it("shows workflow progress, stage footer navigation, synchronized colour pickers, and resets cleanly on workspace switch", async () => {
+    const dir = fresh("Novice UX Co");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    // Progress card and stage footer navigation
+    expect(s.q((e) => e.attrs["data-progress"] === "true")).toBeTruthy();
+    expect(s.q((e) => e.attrs["data-action"] === "prev-stage")).toBeUndefined();
+    const nextBtn = s.action("next-stage");
+    expect(nextBtn.attrs["data-target-stage"]).toBe("research");
+    await s.click(nextBtn);
+    expect(s.stage("research").className).toContain("pj-selected");
+    expect(s.action("prev-stage").attrs["data-target-stage"]).toBe("brief");
+
+    // Design colour swatch synchronizes with hex input and saves cleanly
+    await s.click(s.stage("design"));
+    const swatch = s.q((e) => e.attrs["data-design-swatch"] === "actionPrimary")!;
+    expect(swatch).toBeTruthy();
+    s.type(swatch, "#0f766e");
+    expect(s.q((e) => e.attrs["data-design-field"] === "actionPrimary")!.value).toBe("#0f766e");
+    await s.click(s.action("save-design"));
+    expect(spec().designSystem.colors.semantic.light.actionPrimary).toBe("#0f766e");
+
+    // resetAndRefresh clears stale drafts and open section editor
+    await s.click(s.stage("build"));
+    await s.click(s.q((e) => e.attrs["data-action"] === "edit-section")!);
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] !== undefined), "section editor open");
+    await s.win.SiteSpecProject.resetAndRefresh();
+    expect(s.q((e) => e.attrs["data-section-editor"] !== undefined)).toBeUndefined();
+    expect(s.win.SiteSpecProject.state.userPicked).toBe(false);
+    expect(markupWrites).toEqual([]);
+  });
 });
