@@ -672,4 +672,121 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     expect(updated.designSystem.typography.fontFamilies.heading.name).toBe("Fraunces");
     expect(updated.designSystem.effects.radii.lg).toBe("16px");
   });
+
+  it("exhausts Brief, Research, Structure, Design direction, Build repeatables/CTA, and Review traceability with zero raw markup writes", async () => {
+    const dir = fresh("Exhaustive Co");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    // 1. Brief stage: edit profile, add audience, add goal
+    expect(s.q((e) => e.attrs["data-section"] === "brief-profile")).toBeTruthy();
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "tagline")!, "Industrial logistics with guaranteed transit windows");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "industry")!, "Industrial Logistics");
+    await s.click(s.action("save-brief-profile"));
+    expect(spec().site.tagline).toBe("Industrial logistics with guaranteed transit windows");
+
+    s.type(s.field("newAudienceName"), "Operations Directors");
+    s.type(s.field("newAudienceNeeds"), "Predictable lead times, SLA guarantees");
+    await s.click(s.action("add-audience"));
+    expect(spec().site.audiences.some((a: any) => a.name === "Operations Directors")).toBe(true);
+
+    s.type(s.field("newGoalName"), "Download SLA specification");
+    await s.click(s.action("add-goal"));
+    expect(spec().site.goals.some((g: any) => g.name === "Download SLA specification")).toBe(true);
+
+    // 2. Research stage: add manual source & finding
+    await s.click(s.stage("research"));
+    expect(s.q((e) => e.attrs["data-section"] === "research-sources")).toBeTruthy();
+    s.type(s.field("newSourceTitle"), "Q4 Customer Calls");
+    s.type(s.field("newSourceNotes"), "Interviewed 8 fleet buyers on contract criteria.");
+    await s.click(s.action("add-source"));
+    const addedSrc = spec().research.sources.find((x: any) => x.title === "Q4 Customer Calls");
+    expect(addedSrc).toBeTruthy();
+
+    s.type(s.field("newFindingStatement"), "Buyers compare SLA penalties before requesting a quote.");
+    s.type(s.field("newFindingImplication"), "Dedicate a Services page detailing SLA guarantees.");
+    await s.click(s.q((e) => e.attrs["data-new-finding-source"] === addedSrc.id)!);
+    await s.click(s.action("add-finding"));
+    const addedFinding = spec().research.findings.find((f: any) => f.statement.includes("SLA penalties"));
+    expect(addedFinding).toBeTruthy();
+    expect(addedFinding.sourceIds).toContain(addedSrc.id);
+
+    // 3. Structure stage: add Services page, link audience/goal/finding, add feature-grid section
+    await s.click(s.stage("structure"));
+    expect(s.q((e) => e.attrs["data-section"] === "structure-add-page")).toBeTruthy();
+    s.type(s.field("newPageTitle"), "Services");
+    s.type(s.field("newPagePath"), "/services");
+    s.type(s.field("newPagePurpose"), "Explain our logistics services and SLA terms clearly.");
+    s.type(s.field("newPageRationale"), "Answers buyer SLA comparison questions directly.");
+    await s.click(s.action("add-page"));
+    expect(spec().pages.some((p: any) => p.id === "page-services" && p.path === "/services")).toBe(true);
+
+    const newAud = spec().site.audiences.find((a: any) => a.name === "Operations Directors");
+    const newGoal = spec().site.goals.find((g: any) => g.name === "Download SLA specification");
+    await s.click(s.q((e) => e.attrs["data-link-kind"] === "audience" && e.attrs["data-link-page"] === "page-services" && e.attrs["data-link-id"] === newAud.id)!);
+    await s.click(s.q((e) => e.attrs["data-link-kind"] === "goal" && e.attrs["data-link-page"] === "page-services" && e.attrs["data-link-id"] === newGoal.id)!);
+    await s.click(s.q((e) => e.attrs["data-link-kind"] === "finding" && e.attrs["data-link-page"] === "page-services" && e.attrs["data-link-id"] === addedFinding.id)!);
+
+    const servicesPage = spec().pages.find((p: any) => p.id === "page-services");
+    expect(servicesPage.audienceIds).toContain(newAud.id);
+    expect(servicesPage.goalIds).toContain(newGoal.id);
+    expect(servicesPage.evidenceIds).toContain(addedFinding.id);
+
+    // Add a feature-grid section to Services
+    const addSelect = s.q((e) => e.attrs["data-add-section-select"] === "page-services")!;
+    addSelect.value = "feature-grid";
+    addSelect.fire("change");
+    await s.click(s.q((e) => e.attrs["data-action"] === "add-section" && e.attrs["data-page-id"] === "page-services")!);
+    const gridSection = spec().pages.find((p: any) => p.id === "page-services").sections.find((sec: any) => sec.componentType === "feature-grid");
+    expect(gridSection).toBeTruthy();
+
+    // 4. Design stage: update brand direction (personality, density, surface, corner)
+    await s.click(s.stage("design"));
+    s.type(s.q((e) => e.attrs["data-design-field"] === "personality")!, "precise, dependable, calm");
+    const densitySel = s.q((e) => e.attrs["data-design-field"] === "visualDensity")!;
+    densitySel.value = "spacious";
+    densitySel.fire("change");
+    const surfaceSel = s.q((e) => e.attrs["data-design-field"] === "surfaceStyle")!;
+    surfaceSel.value = "bordered";
+    surfaceSel.fire("change");
+    const cornerSel = s.q((e) => e.attrs["data-design-field"] === "cornerStyle")!;
+    cornerSel.value = "sharp";
+    cornerSel.fire("change");
+    await s.click(s.action("save-design"));
+    expect(spec().designSystem.brand.personality).toEqual(["precise", "dependable", "calm"]);
+    expect(spec().designSystem.brand.visualDensity).toBe("spacious");
+    expect(spec().designSystem.brand.surfaceStyle).toBe("bordered");
+    expect(spec().designSystem.brand.cornerStyle).toBe("sharp");
+
+    // 5. Build stage: open feature-grid, add a repeatable item, remove an item, and change CTA target page on home hero
+    await s.click(s.stage("build"));
+    await s.click(s.q((e) => e.attrs["data-action"] === "edit-section" && e.attrs["data-section-id"] === gridSection.id)!);
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === gridSection.id), "grid editor to open");
+    const beforeItems = spec().pages.find((p: any) => p.id === "page-services").sections.find((sec: any) => sec.id === gridSection.id).props.items.length;
+    await s.click(s.action("add-list-item"));
+    await s.waitUntil(() => spec().pages.find((p: any) => p.id === "page-services").sections.find((sec: any) => sec.id === gridSection.id).props.items.length === beforeItems + 1, "item appended");
+    await s.click(s.q((e) => e.attrs["data-action"] === "remove-list-item" && e.attrs["data-item-index"] === String(beforeItems))!);
+    await s.waitUntil(() => spec().pages.find((p: any) => p.id === "page-services").sections.find((sec: any) => sec.id === gridSection.id).props.items.length === beforeItems, "item removed");
+
+    // CTA page picker on home hero
+    await s.click(s.q((e) => e.attrs["data-action"] === "edit-section" && e.attrs["data-section-id"] === "sec-home-hero")!);
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === "sec-home-hero"), "hero editor to open");
+    const ctaSelect = s.q((e) => e.attrs["data-cta-field"] === "props.primaryCta.targetPageId")!;
+    expect(ctaSelect).toBeTruthy();
+    ctaSelect.value = "page-services";
+    ctaSelect.fire("change");
+    await s.click(s.action("save-section"));
+    expect(spec().pages[0].sections[0].props.primaryCta.targetPageId).toBe("page-services");
+
+    // 6. Review stage: traceability & readiness summary is visible
+    await s.click(s.stage("review"));
+    expect(s.q((e) => e.attrs["data-section"] === "review-summary")).toBeTruthy();
+    expect(s.q((e) => e.attrs["data-review-metric"] === "audiences")!.children[1].textContent).toContain("2 / 2");
+    expect(s.q((e) => e.attrs["data-review-metric"] === "goals")!.children[1].textContent).toContain("2 / 2");
+    expect(s.q((e) => e.attrs["data-review-metric"] === "findings")!.children[1].textContent).toContain("3 / 3");
+
+    // Security invariant: still zero raw markup writes across all 7 stages
+    expect(markupWrites).toEqual([]);
+  });
 });
