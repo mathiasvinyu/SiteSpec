@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { CMSDriftDetector } from "../../src/studio/cms-drift-detector.js";
+import { initializeSiteSpec } from "../../src/cli/init-command.js";
+import { REFERENCE_PROJECT_SPEC } from "../../src/cli/reference-project.js";
+import { validateSiteSpec } from "../../src/validator/index.js";
 
 describe("CMSDriftDetector", () => {
   const testDir = path.resolve(process.cwd(), "tmp/test-cms-drift");
@@ -231,5 +234,103 @@ export const Articles = {
     const data = await res.json();
     expect(data.acknowledged).toBe(true);
     expect(data.collection).toBe("articles");
+  });
+});
+
+describe("CMSDriftDetector canonical SiteSpec v1 safety & SpecEditor enforcement", () => {
+  const testWorkspace = path.resolve(process.cwd(), "tmp/test-cms-canonical");
+  const specPath = path.join(testWorkspace, "sitespec.yaml");
+  const cmsDir = path.join(testWorkspace, "apps/cms/src/collections");
+  let server: any;
+
+  beforeEach(() => {
+    fs.rmSync(testWorkspace, { recursive: true, force: true });
+    fs.mkdirSync(cmsDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(cmsDir, "services.ts"),
+      `
+export const Services = {
+  slug: 'service',
+  fields: [
+    { name: 'title', type: 'text' },
+    { name: 'startingPrice', type: 'number' }
+  ]
+};
+`,
+      "utf8"
+    );
+  });
+
+  afterEach(async () => {
+    if (server) {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      server = undefined;
+    }
+    if (fs.existsSync(testWorkspace)) {
+      fs.rmSync(testWorkspace, { recursive: true, force: true });
+    }
+  });
+
+  it("reconciles CMS fields into canonical contentModel.contentTypes with valid schema, real hash, and preserved comments", () => {
+    initializeSiteSpec({ name: "CMS Canonical Co", outDir: testWorkspace });
+    const beforeComments = fs.readFileSync(specPath, "utf8").split("\n").filter((l) => l.startsWith("#")).length;
+
+    const detector = new CMSDriftDetector(testWorkspace);
+    const drift = detector.computeDrift();
+    expect(drift.overallStatus).toBe("drift_detected");
+
+    const res = detector.reconcileSpec([
+      {
+        collectionSlug: "service",
+        fieldName: "startingPrice",
+        action: "accept_cms",
+        fieldDefinition: { name: "startingPrice", label: "Starting Price", type: "number" }
+      }
+    ]);
+
+    expect(res.success).toBe(true);
+    expect(res.contentHash).toMatch(/^sha256:[a-f0-9]{64}$/);
+    const afterRaw = fs.readFileSync(specPath, "utf8");
+    expect(afterRaw).toContain("startingPrice");
+    expect(afterRaw.split("\n").filter((l) => l.startsWith("#")).length).toBe(beforeComments);
+    expect(validateSiteSpec(afterRaw, { verifyContentHash: true }).errors).toEqual([]);
+  });
+
+  it("refuses reconciling into an approved spec without confirmation via HTTP API", async () => {
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, specPath);
+    const before = fs.readFileSync(specPath, "utf8");
+
+    const { startStudioServer } = await import("../../src/studio/server.js");
+    server = startStudioServer({ port: 8984, workspaceDir: testWorkspace });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once("listening", () => resolve())));
+
+    const actions = [
+      {
+        collectionSlug: "service",
+        fieldName: "startingPrice",
+        action: "accept_cms",
+        fieldDefinition: { name: "startingPrice", label: "Starting Price", type: "number" }
+      }
+    ];
+
+    const refused = await fetch("http://127.0.0.1:8984/api/studio/cms/reconcile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspaceDir: testWorkspace, actions })
+    });
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).code).toBe("APPROVAL_WOULD_BE_REVOKED");
+    expect(fs.readFileSync(specPath, "utf8")).toBe(before);
+
+    const confirmed = await fetch("http://127.0.0.1:8984/api/studio/cms/reconcile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspaceDir: testWorkspace, actions, confirmRevokeApproval: true })
+    });
+    expect(confirmed.status).toBe(200);
+    const data = await confirmed.json();
+    expect(data.revokedApproval).toBe(true);
+    expect(data.contentHash).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(validateSiteSpec(fs.readFileSync(specPath, "utf8"), { verifyContentHash: true }).errors).toEqual([]);
   });
 });

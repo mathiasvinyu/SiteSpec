@@ -27,6 +27,8 @@ export type EditOp =
   | { op: "upsert"; path: PathSegment[]; value: { id: string } & Record<string, unknown> }
   /** Remove the item with this `id` from the array at `path`. */
   | { op: "remove"; path: PathSegment[]; id: string }
+  /** Reorder an item within the array at `path` from index `from` to index `to`. */
+  | { op: "move"; path: PathSegment[]; from: number; to: number }
   /** Delete the key or element at a path. */
   | { op: "delete"; path: PathSegment[] };
 
@@ -151,6 +153,24 @@ function applyOp(doc: Document, op: EditOp): void {
       const idx = seq.items.findIndex((item) => isMap(item) && item.get("id") === op.id);
       if (idx === -1) throw new EditError("BAD_OP", `No item with id "${op.id}" in ${path.join(".")}`);
       seq.items.splice(idx, 1);
+      return;
+    }
+    case "move": {
+      const seq = doc.getIn(path, true);
+      if (!isSeq(seq)) throw new EditError("BAD_OP", `${path.join(".")} is not a list`);
+      if (
+        !Number.isInteger(op.from) ||
+        !Number.isInteger(op.to) ||
+        op.from < 0 ||
+        op.from >= seq.items.length ||
+        op.to < 0 ||
+        op.to >= seq.items.length
+      ) {
+        throw new EditError("BAD_OP", `Move indexes (${op.from} -> ${op.to}) are out of bounds for ${path.join(".")} (length ${seq.items.length})`);
+      }
+      if (op.from === op.to) return;
+      const [item] = seq.items.splice(op.from, 1);
+      seq.items.splice(op.to, 0, item);
       return;
     }
     case "upsert": {

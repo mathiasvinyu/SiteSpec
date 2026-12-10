@@ -148,6 +148,8 @@ export interface ReconcileFieldAction {
 export interface ReconcileRequest {
   workspaceDir?: string;
   actions: ReconcileFieldAction[];
+  confirmRevokeApproval?: boolean;
+  ifMatch?: string;
 }
 
 export interface ReconcileResponse {
@@ -155,6 +157,8 @@ export interface ReconcileResponse {
   appliedCount: number;
   updatedCollections: string[];
   contentHash: string;
+  etag?: string;
+  revokedApproval?: boolean;
   error?: string;
 }
 
@@ -213,12 +217,16 @@ export interface CopilotApplyRequest {
   workspaceDir?: string;
   proposalId: string;
   proposal: CopilotChangeProposal;
+  confirmRevokeApproval?: boolean;
+  ifMatch?: string;
 }
 
 export interface CopilotApplyResponse {
   success: boolean;
   appliedPath: string;
   contentHash: string;
+  etag?: string;
+  revokedApproval?: boolean;
   error?: string;
 }
 
@@ -226,12 +234,12 @@ export interface CopilotApplyResponse {
 
 export type EdgeProvider = 'cloudflare' | 'vercel' | 'netlify' | 'export-bundle';
 
-export type DeploymentStatus = 'pending' | 'building' | 'live' | 'failed';
+export type DeploymentStatus = 'pending' | 'building' | 'prepared' | 'live' | 'failed';
 
 export interface AuditCheckItem {
   id: string;
   name: string;
-  category: 'accessibility' | 'seo' | 'syntax' | 'performance';
+  category: 'accessibility' | 'seo' | 'syntax' | 'governance' | 'performance';
   passed: boolean;
   score?: number;
   details: string;
@@ -253,6 +261,10 @@ export interface DeploymentRecord {
   id: string;
   provider: EdgeProvider;
   status: DeploymentStatus;
+  outputDir?: string;
+  filesGenerated?: number;
+  deployCommand?: string;
+  draft?: boolean;
   productionUrl?: string;
   gitCommit?: string;
   timestamp: string;
@@ -265,6 +277,7 @@ export interface DeploymentTriggerRequest {
   workspaceDir?: string;
   provider: EdgeProvider;
   customDomain?: string;
+  draft?: boolean;
   skipPreflight?: boolean;
 }
 

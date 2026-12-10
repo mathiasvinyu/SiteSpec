@@ -1,65 +1,82 @@
 import { test, expect } from '@playwright/test';
+import { spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-test.describe('SiteSpec Studio Browser E2E Flow', () => {
-  test('renders the discovery wizard and displays all 4 steps', async ({ page }) => {
-    await page.goto('/');
+const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
+const DIST_CLI = path.join(REPO_ROOT, 'dist/cli/sitespec.js');
 
-    // Check page title and main header
-    await expect(page).toHaveTitle(/SiteSpec Studio — Guided Discovery/);
-    const logo = page.locator('header .logo');
-    await expect(logo).toContainText('SiteSpec');
+async function launchWizardStudio(workspaceDir: string, port: number) {
+  const child: ChildProcess = spawn(
+    process.execPath,
+    [DIST_CLI, 'studio', '--port', String(port), '--dir', workspaceDir],
+    { cwd: workspaceDir, stdio: ['ignore', 'pipe', 'pipe'] }
+  );
 
-    // Check stepper nodes are present
-    const stepNodes = page.locator('.step-node');
-    await expect(stepNodes).toHaveCount(4);
-    await expect(stepNodes.nth(0)).toContainText('Identity');
-    await expect(stepNodes.nth(1)).toContainText('Offerings');
-    await expect(stepNodes.nth(2)).toContainText('Style');
-    await expect(stepNodes.nth(3)).toContainText('Modules');
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Studio failed to start on port ${port}`)), 12000);
+    const onChunk = (buf: Buffer) => {
+      if (buf.toString().includes(`localhost:${port}`)) {
+        clearTimeout(timer);
+        resolve();
+      }
+    };
+    child.stdout?.on('data', onChunk);
+    child.stderr?.on('data', onChunk);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`Studio exited early with code ${code}`));
+    });
   });
 
-  test('completes interactive discovery flow and compiles an archetype', async ({ page }) => {
-    await page.goto('/');
+  return {
+    url: `http://127.0.0.1:${port}`,
+    stop: async () => {
+      child.kill('SIGTERM');
+      await new Promise<void>((resolve) => child.once('exit', () => resolve()));
+    }
+  };
+}
 
-    // Step 1: Identity & Archetype
-    await page.fill('#bizName', 'Apex Global Logistics');
-    await page.selectOption('#archetype', 'saas');
-    await page.fill('#tagline', 'Next-Generation Autonomous Supply Chains');
-    await page.fill('#email', 'ops@apexlogistics.io');
+test.describe('SiteSpec Studio Discovery Wizard Tab E2E', () => {
+  test('switches to the Discovery Wizard tab and steps through all 3 stages', async ({ page }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-wizard-'));
+    const studio = await launchWizardStudio(tmpDir, 4184);
 
-    // Advance to Step 2
-    await page.click('button:has-text("Next: Offerings & Value")');
+    try {
+      await page.goto(studio.url);
+      await expect(page).toHaveTitle(/SiteSpec Studio & Project Hub/);
 
-    // Step 2: Value Proposition & Hero copy
-    await expect(page.locator('#step-1 h1')).toContainText('Value Proposition');
-    await page.fill('#headline', 'Real-Time Global Logistics Telemetry');
-    await page.fill('#subheadline', 'Sub-millisecond route optimization across air, rail, and sea.');
+      // Switch to Discovery Wizard tab
+      await page.locator('.tab-btn[data-tab="wizard"]').click();
+      await expect(page.locator('#tab-wizard')).toHaveClass(/active/);
 
-    // Advance to Step 3
-    await page.click('button:has-text("Next: Design Vibe")');
+      // All 3 stepper nodes are present
+      const stepNodes = page.locator('.wizard-step-node');
+      await expect(stepNodes).toHaveCount(3);
+      await expect(stepNodes.nth(0)).toContainText('Brand & Archetype');
+      await expect(stepNodes.nth(1)).toContainText('Design & Palette');
+      await expect(stepNodes.nth(2)).toContainText('Capabilities & Launch');
 
-    // Step 3: Design Vibe & Color Themes
-    await expect(page.locator('#step-2 h1')).toContainText('Design Vibe');
-    const themeCards = page.locator('.theme-card');
-    await expect(themeCards).toHaveCount(5);
-    // Select Modern Emerald
-    await themeCards.nth(1).click();
-    await expect(themeCards.nth(1)).toHaveClass(/selected/);
+      // Step 1: Brand & Archetype
+      await page.fill('#wiz-brand-name', 'Apex Global Logistics');
+      await page.fill('#wiz-tagline', 'Next-Generation Autonomous Supply Chains');
+      await page.fill('#wiz-email', 'ops@apexlogistics.io');
+      await page.click('button:has-text("Next: Aesthetic & Style")');
 
-    // Advance to Step 4
-    await page.click('button:has-text("Next: Interactive Features")');
+      // Step 2: Design & Palette
+      await expect(page.locator('#wizard-step-2')).toHaveClass(/active/);
+      await page.click('button:has-text("Next: Interactive Features")');
 
-    // Step 4: Modules & Features
-    await expect(page.locator('#step-3 h1')).toContainText('Interactive Web Applications');
-    const checkboxes = page.locator('.feature-toggle input[type="checkbox"]');
-    await expect(checkboxes).toHaveCount(3);
-    await expect(checkboxes.nth(0)).toBeChecked(); // Estimator Wizard
-    await expect(checkboxes.nth(1)).toBeChecked(); // Instant Search
-    await expect(checkboxes.nth(2)).toBeChecked(); // Client Portal
-
-    // The Compile button is visible and active
-    const compileBtn = page.locator('button:has-text("Compile & Build Site")');
-    await expect(compileBtn).toBeVisible();
-    await expect(compileBtn).toBeEnabled();
+      // Step 3: Capabilities & Launch
+      await expect(page.locator('#wizard-step-3')).toHaveClass(/active/);
+      const launchBtn = page.locator('button:has-text("Synthesize & Launch Site")');
+      await expect(launchBtn).toBeVisible();
+      await expect(launchBtn).toBeEnabled();
+    } finally {
+      await studio.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

@@ -40,6 +40,7 @@
     selectedSection: null,
     sectionDraft: {},
     sectionNotFound: false,
+    designDraft: {},
     drafts: { value: null, valueFor: '', approvedBy: '', name: '', apiKey: '', noteTitle: '', noteType: 'interview', noteText: '' }
   };
 
@@ -138,6 +139,74 @@
     });
   }
 
+  function moveSection(pageId, fromIdx, toIdx, reopenId) {
+    return edit([{ op: 'move', path: ['pages', { id: pageId }, 'sections'], from: fromIdx, to: toIdx }]).then(function (res) {
+      if (res && res.status === 200) {
+        state.notice = 'Section order updated.';
+        if (reopenId) selectSection(reopenId);
+        else render();
+      }
+    });
+  }
+
+  function removeSection(pageId, sectionId) {
+    if (!win.confirm('Remove section "' + sectionId + '" from this page?')) return;
+    return edit([{ op: 'remove', path: ['pages', { id: pageId }, 'sections'], id: sectionId }]).then(function (res) {
+      if (res && res.status === 200) {
+        if (state.selectedSection && state.selectedSection.sectionId === sectionId) state.selectedSection = null;
+        state.notice = 'Section removed.';
+        render();
+      }
+    });
+  }
+
+  function readableTextOnHex(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return '#ffffff';
+    var n = parseInt(m[1], 16);
+    var chan = function (c) { var s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    var lum = 0.2126 * chan((n >> 16) & 255) + 0.7152 * chan((n >> 8) & 255) + 0.0722 * chan(n & 255);
+    return lum > 0.179 ? '#000000' : '#ffffff';
+  }
+
+  function saveDesignTokens() {
+    var d = state.project && state.project.design;
+    if (!d) return;
+    var light = ['designSystem', 'colors', 'semantic', 'light'];
+    var ops = [];
+    var draft = state.designDraft;
+    if (draft.actionPrimary && draft.actionPrimary !== d.actionPrimary) {
+      ops.push({ op: 'set', path: light.concat(['actionPrimary']), value: draft.actionPrimary });
+      ops.push({ op: 'set', path: light.concat(['textOnBrand']), value: readableTextOnHex(draft.actionPrimary) });
+    }
+    if (draft.actionSecondary && draft.actionSecondary !== d.actionSecondary) {
+      ops.push({ op: 'set', path: light.concat(['actionSecondary']), value: draft.actionSecondary });
+    }
+    if (draft.backgroundPrimary && draft.backgroundPrimary !== d.backgroundPrimary) {
+      ops.push({ op: 'set', path: light.concat(['backgroundPrimary']), value: draft.backgroundPrimary });
+    }
+    if (draft.textPrimary && draft.textPrimary !== d.textPrimary) {
+      ops.push({ op: 'set', path: light.concat(['textPrimary']), value: draft.textPrimary });
+    }
+    if (draft.headingFont && draft.headingFont !== d.headingFont) {
+      ops.push({ op: 'set', path: ['designSystem', 'typography', 'fontFamilies', 'heading', 'name'], value: draft.headingFont });
+    }
+    if (draft.bodyFont && draft.bodyFont !== d.bodyFont) {
+      ops.push({ op: 'set', path: ['designSystem', 'typography', 'fontFamilies', 'body', 'name'], value: draft.bodyFont });
+    }
+    if (draft.radiusLg && draft.radiusLg !== d.radiusLg) {
+      ops.push({ op: 'set', path: ['designSystem', 'effects', 'radii', 'lg'], value: draft.radiusLg });
+    }
+    if (ops.length === 0) return;
+    edit(ops).then(function (res) {
+      if (res && res.status === 200) {
+        state.designDraft = {};
+        state.notice = 'Design tokens saved.';
+        render();
+      }
+    });
+  }
+
   // A click inside the embedded live preview is forwarded here by the preview shell, unchanged.
   win.addEventListener('message', function (e) {
     var m = e.data;
@@ -193,6 +262,8 @@
     if (state.project.next) main.appendChild(renderNext());
     main.appendChild(renderStage());
     if (state.selected === 'research') main.appendChild(renderAssistant());
+    if (state.selected === 'design') main.appendChild(renderDesignTokens());
+    if (state.selected === 'build') main.appendChild(renderPagesOutline());
     if (state.selected === 'publish') main.appendChild(renderPublish());
     shell.appendChild(main);
   }
@@ -284,9 +355,75 @@
     });
     kids.push(el('div', { className: 'pj-row' }, [
       el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-section' }, text: 'Save section', disabled: state.busy, on: { click: saveSection } }),
+      el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-section-up' }, text: '\u2191 Move up', disabled: state.busy || !loc.canMoveUp, on: { click: function () { moveSection(loc.pageId, loc.sectionIndex, loc.sectionIndex - 1, loc.sectionId); } } }),
+      el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-section-down' }, text: '\u2193 Move down', disabled: state.busy || !loc.canMoveDown, on: { click: function () { moveSection(loc.pageId, loc.sectionIndex, loc.sectionIndex + 1, loc.sectionId); } } }),
       el('button', { className: 'pj-btn', attrs: { 'data-action': 'close-section' }, text: 'Close', on: { click: closeSection } })
     ]));
     return el('div', { className: 'pj-card', attrs: { 'data-section-editor': loc.sectionId } }, kids);
+  }
+
+  function renderDesignTokens() {
+    var d = state.project && state.project.design;
+    if (!d) return null;
+    var val = function (key) { return key in state.designDraft ? state.designDraft[key] : (d[key] || ''); };
+    var setDraft = function (key) { return function (e) { state.designDraft[key] = e.target.value; }; };
+    var field = function (label, key, placeholder) {
+      return el('div', { className: 'pj-tok-field' }, [
+        el('label', { className: 'pj-field-label', text: label }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-design-field': key }, value: val(key), on: { input: setDraft(key) } })
+      ]);
+    };
+    var contrastOk = d.contrastRatio >= 4.5;
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'design-tokens' } }, [
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: 'Design tokens' }),
+        el('span', { className: 'pj-pill ' + (contrastOk ? 'pj-pill-ok' : 'pj-pill-warn'), attrs: { 'data-contrast': String(d.contrastRatio) }, text: 'WCAG contrast ' + d.contrastRatio + ':1' })
+      ]),
+      el('p', { className: 'pj-muted', text: 'Update colours, fonts and corner radius through the validated spec editor. Text-on-brand stays readable automatically.' }),
+      el('div', { className: 'pj-tok-grid' }, [
+        field('Primary action colour', 'actionPrimary', '#1e3a8a'),
+        field('Secondary action colour', 'actionSecondary', '#0284c7'),
+        field('Page background', 'backgroundPrimary', '#ffffff'),
+        field('Primary text colour', 'textPrimary', '#111827'),
+        field('Heading font', 'headingFont', 'Plus Jakarta Sans'),
+        field('Body font', 'bodyFont', 'Inter'),
+        field('Card corner radius (lg)', 'radiusLg', '12px')
+      ]),
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-design' }, text: 'Save design tokens', disabled: state.busy, on: { click: saveDesignTokens } })
+    ]);
+  }
+
+  function renderPagesOutline() {
+    var pages = (state.project && state.project.research && state.project.research.pages) || [];
+    if (pages.length === 0) return null;
+    var kids = [
+      el('h3', { text: 'Pages & sections' }),
+      el('p', { className: 'pj-muted', text: 'Edit any section\u2019s text (including list items), reorder sections, or remove sections directly from here.' })
+    ];
+    pages.forEach(function (page) {
+      var secs = page.sections || [];
+      var secNodes = secs.map(function (sec, idx) {
+        return el('div', { className: 'pj-sec-row', attrs: { 'data-outline-section': sec.id } }, [
+          el('div', { className: 'pj-sec-info' }, [
+            el('strong', { text: sec.componentType }),
+            el('span', { className: 'pj-muted', text: '  ' + (sec.headline || sec.id) })
+          ]),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'edit-section', 'data-section-id': sec.id }, text: 'Edit', disabled: state.busy, on: { click: function () { selectSection(sec.id); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-up', 'data-section-id': sec.id }, text: '\u2191', disabled: state.busy || idx === 0, on: { click: function () { moveSection(page.id, idx, idx - 1, state.selectedSection && state.selectedSection.sectionId === sec.id ? sec.id : null); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-down', 'data-section-id': sec.id }, text: '\u2193', disabled: state.busy || idx === secs.length - 1, on: { click: function () { moveSection(page.id, idx, idx + 1, state.selectedSection && state.selectedSection.sectionId === sec.id ? sec.id : null); } } }),
+            el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-section', 'data-section-id': sec.id }, text: 'Remove', disabled: state.busy || secs.length <= 1, on: { click: function () { removeSection(page.id, sec.id); } } })
+          ])
+        ]);
+      });
+      kids.push(el('div', { className: 'pj-page-group', attrs: { 'data-outline-page': page.id } }, [
+        el('div', { className: 'pj-page-head' }, [
+          el('strong', { text: page.title || page.id }),
+          el('span', { className: 'pj-muted', text: '  ' + page.path })
+        ])
+      ].concat(secNodes)));
+    });
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'pages-outline' } }, kids);
   }
 
   function renderNext() {
@@ -442,7 +579,13 @@
     '.pj-live-head{display:flex;align-items:center;gap:.6rem}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
     '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#22304d);border-radius:8px;background:#fff}',
     '.pj-field-label{font-size:.75rem;font-weight:700;color:var(--text-muted,#94a3b8);margin-top:.3rem}',
-    '.pj-row{display:flex;gap:.5rem}'
+    '.pj-row{display:flex;gap:.5rem;flex-wrap:wrap}',
+    '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.6rem}',
+    '.pj-tok-field{display:flex;flex-direction:column;gap:.25rem}',
+    '.pj-page-group{border-top:1px solid var(--border,#22304d);padding-top:.6rem;display:flex;flex-direction:column;gap:.45rem}',
+    '.pj-page-head{font-size:.85rem}',
+    '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.45rem .6rem;border-radius:6px;background:rgba(255,255,255,.03)}',
+    '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
   ].join('\n');
 
   win.SiteSpecProject = { init: load, refresh: load, edit: edit, selectSection: selectSection, state: state };

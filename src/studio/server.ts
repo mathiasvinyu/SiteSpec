@@ -244,6 +244,7 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const result = mutator.reorderNodes(body.pageSlug, body.fromIndex, body.toIndex, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(400, { success: false, error: err.message });
       }
     }
@@ -269,9 +270,10 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
         const detector = new CMSDriftDetector(targetDir);
         const actions = Array.isArray(body.actions) ? body.actions : [];
-        const result = detector.reconcileSpec(actions);
+        const result = detector.reconcileSpec(actions, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(400, { success: false, error: err.message });
       }
     }
@@ -312,9 +314,10 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const body = bodyStr ? JSON.parse(bodyStr) : {};
         const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
         const engine = new StudioCopilotEngine(targetDir);
-        const result = engine.applyProposal(body);
+        const result = engine.applyProposal(body, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
         return sendJson(200, result);
       } catch (err: any) {
+        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
         return sendJson(400, { success: false, error: err.message });
       }
     }
@@ -339,8 +342,8 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         const body = bodyStr ? JSON.parse(bodyStr) : {};
         const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
         const coordinator = new StudioDeploymentCoordinator(targetDir);
-        const result = coordinator.triggerDeployment(body);
-        return sendJson(result.success ? 200 : 400, result);
+        const result = await coordinator.triggerDeployment(body);
+        return sendJson(result.success ? 200 : 422, result);
       } catch (err: any) {
         return sendJson(500, { success: false, error: err.message });
       }
@@ -1461,7 +1464,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     <button class="tab-btn active" data-tab="project" onclick="switchTab('project')">🧭 Project</button>
     <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
     <button class="tab-btn" data-tab="cms-sync" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
-    <button class="tab-btn" data-tab="deploy" onclick="switchTab('deploy')">🚀 Deploy & Edge</button>
+    <button class="tab-btn" data-tab="deploy" onclick="switchTab('deploy')">📦 Release & Edge Config</button>
     <button class="tab-btn" data-tab="wizard" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
   </div>
 
@@ -1517,21 +1520,21 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
         <!-- Refine Prompt Bar -->
         <div class="refine-bar">
-          <input type="text" id="refine-input" class="refine-input" placeholder="Prompt AI Copilot to refine specification (e.g. 'Add a 3-tier pricing table')..." onkeydown="if(event.key==='Enter') triggerCopilotPrompt()">
-          <button class="btn btn-primary" onclick="triggerCopilotPrompt()">✨ Ask AI Copilot</button>
-          <button class="btn btn-secondary" onclick="toggleCopilotDrawer()">💬 Open Copilot</button>
+          <input type="text" id="refine-input" class="refine-input" placeholder="Insert a spec template (e.g. 'Add pricing table', 'Add FAQ', 'Apply dark palette')..." onkeydown="if(event.key==='Enter') triggerCopilotPrompt()">
+          <button class="btn btn-primary" onclick="triggerCopilotPrompt()">🧩 Insert Template</button>
+          <button class="btn btn-secondary" onclick="toggleCopilotDrawer()">📋 Templates</button>
         </div>
 
-        <!-- Feature 036: AI Specification Co-Pilot Drawer -->
+        <!-- Feature 036: Spec Template Assistant Drawer -->
         <div id="copilot-drawer" class="inspector-drawer" style="width: 440px;">
           <div class="inspector-header">
-            <h4>✨ SiteSpec AI Co-Pilot</h4>
+            <h4>🧩 Spec Template Assistant</h4>
             <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" onclick="toggleCopilotDrawer()">✕</button>
           </div>
           <div id="copilot-messages" class="inspector-body" style="padding: 1rem; gap: 1rem;">
             <div style="background: rgba(255,255,255,0.04); border-radius: 8px; padding: 1rem; font-size: 0.85rem; color: #cbd5e1;">
-              👋 <strong>Hi! I'm your SiteSpec AI Co-Pilot.</strong><br>
-              I can help you add component sections, modify design tokens, or adjust layout copy. Every change is presented as a reviewable diff before touching your specification.
+              🧩 <strong>Built-in Spec Templates</strong><br>
+              Add common SiteSpec v1 sections or apply a WCAG AA palette through the validated spec editor with a reviewable diff. For AI-assisted research synthesis, use the <strong>Project → Research</strong> tab.
             </div>
           </div>
           <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border); background: #0b1120; display: flex; flex-direction: column; gap: 0.5rem;">
@@ -1573,21 +1576,21 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       </div>
     </div>
 
-    <!-- TAB 3: Deploy & Edge Pipeline Mode -->
+    <!-- TAB 3: Release Bundle & Edge Config -->
     <div id="tab-deploy" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
       <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
           <div>
             <h2 style="margin: 0; font-size: 1.5rem; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem;">
-              🚀 Automated Deployment & Edge Production
+              📦 Release Bundle & Edge Config
             </h2>
             <p style="margin: 0.25rem 0 0 0; color: #94a3b8; font-size: 0.875rem;">
-              Automated WCAG AA release gating, edge provider configuration, and one-click production deployment.
+              Verify WCAG AA contrast, SEO, schema validity, and approval sign-off, then build the Astro project and edge provider configs locally.
             </p>
           </div>
           <div style="display: flex; gap: 0.75rem; align-items: center;">
             <button class="btn btn-secondary" onclick="runPreflightAudit()">🔍 Run Pre-Flight Audit</button>
-            <button id="btn-deploy-action" class="btn btn-primary" onclick="triggerProductionDeploy()" disabled>🚀 Deploy to Production</button>
+            <button id="btn-deploy-action" class="btn btn-primary" onclick="triggerProductionDeploy()" disabled>📦 Prepare Release Bundle</button>
           </div>
         </div>
 
@@ -2098,7 +2101,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
           if (rep.canDeploy) {
             pill.className = 'status-pill status-running';
-            pill.textContent = '✓ Ready to Deploy';
+            pill.textContent = '✓ Ready to Package';
             if (deployBtn) {
               deployBtn.disabled = false;
               deployBtn.style.opacity = '1';
@@ -2124,7 +2127,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       const deployBtn = document.getElementById('btn-deploy-action');
 
       if (deployBtn) deployBtn.disabled = true;
-      terminal.textContent = '🚀 Initiating release pipeline for ' + provider + '...\\n';
+      terminal.textContent = '📦 Preparing release bundle for ' + provider + '...\\n';
 
       try {
         const res = await fetch('/api/studio/deploy/trigger', {
@@ -2136,12 +2139,13 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
         if (data.success && data.deployment) {
           const dep = data.deployment;
-          terminal.textContent = (dep.buildLogs || []).join('\\n') + '\\n\\n🎉 RELEASE LIVE AT: ' + dep.productionUrl;
-          showStudioToast('Release live at ' + dep.productionUrl, 'success', 'Deployed!');
+          terminal.textContent = (dep.buildLogs || []).join('\\n');
+          showStudioToast('Bundle prepared locally (' + (dep.filesGenerated || 0) + ' files). Run the publish command to deploy.', 'success', 'Bundle Prepared');
           loadDeployHistory();
         } else {
-          terminal.textContent += '\\n❌ Deployment failed: ' + (data.error || 'Unknown error');
-          showStudioToast(data.error || 'Deployment failed', 'error', 'Error');
+          const logs = data.deployment && data.deployment.buildLogs ? data.deployment.buildLogs.join('\\n') : (data.error || 'Unknown error');
+          terminal.textContent = logs;
+          showStudioToast(data.error || 'Release preparation blocked', 'error', 'Blocked');
         }
       } catch (err) {
         terminal.textContent += '\\n❌ Error: ' + err.message;
@@ -2170,14 +2174,33 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
             row.style.borderRadius = '4px';
 
             const left = document.createElement('div');
-            left.innerHTML = '<strong style="color: #fff; font-size: 0.85rem;">' + dep.provider.toUpperCase() + '</strong> ' +
-              '<span style="color: #94a3b8; font-size: 0.75rem; margin-left: 0.5rem;">(' + (dep.gitCommit || 'head') + ')</span>' +
-              '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;"><a href="' + dep.productionUrl + '" target="_blank" style="color: #38bdf8; text-decoration: none;">' + dep.productionUrl + ' ↗</a></div>';
+            const titleLine = document.createElement('div');
+            const strong = document.createElement('strong');
+            strong.style.color = '#fff';
+            strong.style.fontSize = '0.85rem';
+            strong.textContent = String(dep.provider || '').toUpperCase();
+            titleLine.appendChild(strong);
+
+            const commitSpan = document.createElement('span');
+            commitSpan.style.color = '#94a3b8';
+            commitSpan.style.fontSize = '0.75rem';
+            commitSpan.style.marginLeft = '0.5rem';
+            commitSpan.textContent = '(' + (dep.gitCommit || 'local') + (dep.filesGenerated ? ', ' + dep.filesGenerated + ' files' : '') + ')';
+            titleLine.appendChild(commitSpan);
+            left.appendChild(titleLine);
+
+            const detail = document.createElement('div');
+            detail.style.color = '#cbd5e1';
+            detail.style.fontSize = '0.8rem';
+            detail.style.marginTop = '0.2rem';
+            detail.style.fontFamily = 'monospace';
+            detail.textContent = dep.deployCommand || dep.outputDir || '';
+            left.appendChild(detail);
             row.appendChild(left);
 
             const badge = document.createElement('span');
-            badge.className = 'status-pill status-' + (dep.status === 'live' ? 'running' : 'error');
-            badge.textContent = dep.status.toUpperCase();
+            badge.className = 'status-pill status-' + (dep.status === 'prepared' || dep.status === 'live' ? 'running' : 'error');
+            badge.textContent = String(dep.status || 'unknown').toUpperCase();
             row.appendChild(badge);
 
             container.appendChild(row);
@@ -2186,6 +2209,26 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       } catch (e) {
         // ignore load error
       }
+    }
+
+    /** Shared helper for Studio spec-mutating endpoints: confirms before revoking an existing approval. */
+    async function postStudioEdit(endpoint, payload) {
+      const send = async (confirmRevokeApproval) => {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(confirmRevokeApproval ? { ...payload, confirmRevokeApproval: true } : payload)
+        });
+        return { status: res.status, data: await res.json() };
+      };
+      const first = await send(false);
+      if (first.status === 409 && first.data && first.data.code === 'APPROVAL_WOULD_BE_REVOKED') {
+        if (window.confirm('This specification is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?')) {
+          return send(true);
+        }
+        return { status: 409, data: { success: false, cancelled: true } };
+      }
+      return first;
     }
 
     // Feature 035: CMS Drift Checking & Reconciliation Logic
@@ -2302,19 +2345,15 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
     async function reconcileSingleField(collectionSlug, field) {
       try {
-        const res = await fetch('/api/studio/cms/reconcile', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            actions: [{
-              collectionSlug,
-              fieldName: field.fieldName,
-              action: 'accept_cms',
-              fieldDefinition: field.fieldDefinition
-            }]
-          })
+        const { data } = await postStudioEdit('/api/studio/cms/reconcile', {
+          actions: [{
+            collectionSlug,
+            fieldName: field.fieldName,
+            action: 'accept_cms',
+            fieldDefinition: field.fieldDefinition
+          }]
         });
-        const data = await res.json();
+        if (data.cancelled) return;
         if (data.success) {
           showStudioToast('Field ' + field.fieldName + ' reconciled into sitespec.yaml', 'success', 'Spec Reconciled');
           runCmsDriftCheck();
@@ -2444,12 +2483,8 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       keyParts.forEach(k => fullPath.push(isNaN(Number(k)) ? k : Number(k)));
 
       try {
-        const res = await fetch('/api/studio/spec-node/update', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: fullPath, value })
-        });
-        const data = await res.json();
+        const { data } = await postStudioEdit('/api/studio/spec-node/update', { path: fullPath, value });
+        if (data.cancelled) return;
         if (data.success) {
           showStudioToast('Saved ' + fieldKey + ' to sitespec.yaml', 'success', 'Spec Updated');
           // Dispatch live reload message to iframe
@@ -2481,12 +2516,8 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       const pageSlug = pointer.pageSlug || 'home';
 
       try {
-        const res = await fetch('/api/studio/spec-node/reorder', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pageSlug, fromIndex: currentIndex, toIndex: targetIndex })
-        });
-        const data = await res.json();
+        const { data } = await postStudioEdit('/api/studio/spec-node/reorder', { pageSlug, fromIndex: currentIndex, toIndex: targetIndex });
+        if (data.cancelled) return;
         if (data.success) {
           showStudioToast('Section reordered in sitespec.yaml', 'success', 'Reordered');
           // Update local pointer
@@ -2757,12 +2788,11 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     async function applyCopilotProposal(proposal, btn) {
       if (btn) btn.disabled = true;
       try {
-        const res = await fetch('/api/studio/copilot/apply', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ proposalId: proposal.proposalId, proposal })
-        });
-        const data = await res.json();
+        const { data } = await postStudioEdit('/api/studio/copilot/apply', { proposalId: proposal.proposalId, proposal });
+        if (data.cancelled) {
+          if (btn) btn.disabled = false;
+          return;
+        }
         if (data.success) {
           showStudioToast('Successfully applied "' + proposal.title + '" to sitespec.yaml', 'success', 'Spec Updated');
           if (btn) {
@@ -2855,18 +2885,14 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       const radius = document.getElementById('tok-radius').value;
 
       try {
-        const res = await fetch('/api/studio/tokens', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tokens: {
-              actionPrimary: primary,
-              actionSecondary: secondary,
-              radiusLg: radius
-            }
-          })
+        const { data } = await postStudioEdit('/api/studio/tokens', {
+          tokens: {
+            actionPrimary: primary,
+            actionSecondary: secondary,
+            radiusLg: radius
+          }
         });
-        const data = await res.json();
+        if (data.cancelled) return;
         if (data.success) {
           showStudioToast('Design tokens applied and saved to sitespec.yaml', 'success', 'Design System');
           reloadPreview();

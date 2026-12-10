@@ -2,21 +2,21 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Playwright E2E configuration for SiteSpec.
- * Validates Studio UI discovery flows, live preview server, and generated client experiences.
+ * Each spec starts an isolated Studio server (`node dist/cli/sitespec.js studio`)
+ * against a temporary workspace so browser tests never mutate the repository root.
  */
 export default defineConfig({
   testDir: './tests/e2e-browser',
-  timeout: 30000,
+  timeout: 45000,
   expect: {
-    timeout: 5000
+    timeout: 8000
   },
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure'
   },
@@ -25,12 +25,5 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] }
     }
-  ],
-  webServer: {
-    command: 'node ./dist/cli/sitespec.js studio --port 4173',
-    port: 4173,
-    reuseExistingServer: !process.env.CI,
-    timeout: 15000
-  }
+  ]
 });
-

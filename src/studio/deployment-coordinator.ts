@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import YAML from "yaml";
+import { generateAstroSite } from "@sitespec/astro-generator";
+import { parseSiteSpec } from "../canonical/serializer.js";
+import { evaluateGenerationGate } from "../cli/generation-gate.js";
+import { validateSiteSpec } from "../validator/index.js";
+import { getContrastRatio } from "../validator/wcag-contrast.js";
 import {
   PreflightAuditReport,
   AuditCheckItem,
@@ -9,8 +14,13 @@ import {
   DeploymentTriggerRequest,
   DeploymentTriggerResponse
 } from "./types.js";
-import { NodeMutator } from "./node-mutator.js";
 
+/**
+ * Prepares release bundles and edge provider configs from a validated SiteSpec.
+ * Preflight uses the real SiteSpec validator, WCAG contrast checker, and generation gate.
+ * Packaging generates the real Astro project via generateAstroSite and reports truthful
+ * local "prepared" status (never claiming a remote deployment is "live" without pushing).
+ */
 export class StudioDeploymentCoordinator {
   private workspaceDir: string;
   private specPath: string;
@@ -23,7 +33,7 @@ export class StudioDeploymentCoordinator {
   }
 
   /**
-   * Performs automated pre-flight quality, accessibility, and schema checks
+   * Performs real pre-flight validation, WCAG AA contrast, SEO metadata, and release-gate checks.
    */
   public runPreflightAudit(): PreflightAuditReport {
     const checks: AuditCheckItem[] = [];
@@ -43,21 +53,32 @@ export class StudioDeploymentCoordinator {
             category: "syntax",
             passed: false,
             details: "sitespec.yaml not found in workspace",
-            remediation: "Initialize a valid sitespec.yaml before attempting deployment."
+            remediation: "Initialize a valid sitespec.yaml before preparing a release."
           }
         ],
         timestamp: new Date().toISOString()
       };
     }
 
-    const { doc } = new NodeMutator(this.workspaceDir).getRawDocument();
-    const spec = doc.toJSON() || {};
+    const raw = fs.readFileSync(this.specPath, "utf8");
+    let spec: Record<string, any> = {};
+    try {
+      spec = (YAML.parse(raw) as Record<string, any>) ?? {};
+    } catch {
+      spec = {};
+    }
 
-    // 1. Accessibility: WCAG AA Color Contrast Audit
-    const bg = spec.design?.tokens?.colors?.bgPrimary || "#ffffff";
-    const text = spec.design?.tokens?.colors?.textPrimary || "#111827";
-    const contrastRatio = this.calculateContrastRatio(bg, text);
-    const contrastPassed = contrastRatio >= 4.5;
+    const validation = validateSiteSpec(raw, { verifyContentHash: true });
+    const gate = evaluateGenerationGate(raw, { draft: false });
+
+    // 1. Accessibility: WCAG AA Color Contrast Audit (reads canonical SiteSpec v1 colors first, then legacy fallback)
+    const canonicalLight = spec.designSystem?.colors?.semantic?.light;
+    const legacyColors = spec.design?.tokens?.colors;
+    const bg = canonicalLight?.backgroundPrimary || legacyColors?.bgPrimary || "#ffffff";
+    const text = canonicalLight?.textPrimary || legacyColors?.textPrimary || "#111827";
+    const contrastRatio = getContrastRatio(String(text), String(bg)) ?? 1.0;
+    const wcagErrors = validation.errors.filter((e) => e.code === "VAL-CON-005");
+    const contrastPassed = contrastRatio >= 4.5 && wcagErrors.length === 0;
 
     checks.push({
       id: "wcag-contrast",
@@ -66,20 +87,29 @@ export class StudioDeploymentCoordinator {
       passed: contrastPassed,
       score: contrastRatio,
       details: contrastPassed
-        ? `Text (${text}) on Background (${bg}) contrast ratio is ${contrastRatio.toFixed(2)}:1 (exceeds 4.5:1 minimum)`
-        : `Contrast ratio is ${contrastRatio.toFixed(2)}:1 (fails WCAG AA 4.5:1 requirement)`,
-      remediation: contrastPassed ? undefined : "Darken text or lighten background in Design System settings."
+        ? `Text (${text}) on Background (${bg}) contrast ratio is ${contrastRatio.toFixed(2)}:1 (meets 4.5:1 WCAG AA minimum)`
+        : wcagErrors.length > 0
+          ? wcagErrors[0].message
+          : `Contrast ratio is ${contrastRatio.toFixed(2)}:1 (fails WCAG AA 4.5:1 requirement)`,
+      remediation: contrastPassed ? undefined : "Adjust semantic color tokens in Design System settings to meet 4.5:1 contrast."
     });
 
     // 2. SEO & Meta Completeness
     let seoPassed = true;
     let seoDetails = "All pages have titles and SEO metadata.";
-    if (spec.pages) {
-      const pages = Array.isArray(spec.pages) ? spec.pages : Object.values(spec.pages);
-      const missingTitles = (pages as any[]).filter(p => !p.title && !p.seo?.title);
+    const pages = Array.isArray(spec.pages)
+      ? spec.pages
+      : spec.pages && typeof spec.pages === "object"
+        ? Object.values(spec.pages)
+        : [];
+    if (pages.length === 0) {
+      seoPassed = false;
+      seoDetails = "No pages defined in sitespec.yaml.";
+    } else {
+      const missingTitles = (pages as any[]).filter((p) => !p?.title && !p?.seo?.title);
       if (missingTitles.length > 0) {
         seoPassed = false;
-        seoDetails = `${missingTitles.length} page(s) missing title tags.`;
+        seoDetails = `${missingTitles.length} page(s) missing title or SEO title metadata.`;
       }
     }
 
@@ -89,30 +119,37 @@ export class StudioDeploymentCoordinator {
       category: "seo",
       passed: seoPassed,
       details: seoDetails,
-      remediation: seoPassed ? undefined : "Provide title and description metadata for all pages."
+      remediation: seoPassed ? undefined : "Provide title and SEO metadata for every page."
     });
 
-    // 3. Schema & Syntax Validity
-    const hasSite = Boolean(spec.site && (spec.site.id || spec.site.name));
+    // 3. Canonical Schema & Integrity Validity (real validateSiteSpec)
+    const schemaErrors = validation.errors.filter((e) => e.code !== "VAL-CON-005");
+    const schemaPassed = schemaErrors.length === 0;
     checks.push({
       id: "schema-validity",
-      name: "Canonical Schema Integrity",
+      name: "Canonical Schema & Hash Validity",
       category: "syntax",
-      passed: hasSite,
-      details: hasSite ? "Canonical site metadata and structure valid." : "Missing required site.name or site.id.",
-      remediation: hasSite ? undefined : "Add site.name and site.id to sitespec.yaml."
+      passed: schemaPassed,
+      details: schemaPassed
+        ? "Specification passed syntactic, referential, consistency, and content-hash validation."
+        : `${schemaErrors.length} validation error(s): ${schemaErrors[0].message}`,
+      remediation: schemaPassed ? undefined : "Fix all specification validation errors before building a release."
     });
 
-    // 4. Component Registry Parity Check
+    // 4. Governance Release Gate (approval, content hash, zero TODO placeholders)
+    const gatePassed = gate.ok;
     checks.push({
-      id: "registry-parity",
-      name: "Component Registry Parity",
-      category: "performance",
-      passed: true,
-      details: "All declared sections map to verified component templates."
+      id: "release-gate",
+      name: "Approval & Release Gate",
+      category: "governance",
+      passed: gatePassed,
+      details: gatePassed
+        ? "Specification is approved, hash-verified, and free of unresolved TODO placeholders."
+        : gate.blockers.join(" "),
+      remediation: gatePassed ? undefined : "Complete open stages and record sign-off in the Project tab before preparing a production release."
     });
 
-    const passedChecks = checks.filter(c => c.passed).length;
+    const passedChecks = checks.filter((c) => c.passed).length;
     const failedChecks = checks.length - passedChecks;
     const canDeploy = failedChecks === 0;
 
@@ -129,56 +166,119 @@ export class StudioDeploymentCoordinator {
   }
 
   /**
-   * Generates edge configurations and simulates production build
+   * Validates the specification, generates the real Astro site bundle, emits edge provider config files,
+   * and records the prepared local release bundle (never faking a remote "live" deployment).
    */
-  public triggerDeployment(req: DeploymentTriggerRequest): DeploymentTriggerResponse {
-    const preflight = this.runPreflightAudit();
-    if (!preflight.canDeploy && !req.skipPreflight) {
+  public async triggerDeployment(req: DeploymentTriggerRequest): Promise<DeploymentTriggerResponse> {
+    const provider: EdgeProvider = req.provider || "cloudflare";
+    const draft = req.draft === true;
+
+    if (!fs.existsSync(this.specPath)) {
+      const error = "sitespec.yaml not found in workspace.";
       return {
         success: false,
         deployment: {
           id: "dep_failed_" + Date.now(),
-          provider: req.provider,
+          provider,
           status: "failed",
           timestamp: new Date().toISOString(),
           durationMs: 0,
-          buildLogs: ["Pre-flight quality audit failed. Deployment blocked."],
-          error: "Pre-flight audit failed. Please fix blocking accessibility/schema errors before deploying."
+          buildLogs: [error],
+          error
         },
-        error: "Pre-flight audit failed. Deployment blocked."
+        error
+      };
+    }
+
+    const raw = fs.readFileSync(this.specPath, "utf8");
+    const preflight = this.runPreflightAudit();
+    const gate = evaluateGenerationGate(raw, { draft });
+
+    const blocked = draft ? !gate.ok : !preflight.canDeploy || !gate.ok;
+    if (blocked) {
+      const reasons = draft
+        ? gate.blockers
+        : [
+            ...preflight.checks.filter((c) => !c.passed).map((c) => `${c.name}: ${c.details}`),
+            ...gate.blockers.filter((b) => !preflight.checks.some((c) => !c.passed && c.details.includes(b)))
+          ];
+      const error = reasons.length > 0 ? reasons.join(" | ") : "Pre-flight release gate failed.";
+      return {
+        success: false,
+        deployment: {
+          id: "dep_failed_" + Date.now(),
+          provider,
+          status: "failed",
+          draft,
+          timestamp: new Date().toISOString(),
+          durationMs: 0,
+          buildLogs: ["Release blocked by pre-flight quality & governance gate:", ...reasons.map((r) => `  - ${r}`)],
+          error
+        },
+        error
       };
     }
 
     const startTime = Date.now();
     const buildLogs: string[] = [];
-    const provider = req.provider || "cloudflare";
-    const domain = req.customDomain || (provider === "cloudflare" ? "site.pages.dev" : provider === "vercel" ? "site.vercel.app" : "site.netlify.app");
-
-    buildLogs.push(`Starting production release for target: ${provider}`);
-    buildLogs.push(`Generating edge provider adapter files...`);
-
-    // Generate edge config files
-    this.generateEdgeConfig(provider, domain, buildLogs);
-
-    buildLogs.push(`Running production static build into dist/...`);
+    const domain = req.customDomain?.trim() || undefined;
     const distDir = path.join(this.workspaceDir, "dist");
-    fs.mkdirSync(distDir, { recursive: true });
-    fs.writeFileSync(path.join(distDir, "index.html"), "<!DOCTYPE html><html><body>SiteSpec Production Build</body></html>", "utf8");
-    buildLogs.push(`✓ Compiled static application bundle.`);
+
+    buildLogs.push(
+      draft
+        ? `Preparing DRAFT release bundle for target: ${provider}`
+        : `Preparing approved release bundle for target: ${provider}`
+    );
+
+    const parsedSpec = parseSiteSpec(raw) as any;
+    buildLogs.push(`Generating Astro site into ${distDir}...`);
+    const compileResult = await generateAstroSite(parsedSpec, {
+      outDir: distDir,
+      mode: "sync"
+    });
+
+    if (!compileResult.success) {
+      const diagMsgs = compileResult.diagnostics.map((d) => d.message);
+      const error = diagMsgs[0] || "Astro site generation failed.";
+      return {
+        success: false,
+        deployment: {
+          id: "dep_failed_" + Date.now(),
+          provider,
+          status: "failed",
+          draft,
+          timestamp: new Date().toISOString(),
+          durationMs: Date.now() - startTime,
+          buildLogs: [...buildLogs, ...diagMsgs.map((m) => `✗ ${m}`)],
+          error
+        },
+        error
+      };
+    }
+
+    buildLogs.push(`✓ Generated ${compileResult.filesWritten.length} Astro project file(s) in dist/.`);
+    buildLogs.push(`Emitting edge provider configuration files...`);
+    this.generateEdgeConfig(provider, domain || "", buildLogs);
+
+    const deployCommand = this.getDeployCommand(provider);
+    buildLogs.push(`✓ Local release bundle is prepared (not yet pushed to remote hosting).`);
+    buildLogs.push(`Next step to publish: ${deployCommand}`);
 
     const durationMs = Date.now() - startTime;
     const deploymentRecord: DeploymentRecord = {
       id: "dep_" + Date.now(),
       provider,
-      status: "live",
-      productionUrl: `https://${domain}`,
+      status: "prepared",
+      outputDir: distDir,
+      filesGenerated: compileResult.filesWritten.length,
+      deployCommand,
+      draft,
       gitCommit: this.getGitCommitHash(),
       timestamp: new Date().toISOString(),
       durationMs,
       buildLogs
     };
 
-    // Save to deployment history
     this.saveDeploymentRecord(deploymentRecord);
 
     return {
@@ -188,9 +288,9 @@ export class StudioDeploymentCoordinator {
   }
 
   /**
-   * Emits provider-specific configuration files
+   * Emits provider-specific configuration files.
    */
-  public generateEdgeConfig(provider: EdgeProvider, domain: string, logs: string[]): void {
+  public generateEdgeConfig(provider: EdgeProvider, _domain: string, logs: string[]): void {
     if (provider === "cloudflare") {
       const wranglerContent = `name = "sitespec-app"
 compatibility_date = "2026-01-01"
@@ -241,6 +341,19 @@ pages_build_output_dir = "dist"
     }
   }
 
+  public getDeployCommand(provider: EdgeProvider): string {
+    switch (provider) {
+      case "cloudflare":
+        return "cd dist && pnpm install && pnpm build && npx wrangler pages deploy dist";
+      case "vercel":
+        return "cd dist && npx vercel --prod";
+      case "netlify":
+        return "cd dist && pnpm install && pnpm build && npx netlify deploy --prod --dir=dist";
+      default:
+        return "cd dist && pnpm install && pnpm build";
+    }
+  }
+
   public getDeploymentHistory(): DeploymentRecord[] {
     if (!fs.existsSync(this.historyFile)) return [];
     try {
@@ -255,7 +368,7 @@ pages_build_output_dir = "dist"
   private saveDeploymentRecord(rec: DeploymentRecord): void {
     const history = this.getDeploymentHistory();
     history.unshift(rec);
-    const capped = history.slice(0, 30); // keep last 30 releases
+    const capped = history.slice(0, 30);
     const dir = path.dirname(this.historyFile);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(this.historyFile, JSON.stringify(capped, null, 2), "utf8");
@@ -277,36 +390,6 @@ pages_build_output_dir = "dist"
     } catch {
       // fallback
     }
-    return "prod-" + Math.floor(Date.now() / 1000).toString(16);
-  }
-
-  private calculateContrastRatio(color1: string, color2: string): number {
-    const l1 = this.getRelativeLuminance(color1);
-    const l2 = this.getRelativeLuminance(color2);
-    const lighter = Math.max(l1, l2);
-    const darker = Math.min(l1, l2);
-    return (lighter + 0.05) / (darker + 0.05);
-  }
-
-  private getRelativeLuminance(hexColor: string): number {
-    const rgb = this.hexToRgb(hexColor);
-    const [r, g, b] = [rgb.r, rgb.g, rgb.b].map(val => {
-      const s = val / 255;
-      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-
-  private hexToRgb(hex: string): { r: number; g: number; b: number } {
-    let clean = hex.replace("#", "").trim();
-    if (clean.length === 3) {
-      clean = clean.split("").map(c => c + c).join("");
-    }
-    const num = parseInt(clean, 16);
-    return {
-      r: (num >> 16) & 255,
-      g: (num >> 8) & 255,
-      b: num & 255
-    };
+    return "local-" + Math.floor(Date.now() / 1000).toString(16);
   }
 }

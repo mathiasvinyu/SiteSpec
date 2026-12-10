@@ -128,6 +128,15 @@ describe("POST /api/studio/spec-node/reorder", () => {
     expect(parsed(dir).pages[0].sections.map((s: any) => s.id)).toEqual([...ids].reverse());
     expect(validateSiteSpec(read(dir), { verifyContentHash: true }).errors).toEqual([]);
   });
+
+  it("refuses reordering an approved spec without confirmation, returning 409 APPROVAL_WOULD_BE_REVOKED", async () => {
+    const dir = freshApproved();
+    const before = read(dir);
+    const refused = await post("/api/studio/spec-node/reorder", { workspaceDir: dir, pageSlug: "home", fromIndex: 0, toIndex: 1 });
+    expect(refused.status).toBe(409);
+    expect(refused.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
+    expect(read(dir)).toBe(before);
+  });
 });
 
 describe("POST /api/refine/apply", () => {

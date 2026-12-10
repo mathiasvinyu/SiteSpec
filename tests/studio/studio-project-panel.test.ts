@@ -586,3 +586,90 @@ describe("click-to-edit", () => {
     expect(s.q((e) => e.attrs["data-preview-frame"])).toBeTruthy();
   });
 });
+
+describe("rich Project tab authoring (array fields, section outline, design tokens)", () => {
+  it("edits array item text fields inside a clicked section (e.g. feature-grid items)", async () => {
+    const dir = fresh("Array Edit Co");
+    // Add a feature-grid section with an items array via the spec file so we can test array-field editing
+    const specFile = path.join(dir, "sitespec.yaml");
+    const parsed = YAML.parse(fs.readFileSync(specFile, "utf8"));
+    parsed.pages[0].sections.push({
+      id: "sec-home-features",
+      componentType: "feature-grid",
+      intent: "valueProposition",
+      variant: "default",
+      region: "main",
+      emptyState: "renderStaticPropsOnly",
+      props: {
+        headline: "Capabilities",
+        items: [
+          { title: "Fast delivery", description: "Delivered in days, not months." },
+          { title: "Clear pricing", description: "Fixed quotes with no surprises." }
+        ]
+      }
+    });
+    fs.writeFileSync(specFile, YAML.stringify(parsed), "utf8");
+
+    const s = await openScreen(dir);
+    await s.ready();
+    await s.click(s.stage("build"));
+
+    const editBtn = s.q((e) => e.attrs["data-action"] === "edit-section" && e.attrs["data-section-id"] === "sec-home-features")!;
+    expect(editBtn).toBeTruthy();
+    await s.click(editBtn);
+    await s.waitUntil(() => s.q((e) => e.attrs["data-section-editor"] === "sec-home-features"), "feature-grid editor to open");
+
+    const itemTitle = s.q((e) => e.attrs["data-section-field"] === "props.items.0.title")!;
+    expect(itemTitle.value).toBe("Fast delivery");
+    s.type(itemTitle, "Same-week turnaround");
+    await s.click(s.action("save-section"));
+
+    const updated = spec().pages[0].sections.find((sec: any) => sec.id === "sec-home-features");
+    expect(updated.props.items[0].title).toBe("Same-week turnaround");
+    expect(updated.props.items[1].title).toBe("Clear pricing");
+  });
+
+  it("reorders and removes sections from the Build stage outline", async () => {
+    const dir = fresh("Outline Co");
+    const s = await openScreen(dir);
+    await s.ready();
+    await s.click(s.stage("build"));
+
+    const beforeIds = spec().pages[0].sections.map((sec: any) => sec.id);
+    expect(beforeIds.length).toBeGreaterThanOrEqual(2);
+
+    const moveDownFirst = s.q((e) => e.attrs["data-action"] === "move-down" && e.attrs["data-section-id"] === beforeIds[0])!;
+    await s.click(moveDownFirst);
+
+    const reorderedIds = spec().pages[0].sections.map((sec: any) => sec.id);
+    expect(reorderedIds[0]).toBe(beforeIds[1]);
+    expect(reorderedIds[1]).toBe(beforeIds[0]);
+
+    // Remove one section (confirmed via win.confirm)
+    const removeBtn = s.q((e) => e.attrs["data-action"] === "remove-section" && e.attrs["data-section-id"] === beforeIds[0])!;
+    await s.click(removeBtn);
+    expect(s.confirms.some((c) => c.includes(beforeIds[0]))).toBe(true);
+    expect(spec().pages[0].sections.map((sec: any) => sec.id)).not.toContain(beforeIds[0]);
+  });
+
+  it("updates design tokens from the Design stage with automatic readable textOnBrand", async () => {
+    const dir = fresh("Design Tokens Co");
+    const s = await openScreen(dir);
+    await s.ready();
+    await s.click(s.stage("design"));
+
+    expect(s.q((e) => e.attrs["data-section"] === "design-tokens")).toBeTruthy();
+    s.type(s.q((e) => e.attrs["data-design-field"] === "actionPrimary")!, "#fde047");
+    s.type(s.q((e) => e.attrs["data-design-field"] === "headingFont")!, "Fraunces");
+    s.type(s.q((e) => e.attrs["data-design-field"] === "radiusLg")!, "16px");
+
+    await s.click(s.action("save-design"));
+    expect(s.win.SiteSpecProject.state.error).toBeNull();
+
+    const updated = spec();
+    expect(updated.designSystem.colors.semantic.light.actionPrimary).toBe("#fde047");
+    expect(updated.designSystem.colors.semantic.light.textOnBrand).toBe("#000000");
+    expect(updated.designSystem.typography.fontFamilies.heading.name).toBe("Fraunces");
+    expect(updated.designSystem.effects.radii.lg).toBe("16px");
+  });
+});

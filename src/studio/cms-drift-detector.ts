@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import YAML from "yaml";
+import { isMap, isSeq } from "yaml";
+import { SpecEditor, type ApplyOptions } from "../blueprint/spec-editor.js";
+import { unwrapEdit } from "./edit-errors.js";
 import {
   NormalizedCMSCollection,
   NormalizedCMSField,
@@ -203,62 +205,138 @@ export class CMSDriftDetector {
   }
 
   /**
-   * Reconciles accepted CMS fields back into sitespec.yaml
+   * Reconciles accepted CMS fields back into sitespec.yaml through SpecEditor,
+   * preserving comments, validating schema compliance, re-stamping the content hash,
+   * and protecting approved specs.
    */
-  public reconcileSpec(actions: ReconcileFieldAction[]): ReconcileResponse {
-    const mutator = new NodeMutator(this.workspaceDir);
-    const { doc } = mutator.getRawDocument();
-
+  public reconcileSpec(actions: ReconcileFieldAction[], edit: ApplyOptions = {}): ReconcileResponse {
     let appliedCount = 0;
     const updatedCollections = new Set<string>();
 
-    for (const act of actions) {
-      if (act.action === 'accept_cms' && act.fieldDefinition) {
-        const colSlug = act.collectionSlug;
-        updatedCollections.add(colSlug);
+    const result = unwrapEdit(
+      new SpecEditor(this.specPath).mutate((doc) => {
+        const canonical = doc.has("specVersion") || doc.has("contentModel");
 
-        // Ensure collections object exists in spec
-        if (!doc.has("collections")) {
-          doc.set("collections", {});
-        }
+        for (const act of actions) {
+          if (act.action !== "accept_cms" || !act.fieldDefinition) continue;
 
-        const colPath = ["collections", colSlug];
-        if (!doc.hasIn(colPath)) {
-          doc.setIn(colPath, {
-            name: this.humanize(colSlug),
-            schema: {
-              type: "object",
-              properties: {}
+          const colSlug = act.collectionSlug;
+          updatedCollections.add(colSlug);
+
+          if (canonical) {
+            const kebabSlug = this.toKebabId(colSlug);
+            const camelFieldId = this.toCamelId(act.fieldName);
+            const canonicalField = this.buildCanonicalField(camelFieldId, act.fieldDefinition);
+
+            let typesNode = doc.getIn(["contentModel", "contentTypes"], true);
+            if (!isSeq(typesNode)) {
+              doc.setIn(["contentModel", "contentTypes"], []);
+              typesNode = doc.getIn(["contentModel", "contentTypes"], true);
             }
-          });
+            if (!isSeq(typesNode)) continue;
+
+            const ctIndex = typesNode.items.findIndex(
+              (item) => isMap(item) && (item.get("id") === colSlug || item.get("id") === kebabSlug)
+            );
+
+            if (ctIndex === -1) {
+              const name = this.humanize(kebabSlug);
+              typesNode.add(
+                doc.createNode({
+                  id: kebabSlug,
+                  name,
+                  pluralName: name.endsWith("s") ? name : `${name}s`,
+                  kind: "collection",
+                  routeable: false,
+                  identifierField: camelFieldId,
+                  publishingPolicy: { supportsDrafts: true },
+                  fields: [canonicalField]
+                })
+              );
+            } else {
+              const fieldsPath = ["contentModel", "contentTypes", ctIndex, "fields"];
+              let fieldsNode = doc.getIn(fieldsPath, true);
+              if (!isSeq(fieldsNode)) {
+                doc.setIn(fieldsPath, []);
+                fieldsNode = doc.getIn(fieldsPath, true);
+              }
+              if (isSeq(fieldsNode)) {
+                const fieldIdx = fieldsNode.items.findIndex(
+                  (item) => isMap(item) && (item.get("id") === act.fieldName || item.get("id") === camelFieldId)
+                );
+                if (fieldIdx === -1) {
+                  fieldsNode.add(doc.createNode(canonicalField));
+                } else {
+                  doc.setIn([...fieldsPath, fieldIdx, "type"], canonicalField.type);
+                  doc.setIn([...fieldsPath, fieldIdx, "label"], canonicalField.label);
+                  if (canonicalField.options) {
+                    doc.setIn([...fieldsPath, fieldIdx, "options"], canonicalField.options);
+                  }
+                }
+              }
+            }
+          } else {
+            // Legacy minimal spec shape (collections.<slug>.schema.properties.<fieldName>)
+            if (!doc.has("collections")) {
+              doc.set("collections", {});
+            }
+
+            const colPath = ["collections", colSlug];
+            if (!doc.hasIn(colPath)) {
+              doc.setIn(colPath, {
+                name: this.humanize(colSlug),
+                schema: {
+                  type: "object",
+                  properties: {}
+                }
+              });
+            }
+
+            const fieldPath = ["collections", colSlug, "schema", "properties", act.fieldName];
+            doc.setIn(fieldPath, {
+              type: this.mapNormalizedTypeToJsonSchema(act.fieldDefinition.type),
+              title: act.fieldDefinition.label || this.humanize(act.fieldName)
+            });
+          }
+
+          appliedCount++;
         }
-
-        // Add or update property under collections.<slug>.schema.properties.<fieldName>
-        const fieldPath = ["collections", colSlug, "schema", "properties", act.fieldName];
-        doc.setIn(fieldPath, {
-          type: this.mapNormalizedTypeToJsonSchema(act.fieldDefinition.type),
-          title: act.fieldDefinition.label || this.humanize(act.fieldName)
-        });
-
-        appliedCount++;
-      }
-    }
-
-    const serialized = doc.toString();
-    fs.writeFileSync(this.specPath, serialized, "utf8");
+      }, edit)
+    );
 
     return {
       success: true,
       appliedCount,
       updatedCollections: Array.from(updatedCollections),
-      contentHash: "hash_" + Date.now()
+      contentHash: result.contentHash ?? "",
+      etag: result.etag,
+      revokedApproval: result.revokedApproval
     };
   }
 
   private extractSpecCollections(specObj: any): Map<string, { name: string; fields: Array<{ name: string; type: string }> }> {
     const map = new Map<string, { name: string; fields: Array<{ name: string; type: string }> }>();
 
-    // 1. Check collections node
+    // 0. Canonical SiteSpec v1 contentModel.contentTypes
+    if (Array.isArray(specObj.contentModel?.contentTypes)) {
+      for (const ct of specObj.contentModel.contentTypes) {
+        if (!ct || typeof ct.id !== "string") continue;
+        const fields: Array<{ name: string; type: string }> = Array.isArray(ct.fields)
+          ? ct.fields
+              .filter((f: any) => f && typeof (f.id || f.name) === "string")
+              .map((f: any) => ({
+                name: f.id || f.name,
+                type: this.mapCanonicalFieldTypeToNormalized(String(f.type || "shortText"))
+              }))
+          : [];
+        map.set(ct.id, {
+          name: ct.name || this.humanize(ct.id),
+          fields
+        });
+      }
+    }
+
+    // 1. Legacy collections node
     if (specObj.collections && typeof specObj.collections === "object") {
       for (const [colSlug, colVal] of Object.entries(specObj.collections)) {
         const col = colVal as any;
@@ -425,6 +503,78 @@ export class CMSDriftDetector {
       default:
         return "string";
     }
+  }
+
+  private mapCanonicalFieldTypeToNormalized(canonicalType: string): NormalizedFieldType {
+    switch (canonicalType) {
+      case "longText":
+      case "richText":
+        return "textarea";
+      case "integer":
+      case "decimal":
+        return "number";
+      case "boolean":
+        return "boolean";
+      case "enum":
+        return "select";
+      case "media":
+        return "media";
+      case "object":
+      case "repeater":
+      case "flexibleBlocks":
+        return "json";
+      default:
+        return "text";
+    }
+  }
+
+  private buildCanonicalField(id: string, def: NormalizedCMSField): Record<string, unknown> {
+    const base: Record<string, unknown> = {
+      id,
+      label: def.label || this.humanize(id),
+      required: Boolean(def.required)
+    };
+    switch (def.type) {
+      case "textarea":
+        return { ...base, type: "longText" };
+      case "number":
+        return { ...base, type: "decimal" };
+      case "boolean":
+        return { ...base, type: "boolean" };
+      case "media":
+        return { ...base, type: "media" };
+      case "select":
+        if (def.options && def.options.length > 0) {
+          return { ...base, type: "enum", options: def.options };
+        }
+        return { ...base, type: "shortText" };
+      default:
+        return { ...base, type: "shortText" };
+    }
+  }
+
+  private toKebabId(raw: string): string {
+    const clean = raw
+      .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return /^[a-z]/.test(clean) ? clean : `col-${clean || "item"}`;
+  }
+
+  private toCamelId(raw: string): string {
+    const parts = raw
+      .replace(/[^a-zA-Z0-9]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (parts.length === 0) return "field";
+    const camel = parts
+      .map((part, idx) =>
+        idx === 0 ? part.charAt(0).toLowerCase() + part.slice(1) : part.charAt(0).toUpperCase() + part.slice(1)
+      )
+      .join("");
+    return /^[a-z]/.test(camel) ? camel : `field${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
   }
 
   private humanize(str: string): string {

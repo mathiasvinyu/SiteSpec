@@ -54,6 +54,11 @@ function checkOps(ops: unknown): EditOp[] {
       case "remove":
         if (typeof op.id !== "string") throw new BadRequest("remove needs the id of the item.");
         return { op: "remove", path, id: op.id };
+      case "move":
+        if (typeof op.from !== "number" || !Number.isInteger(op.from) || op.from < 0 || typeof op.to !== "number" || !Number.isInteger(op.to) || op.to < 0) {
+          throw new BadRequest("move needs non-negative integer from and to indexes.");
+        }
+        return { op: "move", path, from: op.from, to: op.to };
       case "upsert": {
         const value = op.value as { id?: unknown } | undefined;
         if (!value || typeof value !== "object" || typeof value.id !== "string") throw new BadRequest("upsert needs an item with an id.");

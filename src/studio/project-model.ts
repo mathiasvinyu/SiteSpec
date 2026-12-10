@@ -5,6 +5,7 @@ import { findPlaceholders } from "../blueprint/placeholders.js";
 import { etagOf } from "../blueprint/spec-editor.js";
 import { computeContentHash } from "../canonical/hash.js";
 import { validateSiteSpec } from "../validator/index.js";
+import { getContrastRatio } from "../validator/wcag-contrast.js";
 
 /**
  * What the Studio shows, worked out once from the specification.
@@ -54,6 +55,18 @@ export interface Stage {
   checks: StageCheck[];
 }
 
+export interface DesignView {
+  actionPrimary: string;
+  actionSecondary: string;
+  backgroundPrimary: string;
+  textPrimary: string;
+  textOnBrand: string;
+  headingFont: string;
+  bodyFont: string;
+  radiusLg: string;
+  contrastRatio: number;
+}
+
 export interface ProjectModel {
   specFile: string;
   etag: string;
@@ -66,6 +79,7 @@ export interface ProjectModel {
   next?: NextAction;
   placeholderCount: number;
   research: ResearchView;
+  design: DesignView;
 }
 
 export interface ResearchView {
@@ -73,7 +87,18 @@ export interface ResearchView {
   goals: Array<{ id: string; name: string; priority: string; targetPageId?: string; supportingPageIds: string[]; unfinished: boolean }>;
   sources: Array<{ id: string; type: string; title: string; date?: string; notes?: string; unfinished: boolean }>;
   findings: Array<{ id: string; statement: string; confidence: string; sourceIds: string[]; audienceIds: string[]; implication?: string; citedByPageIds: string[]; unfinished: boolean }>;
-  pages: Array<{ id: string; title: string; path: string; purpose?: string; rationale?: string; audienceIds: string[]; goalIds: string[]; evidenceIds: string[]; sectionCount: number }>;
+  pages: Array<{
+    id: string;
+    title: string;
+    path: string;
+    purpose?: string;
+    rationale?: string;
+    audienceIds: string[];
+    goalIds: string[];
+    evidenceIds: string[];
+    sectionCount: number;
+    sections: Array<{ id: string; componentType: string; headline?: string }>;
+  }>;
   gaps: TraceabilityReport["gaps"];
   traceabilityInUse: boolean;
 }
@@ -318,11 +343,34 @@ export function buildProjectModel(specFile: string): ProjectModel {
         audienceIds: (p.audienceIds ?? []) as string[],
         goalIds: (p.goalIds ?? []) as string[],
         evidenceIds: (p.evidenceIds ?? []) as string[],
-        sectionCount: arr(p.sections).length
+        sectionCount: arr(p.sections).length,
+        sections: arr(p.sections).map((s) => ({
+          id: str(s.id),
+          componentType: str(s.componentType),
+          headline: typeof s.props?.headline === "string" ? s.props.headline : undefined
+        }))
       })),
       gaps,
       traceabilityInUse: report.inUse
-    }
+    },
+    design: (() => {
+      const light = (spec.designSystem?.colors?.semantic?.light ?? {}) as Obj;
+      const fonts = (spec.designSystem?.typography?.fontFamilies ?? {}) as Obj;
+      const radii = (spec.designSystem?.effects?.radii ?? {}) as Obj;
+      const bg = str(light.backgroundPrimary) || "#ffffff";
+      const text = str(light.textPrimary) || "#111827";
+      return {
+        actionPrimary: str(light.actionPrimary) || "#4f46e5",
+        actionSecondary: str(light.actionSecondary) || "#0284c7",
+        backgroundPrimary: bg,
+        textPrimary: text,
+        textOnBrand: str(light.textOnBrand) || "#ffffff",
+        headingFont: str(fonts.heading?.name) || "Inter",
+        bodyFont: str(fonts.body?.name) || "Inter",
+        radiusLg: str(radii.lg) || "12px",
+        contrastRatio: getContrastRatio(text, bg) ?? 1
+      };
+    })()
   };
 }
 
@@ -332,6 +380,9 @@ export interface SectionLocation {
   pagePath: string;
   sectionId: string;
   sectionIndex: number;
+  sectionCount: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   componentType: string;
   /** Path segments for the SpecEditor, addressing the section by id. */
   editPath: Array<string | { id: string }>;
@@ -341,31 +392,46 @@ export interface SectionLocation {
   editableFields: Array<{ path: Array<string | number>; label: string; value: string }>;
 }
 
-const humanizeField = (segments: Array<string | number>): string =>
-  segments
-    .filter((s) => typeof s === "string")
-    .map((s) => String(s).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()))
-    .join(" \u2192 ");
+const humanizeField = (segments: Array<string | number>): string => {
+  const parts: string[] = [];
+  for (const seg of segments) {
+    if (typeof seg === "number") {
+      if (parts.length > 0) parts[parts.length - 1] = `${parts[parts.length - 1]} #${seg + 1}`;
+      else parts.push(`#${seg + 1}`);
+    } else {
+      parts.push(String(seg).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()));
+    }
+  }
+  return parts.join(" \u2192 ");
+};
 
 /** A reference to something else (a page, an asset) rather than text a person would write, so it is left out of a text-editing panel. */
 const isReferenceField = (key: string): boolean => /(^id$|Id$|^url$|^href$)/.test(key);
 
-/** String fields in `props`, at the top level and one level of nesting (for example primaryCta.label). References such as targetPageId are excluded: they point at something else in the spec, not text to rewrite. */
+/**
+ * Plain string fields in `props`, including nested objects (e.g. primaryCta.label) and array items
+ * (e.g. items[0].title, tiers[0].features[0], badgeItems[0]). References such as targetPageId are excluded.
+ */
 function findEditableFields(props: Obj): SectionLocation["editableFields"] {
   const out: SectionLocation["editableFields"] = [];
-  for (const [key, value] of Object.entries(props)) {
-    if (isReferenceField(key)) continue;
-    if (typeof value === "string") {
-      out.push({ path: ["props", key], label: humanizeField([key]), value });
-    } else if (value && typeof value === "object" && !Array.isArray(value)) {
-      for (const [innerKey, innerValue] of Object.entries(value as Obj)) {
-        if (isReferenceField(innerKey)) continue;
-        if (typeof innerValue === "string") {
-          out.push({ path: ["props", key, innerKey], label: humanizeField([key, innerKey]), value: innerValue });
-        }
+  const walk = (node: unknown, relPath: Array<string | number>, depth: number): void => {
+    if (depth > 4 || node === null || node === undefined) return;
+    if (typeof node === "string") {
+      out.push({ path: ["props", ...relPath], label: humanizeField(relPath), value: node });
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((item, idx) => walk(item, [...relPath, idx], depth + 1));
+      return;
+    }
+    if (typeof node === "object") {
+      for (const [key, value] of Object.entries(node as Obj)) {
+        if (isReferenceField(key)) continue;
+        walk(value, [...relPath, key], depth + 1);
       }
     }
-  }
+  };
+  walk(props, [], 0);
   return out;
 }
 
@@ -383,6 +449,9 @@ export function locateSection(specFile: string, sectionId: string): SectionLocat
         pagePath: str(page.path),
         sectionId,
         sectionIndex: index,
+        sectionCount: sections.length,
+        canMoveUp: index > 0,
+        canMoveDown: index < sections.length - 1,
         componentType: str(sections[index].componentType),
         editPath: ["pages", { id: str(page.id) }, "sections", { id: sectionId }],
         props,

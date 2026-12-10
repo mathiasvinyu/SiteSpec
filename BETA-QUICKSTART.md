@@ -1,155 +1,156 @@
 # SiteSpec Beta v1 Testing & Onboarding Guide
 
-Welcome to the **SiteSpec Beta v1** testing cycle! SiteSpec is a framework-agnostic, CMS-agnostic platform that translates high-level website specifications into production-grade frontends (Astro) and headless CMS architectures (Payload CMS).
+Welcome to the **SiteSpec Beta v1** testing cycle! SiteSpec is a specification-first, framework-agnostic website platform built around one workflow: **Brief → Research → Structure → Design → Build → Review & approve → Publish**, where `sitespec.yaml` is the single source of truth and Astro (+ optional Payload CMS) is compiled output.
 
 ---
 
-## 1. Prerequisites & Working Directory
+## 1. Prerequisites & Setup
 
 > [!IMPORTANT]
-> **Working Directory**: Unless explicitly stated otherwise, **all commands in this guide must be run from the repository root directory**:
-> ```bash
-> cd path/to/SiteSpec   # your local clone root
-> ```
+> Run the workspace setup commands from the repository root (`cd path/to/SiteSpec`).
 
 - **Node.js**: `v20.0.0` or higher (`node -v`)
-- **Package Manager**: `pnpm` (recommended, `pnpm -v`) or standard `npm`
-- **Install**: no build step is needed; all commands run from source via `tsx`.
+- **Package Manager**: `pnpm` (`pnpm -v`)
+- **Install**:
   ```bash
   pnpm install
   ```
-  If pnpm 10+ reports ignored build scripts for esbuild, the repo's `pnpm-workspace.yaml` already approves it (`allowBuilds`).
+
+### Development loop vs. Standalone built CLI
+- **Day-to-day dev (no build needed)**: `pnpm studio` and `pnpm sitespec ...` run directly from TypeScript source via `tsx`.
+- **Standalone CLI build**: run `pnpm build` once to compile `dist/cli/sitespec.js` and `dist/index.js`, then run `node dist/cli/sitespec.js ...` from **any directory** without `tsx`:
+  ```bash
+  pnpm build
+  node dist/cli/sitespec.js --help
+  ```
 
 ---
 
 ## 2. Testing Pathways
 
-You can test SiteSpec across three distinct pathways depending on your focus:
+Choose the pathway that matches what you want to evaluate.
 
 ---
 
-### Pathway A: Visual Discovery & Studio Wizard (No Code)
-*Best for*: Testing the guided questionnaire UI and interactive specification builder.
+### Pathway A: Guided Project in SiteSpec Studio *(Recommended)*
+*Best for*: Walking a real project from blank research-first starter to an approved, generated Astro site without hand-editing YAML.
 
-1. **Working directory**: Repository root (your local clone)
-2. **Launch the Studio server**:
+1. **Launch Studio** against a new empty folder (or an existing project folder):
    ```bash
-   # Option 1 (via npm/pnpm script from root):
-   pnpm studio --port 3456
-
-   # Option 2 (direct node invocation from root):
-   pnpm sitespec studio --port 3456
+   mkdir -p /tmp/my-sitespec-project
+   pnpm studio --port 3456 --dir /tmp/my-sitespec-project
+   # Or using the built standalone CLI:
+   node dist/cli/sitespec.js studio --port 3456 --dir /tmp/my-sitespec-project
    ```
-3. **Open in browser**:
-   Navigate to [`http://localhost:3456`](http://localhost:3456).
-4. **Step-by-step discovery walkthrough**:
-   - Enter your company name and tagline (e.g., *"Apex Advisory"*, *"Transforming Energy Systems"*).
-   - Select an **Industry Archetype** (e.g., *Professional Services*, *Digital & SaaS*, *Local Business*).
-   - Select a **Color Theme** & **Typography mood**.
-   - Check desired interactive modules (*Project Cost Estimator*, *Instant Search*, *Client Portal*).
-   - Click **"Build Website"**.
-5. **Verify output**:
-   Studio compiles the specification and emits the full Astro project into `./dist` (or `--out <dir>`), including `sitespec.yaml` and responsive `.astro` components.
+2. **Open [`http://localhost:3456`](http://localhost:3456)**.
+3. **Walk the 7 stages in the Project tab**:
+   - **Start**: Name your project and click **Create project** to scaffold from the research-first starter.
+   - **Brief & Research**: Follow the **Next step** card at the top. On the **Research** stage, you can optionally paste interview notes/transcripts and supply your own Anthropic API key (kept in memory only, never written to disk) to propose quote-verified findings.
+   - **Structure**: Ensure every page names its audience, goals, and supporting research findings.
+   - **Design**: Edit brand colours, fonts, and corner radius directly in the **Design tokens** card (WCAG contrast ratio updates live, and `textOnBrand` stays readable automatically).
+   - **Build & Live Preview**:
+     - Click **Start live preview** in the header to embed the real Astro preview inline, and click any section on the page to edit its text (including list items like features, FAQs, and pricing tiers).
+     - Or use the **Pages & sections** outline in the **Build** stage to edit, reorder (`↑`/`↓`), or remove sections directly.
+   - **Review & approve**: Once all checks pass and zero `TODO:` placeholders remain, enter a name/role and click **Record sign-off**. (Any later edit prompts before withdrawing approval.)
+   - **Publish**: Click **Generate approved site** (or **Build a draft preview** before sign-off). You can also switch to **Release & Edge Config** to run the full pre-flight audit and package a local Astro release bundle + `wrangler.toml` / `vercel.json` / `netlify.toml`.
 
 ---
 
-### Pathway B: Direct Project Scaffolding (`create-sitespec`)
-*Best for*: Testing CLI scaffolding and immediate static website compilation.
+### Pathway B: Research-First CLI Workflow (`sitespec init` → `dev` → `generate`)
+*Best for*: Spec-in-Git workflows and terminal-first teams.
 
-1. **Working directory**: Repository root (your local clone)
-2. **Execute scaffolder**:
-
-   **Interactive mode** (prompts for project name and archetype):
+1. **Initialize a research-first project** in a clean folder:
    ```bash
-   pnpm create my-beta-site
-   # or: node ./packages/create-sitespec/bin/create-sitespec.js my-beta-site
+   pnpm sitespec init --name "Northwind Advisory" --out /tmp/northwind
    ```
-
-   **Non-interactive one-liner** (instant scaffolding with defaults):
+2. **Validate & inspect**:
    ```bash
-   pnpm create my-saas-platform --template saas -y
-   # or: node ./packages/create-sitespec/bin/create-sitespec.js my-saas-platform --template saas -y
+   pnpm sitespec validate /tmp/northwind/sitespec.yaml --verify-hash
    ```
+3. **Run the live preview** (rebuilds the real Astro site automatically on every save):
+   ```bash
+   pnpm sitespec dev /tmp/northwind/sitespec.yaml --port 4400
+   ```
+4. **Generation gate**:
+   - Unapproved drafts with `TODO:` placeholders are refused by default:
+     ```bash
+     pnpm sitespec generate /tmp/northwind/sitespec.yaml --out /tmp/northwind/site --draft
+     ```
+   - Once approved and hash-verified (or using the included approved reference fixture), production generation runs without `--draft`:
+     ```bash
+     pnpm sitespec generate fixtures/reference-project/sitespec.yaml --out /tmp/reference-site --clean
+     ```
 
-3. **Navigate to the created project and launch**:
+---
+
+### Pathway C: Instant Project Scaffolding (`create-sitespec`)
+*Best for*: Testing the standalone scaffolder against industry archetypes.
+
+1. **Build `create-sitespec`** (if not already built):
+   ```bash
+   pnpm --dir packages/create-sitespec build
+   ```
+2. **Scaffold a site** into a fresh folder:
+   ```bash
+   # Non-interactive one-liner:
+   pnpm run create my-saas-platform -- --template saas -y
+   # Or invoke the binary directly from any directory:
+   node ./packages/create-sitespec/bin/create-sitespec.js my-saas-platform --template saas -y
+   ```
+3. **Run the generated Astro site**:
    ```bash
    cd my-saas-platform
    pnpm install
    pnpm dev
    ```
-4. **View your site**:
-   Open [`http://localhost:4321`](http://localhost:4321). Verify navigation, responsive layouts, design tokens, and hydrated mock data.
+   Open [`http://localhost:4321`](http://localhost:4321).
 
 ---
 
-### Pathway C: Unified Headless Monorepo (`sitespec spin`)
-*Best for*: Testing dual-app full-stack architecture (Astro frontend + Payload CMS admin backend).
+### Pathway D: Unified Headless Monorepo (`sitespec spin`)
+*Best for*: Testing dual-app full-stack generation (Astro frontend + Payload CMS backend).
 
-1. **Working directory**: Repository root (your local clone)
-2. **Spin the monorepo**:
+1. **Spin the monorepo**:
    ```bash
-   # From repository root:
    pnpm sitespec spin my-headless-corp --archetype professional-services --cms payload
    ```
-
-3. **Inspect the generated monorepo structure**:
-   ```text
-   my-headless-corp/
-   ├── sitespec.yaml              # The single canonical specification
-   ├── pnpm-workspace.yaml        # Monorepo configuration
-   ├── package.json               # Concurrent workspace scripts (dev, dev:web, dev:cms)
-   └── apps/
-       ├── web/                   # Astro frontend pre-configured with CMS client
-       └── cms/                   # Payload CMS backend (collections generated from spec)
-   ```
-
-4. **Navigate to project directory and start both servers**:
+2. **Start both apps** (`apps/web` Astro on `:4321` and `apps/cms` Payload on `:3000/admin`):
    ```bash
-   cd my-headless-corp
+   cd demo-sites/my-headless-corp
    pnpm install
    pnpm dev
    ```
-5. **Verify live endpoints**:
-   - **Frontend (Astro)**: [`http://localhost:4321`](http://localhost:4321)
-   - **Headless CMS Admin (Payload)**: [`http://localhost:3000/admin`](http://localhost:3000/admin)
 
 ---
 
-## 3. Pre-Packaged Sample Specifications
+## 3. Reference Fixture & Sample Specifications
 
-These are complete sample sites for fictional businesses. They show what a finished spec looks like. For a real project, start from the blank research-first starter instead: `pnpm sitespec init --name "Your Client"` (see `docs/research-to-spec.md`).
+The tracked, approved, hash-verified reference project lives at `fixtures/reference-project/sitespec.yaml` (see `docs/research-to-spec.md` for the full walkthrough).
 
-**All sample commands below are run from repository root (your local clone)**:
-
-| Sector | Example File Path | Description |
+| Spec | File Path | Notes |
 | :--- | :--- | :--- |
-| **Professional Services** | `src/templates/professional-services.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
-| **Digital Products** | `src/templates/saas.sitespec.yaml` | Cloud observability platform (3-tier pricing, SOC2 compliance). |
-| **Local Business** | `src/templates/local-business.sitespec.yaml` | Veterinary hospital (patient onboarding, services index). |
-| **Complex Enterprise** | `src/templates/enterprise.sitespec.yaml` | Global logistics & supply chain (13 routes, multi-tier navigation). |
+| **Approved Reference Project** | `fixtures/reference-project/sitespec.yaml` | Complete research, traceability, URL migration, and sign-off (passes generation gate without `--draft`). |
+| **Research-First Blank Starter** | `src/templates/research-first.sitespec.yaml` | Default starter for `sitespec init` and Studio **Create project**. |
+| **Professional Services Sample** | `src/templates/professional-services.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
+| **Digital / SaaS Sample** | `src/templates/saas.sitespec.yaml` | Cloud observability platform (pricing, security, features). |
+| **Local Business Sample** | `src/templates/local-business.sitespec.yaml` | Veterinary hospital (services, patient onboarding). |
+| **Complex Enterprise Sample** | `src/templates/enterprise.sitespec.yaml` | Global logistics (13 nested routes, multi-tier navigation). |
 
-### 1. Validate a spec (3-stage validation gate: syntactic, referential, contrast):
+### Verification Commands (from repo root)
 ```bash
-pnpm sitespec validate src/templates/professional-services.sitespec.yaml --verify-hash
-```
-
-### 2. Preview a spec design system without compiling:
-```bash
-pnpm sitespec preview src/templates/professional-services.sitespec.yaml --port 4173
-```
-Open [`http://localhost:4173`](http://localhost:4173) to preview typography, color tokens, and route trees.
-
-### 3. Compile a spec directly into clean Astro code:
-```bash
-pnpm sitespec generate src/templates/professional-services.sitespec.yaml --out ./tmp/my-compiled-site --clean
+pnpm validate:example   # Validates fixtures/reference-project/sitespec.yaml with --verify-hash
+pnpm typecheck          # Full TypeScript check across src/ and all live packages/*
+pnpm build              # Builds standalone dist/cli/sitespec.js and dist/index.js
+pnpm test               # Runs the Vitest suite (including standalone CLI smoke tests)
+pnpm test:browser       # Runs real-browser Playwright Studio E2E tests in Chromium
 ```
 
 ---
 
-## 4. Where to Provide Feedback
+## 4. Providing Feedback
 
-Please log test feedback, issues, or suggestions using the template in [BETA-FEEDBACK-TEMPLATE.md](./BETA-FEEDBACK-TEMPLATE.md). Key feedback areas:
-1. **Schema & Configuration**: Was anything missing for your website's use-case?
-2. **Generated Frontend Quality**: Code readability, CSS tokens, responsive layout behavior.
-3. **Studio Experience**: Was the visual discovery intuitive and fast?
-4. **Monorepo / CMS Experience**: Ease of local dev setup and CMS schema synchronization.
+Log test feedback, bugs, or suggestions using [BETA-FEEDBACK-TEMPLATE.md](./BETA-FEEDBACK-TEMPLATE.md). Key areas we want signal on:
+1. **Research → Spec → Approval Flow**: Was the 7-stage Project screen clear and helpful?
+2. **Studio Authoring & Click-to-Edit**: Editing copy/list items, reordering sections, and adjusting design tokens without touching YAML.
+3. **Generated Site Quality**: Astro output cleanliness, CSS tokens, accessibility, and responsive layout.
+4. **Standalone CLI & Scaffolding**: Smoothness of `sitespec` and `create-sitespec` outside the repo.

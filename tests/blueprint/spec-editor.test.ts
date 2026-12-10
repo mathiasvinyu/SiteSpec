@@ -324,6 +324,34 @@ describe("diffToOps", () => {
   });
 });
 
+describe("SpecEditor move operation", () => {
+  it("reorders list items in place, keeps comments, and rejects out-of-bounds indexes", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-move-"));
+    try {
+      initializeSiteSpec({ name: "Move Co", outDir: dir });
+      const file = path.join(dir, "sitespec.yaml");
+      const beforeRaw = fs.readFileSync(file, "utf8");
+      const beforeIds = YAML.parse(beforeRaw).pages[0].sections.map((s: any) => s.id);
+      expect(beforeIds.length).toBeGreaterThanOrEqual(2);
+
+      const editor = new SpecEditor(file);
+      const moved = editor.apply([{ op: "move", path: ["pages", { id: "page-home" }, "sections"], from: 0, to: 1 }]);
+      expect(moved.ok).toBe(true);
+      const afterRaw = fs.readFileSync(file, "utf8");
+      const afterIds = YAML.parse(afterRaw).pages[0].sections.map((s: any) => s.id);
+      expect(afterIds[0]).toBe(beforeIds[1]);
+      expect(afterIds[1]).toBe(beforeIds[0]);
+      expect(afterRaw.split("\n").filter((l) => l.startsWith("#")).length).toBe(beforeRaw.split("\n").filter((l) => l.startsWith("#")).length);
+
+      const oob = editor.apply([{ op: "move", path: ["pages", { id: "page-home" }, "sections"], from: 0, to: 99 }]);
+      expect(oob.ok).toBe(false);
+      if (!oob.ok) expect(oob.code).toBe("BAD_OP");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 // A tiny shim so the diff test can run each op against a plain Document, without the validator or disk.
 import { isMap as _isMap, isSeq as _isSeq } from "yaml";
 class SpecEditorForTest {
@@ -345,6 +373,10 @@ class SpecEditorForTest {
     else if (op.op === "remove") {
       const seq: any = this.doc.getIn(p, true);
       seq.items.splice(seq.items.findIndex((i: any) => _isMap(i) && i.get("id") === op.id), 1);
+    } else if (op.op === "move") {
+      const seq: any = this.doc.getIn(p, true);
+      const [item] = seq.items.splice(op.from, 1);
+      seq.items.splice(op.to, 0, item);
     } else {
       const seq: any = this.doc.getIn(p, true);
       const idx = seq.items.findIndex((i: any) => _isMap(i) && i.get("id") === op.value.id);
