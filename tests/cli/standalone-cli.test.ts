@@ -119,7 +119,17 @@ describe.skipIf(!HAS_DIST)("Standalone built CLI (dist/cli/sitespec.js)", () => 
       expect(htmlRes.status).toBe(200);
       const html = await htmlRes.text();
       expect(html).toContain('id="tab-project"');
+      expect(html).toContain("/studio/studio-shell.css");
+      expect(html).toContain("/studio/studio-shell.js");
       expect(html).toContain("/studio/project-panel.js");
+
+      const shellCss = await fetch(`${base}/studio/studio-shell.css`);
+      expect(shellCss.status).toBe(200);
+      expect(await shellCss.text()).toContain(":root");
+
+      const shellJs = await fetch(`${base}/studio/studio-shell.js`);
+      expect(shellJs.status).toBe(200);
+      expect(await shellJs.text()).toContain("toggleProjectMenu");
 
       const panelJs = await fetch(`${base}/studio/project-panel.js`);
       expect(panelJs.status).toBe(200);

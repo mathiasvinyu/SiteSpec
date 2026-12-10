@@ -31,6 +31,7 @@ flowchart LR
     P4 --> P5["Phase 5: Content Hydration & Headless CMS (Complete ✅)"]
     P5 --> P6["Phase 6: Interactive Web Applications (Complete ✅)"]
     P6 --> P7["Phase 7: Automated Deployment & Cloud Infrastructure (Complete ✅)"]
+    P7 --> P8["Phase 8: Research-First 7-Stage Studio & v1.1.0-beta.1 (Complete ✅)"]
 ```
 
 ---
@@ -158,6 +159,31 @@ SiteSpec  ───▶  Compile & Validate  ───▶  Astro Build  ───
 - [x] Build-time automated quality auditing across Performance, Accessibility, Best Practices, and SEO.
 - [x] Enforce strict budgets: 95+ Performance, 100 Accessibility, 100 SEO with automatic release gating.
 
+---
+
+## Phase 8: Research-First Specification & Novice-First Studio (`v1.1.0-beta.1`)
+**Status**: **Complete (✅)**
+**Goal:** Align the entire CLI, Studio, and generator around **Constitution `v1.1.0`** — zero pre-made industry templates, truthful specification-derived progress across a 7-stage authoring workflow (`Brief → Research → Structure → Design → Build → Review & Approve → Publish`), and optional provider-agnostic BYOK AI assistance gated by human approval.
+
+```mermaid
+flowchart LR
+    S1["1. Brief"] --> S2["2. Research"]
+    S2 --> S3["3. Structure"]
+    S3 --> S4["4. Design"]
+    S4 --> S5["5. Build"]
+    S5 --> S6["6. Review & Approve"]
+    S6 --> S7["7. Publish"]
+```
+
+### Shipped Milestones (`038` – `046`)
+- [x] **Constitution `v1.1.0` & Template Retirement (`038`)**: Retired pre-made industry templates, the legacy Discovery Wizard, and fake template/copilot shortcuts; every new project starts from a neutral research-first `sitespec.yaml` scaffold (`sitespec init`, `create-sitespec`, Studio).
+- [x] **7-Stage Studio Authoring Suite (`039`–`041`)**: Full novice-first forms and interactive builders across Brief, Research, Structure (sitemap, navigation, traceability links, canonical section catalog), Design (WCAG AA contrast-checked tokens, typography, visual density), Build (inline click-to-edit section & repeatable-list editors), Review, and Publish — with every mutation enforced through `SpecEditor` (schema validation, YAML comment preservation, ETag `ifMatch`, and approval-revocation confirmation) and zero `innerHTML` in `project-panel.client.js`.
+- [x] **Multi-Project Studio Hub & Standalone CLI (`041`)**: In-app project switcher, workspace creation/archival, organized Dev Tools menu, and verified standalone `dist/cli/sitespec.js` + `create-sitespec` binaries.
+- [x] **Content Model & Brand/Media Assets Authoring (`042`)**: Interactive editors in Stage 5 (Build) for `contentTypes`, fields, `seedEntries`, media `assets`, and asset slot bindings (`logoAssetId`, `faviconAssetId`, `defaultOpenGraphImageAssetId`).
+- [x] **Generated Astro Visual Polish (`043`)**: Complete design token CSS variables (`--color-bg-*`, typography scale, spacing/density/surface/corner tokens), automatic Google Fonts injection, brand header/footer chrome, recursive CTA `targetPageId` route resolution, and cleaned canonical registry templates free of placeholder chrome or domain copy.
+- [x] **Zero-Gap 7-Stage Dogfooding Pass (`044`)**: Closed every remaining hidden `TODO:` and SEO metadata gap (legal/author metadata, brand voice, research participants, IA rationale, per-page SEO meta with live character badge, and inline Review sign-off), backed by a real-Chromium Playwright E2E walking a blank project from `0 of 7` to `7 of 7 Approved & Published` with zero raw YAML edits.
+- [x] **BYOK AI Assistance Across Research, Structure & Build (`045`)**: Extended the provider-agnostic `LlmProvider` + `TokenLedger` + memory-only session key layer from quote-verified Research findings to Structure (sitemap pages, IA rationale, canonical sections) and Build (brand-voice & research-grounded section copy), strictly gated by schema/ID validation and explicit human acceptance.
+- [x] **Modular Studio Shell & Release Housekeeping (`046`)**: Extracted the monolithic inline Studio HTML/CSS/JS out of `src/studio/server.ts` into dedicated static assets (`studio-shell.{html,css,client.js}`) with safe HTML/JSON escaping and verified all build, validation, unit, integration, and Playwright E2E gates for **`v1.1.0-beta.1`**.
 
 ---
 
