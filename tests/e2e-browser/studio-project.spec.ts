@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import YAML from 'yaml';
+import { startStudioServer } from '../../src/studio/server.js';
+import { initializeSiteSpec } from '../../src/cli/init-command.js';
+import type { LlmProvider, LlmRequest } from '../../src/ai/llm-provider.js';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const DIST_CLI = path.join(REPO_ROOT, 'dist/cli/sitespec.js');
@@ -591,6 +594,101 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       expect(homeAstro).not.toContain('TODO:');
     } finally {
       await studio.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('proposes and accepts Structure sitemap and Build section copy via BYOK AI in Chromium', async ({ page }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-ai-stages-'));
+    initializeSiteSpec({ name: 'Solstice Roastery', outDir: tmpDir });
+
+    let nextReply = '{}';
+    const fakeProvider: LlmProvider = {
+      name: 'fake-e2e',
+      async complete(_req: LlmRequest) {
+        return { text: nextReply, usage: { inputTokens: 450, outputTokens: 180 }, model: 'fake-e2e-model' };
+      }
+    };
+
+    const port = 4189;
+    const server = startStudioServer({
+      port,
+      workspaceDir: tmpDir,
+      outDir: path.join(tmpDir, 'site'),
+      llmProvider: fakeProvider
+    });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
+
+    try {
+      await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('[data-stage="structure"]')).toBeVisible();
+
+      // Open Structure stage, configure BYOK session key directly in the Structure assistant card
+      await page.locator('[data-stage="structure"]').click();
+      const structCard = page.locator('[data-section="structure-assistant"]');
+      await expect(structCard).toBeVisible();
+      await structCard.locator('[data-field="apiKey"]').fill('sk-ant-playwright-session-key-12345');
+      await structCard.locator('[data-action="save-key"]').click();
+      await expect(structCard.locator('[data-usage="true"]')).toContainText('Key set for this session');
+
+      // Propose sitemap & sections
+      nextReply = JSON.stringify({
+        iaRationale: 'Home highlights roasted beans; Subscriptions covers recurring deliveries before Contact.',
+        pages: [
+          {
+            title: 'Coffee Subscriptions',
+            path: '/subscriptions',
+            purpose: 'Explain weekly and monthly single-origin bean deliveries.',
+            rationale: 'Recurring home brewers want predictable delivery cadences.',
+            inPrimaryNav: true,
+            audienceIds: ['primary-audience'],
+            goalIds: ['primary-conversion'],
+            sectionTypes: ['feature-grid', 'faq-accordion']
+          }
+        ]
+      });
+      await structCard.locator('[data-field="structureGuidance"]').fill('Focus on subscriptions');
+      await structCard.locator('[data-action="propose-structure"]').click();
+      await expect(structCard.locator('[data-structure-ia-proposal]')).toBeVisible();
+      await expect(structCard.locator('[data-structure-proposal]')).toContainText('Coffee Subscriptions');
+
+      // Accept IA rationale & proposed page
+      await structCard.locator('[data-action="accept-structure-rationale"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Information architecture rationale applied');
+      await structCard.locator('[data-action="accept-structure-page"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Coffee Subscriptions');
+
+      // Open Build stage, edit Home Hero, draft copy via BYOK AI, tweak headline, and apply
+      await page.locator('[data-stage="build"]').click();
+      await page.locator('[data-action="edit-section"][data-section-id="sec-home-hero"]').first().click();
+      const buildAi = page.locator('[data-section="build-assistant"]');
+      await expect(buildAi).toBeVisible();
+
+      nextReply = JSON.stringify({
+        rationale: 'Speaks directly to specialty home brewers.',
+        fields: {
+          'props.overline': 'SMALL-BATCH ROASTERY',
+          'props.headline': 'Freshly roasted single-origin beans delivered weekly'
+        }
+      });
+      await buildAi.locator('[data-field="buildGuidance"]').fill('Keep copy crisp');
+      await buildAi.locator('[data-action="propose-build-copy"]').click();
+      await expect(buildAi.locator('[data-build-proposal]')).toBeVisible();
+      await buildAi.locator('[data-build-proposed-value="props.headline"]').fill('Single-origin coffee roasted to order every week');
+      await buildAi.locator('[data-action="accept-build-copy"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Proposed copy applied');
+
+      // Verify persisted sitespec.yaml reflects both accepted AI proposals cleanly
+      const saved = YAML.parse(fs.readFileSync(path.join(tmpDir, 'sitespec.yaml'), 'utf8'));
+      expect(saved.research.iaRationale).toContain('Subscriptions covers recurring deliveries');
+      const subPage = saved.pages.find((p: any) => p.path === '/subscriptions');
+      expect(subPage).toBeTruthy();
+      expect(subPage.sections.map((s: any) => s.componentType)).toEqual(['page-header', 'feature-grid', 'faq-accordion']);
+      const hero = saved.pages[0].sections.find((s: any) => s.id === 'sec-home-hero');
+      expect(hero.props.overline).toBe('SMALL-BATCH ROASTERY');
+      expect(hero.props.headline).toBe('Single-origin coffee roasted to order every week');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

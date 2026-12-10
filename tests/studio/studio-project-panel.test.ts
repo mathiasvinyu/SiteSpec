@@ -962,4 +962,71 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     expect(s.q((e) => e.attrs["data-section"] === "review-signoff")).toBeTruthy();
     expect(markupWrites).toEqual([]);
   });
+
+  it("supports BYOK AI proposals in Structure and Build section editor with zero markup writes", async () => {
+    const dir = fresh("AI Stage Bistro");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    // Navigate directly to Structure and set session BYOK key right there
+    await s.click(s.stage("structure"));
+    expect(s.q((e) => e.attrs["data-section"] === "structure-assistant")).toBeTruthy();
+    s.type(s.field("apiKey"), KEY);
+    await s.click(s.action("save-key"));
+    expect(s.text()).toMatch(/Key set for this session/);
+    expect(s.text()).not.toContain(KEY);
+
+    // Propose structure
+    fake.reply = JSON.stringify({
+      iaRationale: "Home introduces daily bakes; Menu highlights specialty coffee and pastries before Contact.",
+      pages: [
+        {
+          title: "Daily Menu",
+          path: "/menu",
+          purpose: "Showcase espresso drinks and house-baked pastries.",
+          rationale: "Visitors check the menu before visiting the cafe.",
+          inPrimaryNav: true,
+          audienceIds: ["primary-audience"],
+          goalIds: ["primary-conversion"],
+          sectionTypes: ["feature-grid", "cta-banner"]
+        }
+      ]
+    });
+    s.type(s.field("structureGuidance"), "Include a menu page");
+    await s.click(s.action("propose-structure"));
+    expect(s.q((e) => e.attrs["data-structure-ia-proposal"] !== undefined)).toBeTruthy();
+    expect(s.q((e) => e.attrs["data-structure-proposal"] !== undefined)).toBeTruthy();
+
+    // Accept IA rationale & proposed page
+    await s.click(s.action("accept-structure-rationale"));
+    expect(spec().research.iaRationale).toContain("Menu highlights specialty coffee");
+    await s.click(s.action("accept-structure-page"));
+    expect(spec().pages.some((p: any) => p.path === "/menu")).toBe(true);
+
+    // Move to Build, open Home Hero section editor, draft copy with AI, and apply
+    await s.click(s.stage("build"));
+    await s.click(s.q((e) => e.attrs["data-action"] === "edit-section" && e.attrs["data-section-id"] === "sec-home-hero")!);
+    expect(s.q((e) => e.attrs["data-section"] === "build-assistant")).toBeTruthy();
+
+    fake.reply = JSON.stringify({
+      rationale: "Matches warm bistro voice.",
+      fields: {
+        "props.overline": "FRESHLY BAKED DAILY",
+        "props.headline": "Morning espresso and warm pastries in Sandton"
+      }
+    });
+    s.type(s.field("buildGuidance"), "Warm, inviting tone");
+    await s.click(s.action("propose-build-copy"));
+    expect(s.q((e) => e.attrs["data-build-proposal"] !== undefined)).toBeTruthy();
+
+    // Tweak proposed headline before applying
+    const headlineDraft = s.q((e) => e.attrs["data-build-proposed-value"] === "props.headline")!;
+    s.type(headlineDraft, "Handcrafted espresso and warm pastries in Sandton");
+    await s.click(s.action("accept-build-copy"));
+    const hero = spec().pages[0].sections.find((sec: any) => sec.id === "sec-home-hero");
+    expect(hero.props.overline).toBe("FRESHLY BAKED DAILY");
+    expect(hero.props.headline).toBe("Handcrafted espresso and warm pastries in Sandton");
+    expect(markupWrites).toEqual([]);
+  });
 });

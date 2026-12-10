@@ -43,6 +43,7 @@ export interface AddPageOptions {
   audienceIds?: string[];
   goalIds?: string[];
   evidenceIds?: string[];
+  sectionTypes?: string[];
   ifMatch?: string;
   confirmRevokeApproval?: boolean;
 }
@@ -203,14 +204,38 @@ export function addPage(
   const rationale = String(options.rationale ?? "").trim();
   const siteName = String(spec.site?.name ?? "").trim();
 
+  const defaultTargetPageId = resolveDefaultTargetPageId(spec);
+  const firstFormId = Array.isArray(spec.forms) && spec.forms[0]?.id ? String(spec.forms[0].id) : undefined;
   const starterSection = buildSectionInstance("page-header", {
     pageSlug: slug,
     existingSectionIds: [],
-    targetPageId: resolveDefaultTargetPageId(spec),
+    targetPageId: defaultTargetPageId,
     allowedRegions
   });
   (starterSection.props as Record<string, unknown>).headline = title;
   (starterSection.props as Record<string, unknown>).subheadline = purpose || `Overview of ${title}.`;
+
+  const sections: Array<Record<string, unknown>> = [starterSection];
+  const usedSectionIds: string[] = [String(starterSection.id)];
+  if (Array.isArray(options.sectionTypes)) {
+    for (const rawType of options.sectionTypes) {
+      const componentType = String(rawType ?? "").trim();
+      if (!componentType || componentType === "page-header") continue;
+      try {
+        const extra = buildSectionInstance(componentType, {
+          pageSlug: slug,
+          existingSectionIds: usedSectionIds,
+          targetPageId: defaultTargetPageId,
+          firstFormId,
+          allowedRegions
+        });
+        sections.push(extra);
+        usedSectionIds.push(String(extra.id));
+      } catch (err) {
+        throw new ActionInputError((err as Error).message, 400, "UNSUPPORTED_SECTION");
+      }
+    }
+  }
 
   const newPage: Record<string, unknown> = {
     id: pageId,
@@ -230,7 +255,7 @@ export function addPage(
       description: buildSeoDescription(title, purpose, siteName),
       canonicalStrategy: "self"
     },
-    sections: [starterSection]
+    sections
   };
 
   const result = unwrapEdit(
