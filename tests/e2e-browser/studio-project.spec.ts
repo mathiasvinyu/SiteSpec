@@ -365,7 +365,36 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await page.locator('[data-action="next-stage"]').click();
       await expect(page.locator('[data-stage="research"]')).toHaveClass(/pj-selected/);
 
-      // 6. Archive Harbor Bakery via Manage Project modal and confirm Studio switches back to the remaining project
+      // 6. Author content collections, seed entries, and brand assets on Stage 5 (Build)
+      await page.locator('[data-stage="build"]').click();
+      await expect(page.locator('[data-section="content-model"]')).toBeVisible();
+      await expect(page.locator('[data-section="assets"]')).toBeVisible();
+
+      const quoteBox = page.locator('[data-entry-field="testimonial:testimonial-example:quote"]');
+      await quoteBox.click();
+      await expect(quoteBox).toHaveValue('');
+      await quoteBox.fill('Fresh sourdough every morning without fail.');
+      const authorBox = page.locator('[data-entry-field="testimonial:testimonial-example:author"]');
+      await authorBox.click();
+      await authorBox.fill('Naledi K., Local Regular');
+      await page.locator('[data-action="save-seed-entry"][data-entry-key="testimonial:testimonial-example"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved entry');
+
+      await page.locator('[data-field="newCollectionName"]').fill('Pastry');
+      await page.locator('[data-action="add-content-type"]').click();
+      await expect(page.locator('[data-content-type="pastry"]')).toBeVisible();
+
+      const logoAlt = page.locator('[data-asset-field="asset-logo-primary:altText"]');
+      await logoAlt.fill('Harbor Bakery wordmark logo');
+      await page.locator('[data-action="save-asset"][data-asset-id="asset-logo-primary"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved asset');
+
+      const bakeryAfterBuild = YAML.parse(fs.readFileSync(path.join(rootDir, 'harbor-bakery', 'sitespec.yaml'), 'utf8'));
+      expect(bakeryAfterBuild.contentModel.contentTypes.some((ct: any) => ct.id === 'pastry')).toBe(true);
+      expect(bakeryAfterBuild.contentModel.seedEntries.testimonial[0].quote).toBe('Fresh sourdough every morning without fail.');
+      expect(bakeryAfterBuild.assets.find((a: any) => a.id === 'asset-logo-primary').altText).toBe('Harbor Bakery wordmark logo');
+
+      // 7. Archive Harbor Bakery via Manage Project modal and confirm Studio switches back to the remaining project
       await page.locator('.workspace-indicator').click();
       await page.locator('#btn-manage-project').click();
       await expect(page.locator('#manage-project-modal')).toBeVisible();

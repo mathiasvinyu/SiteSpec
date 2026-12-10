@@ -102,6 +102,55 @@ export interface ReviewSummary {
   readyToApprove: boolean;
 }
 
+export interface ContentFieldView {
+  id: string;
+  label: string;
+  type: string;
+  required: boolean;
+  isIdentifier: boolean;
+  isSlug: boolean;
+}
+
+export interface SeedEntryView {
+  id: string;
+  values: Record<string, unknown>;
+  unfinished: boolean;
+}
+
+export interface ContentTypeView {
+  id: string;
+  name: string;
+  pluralName: string;
+  kind: "collection" | "singleton";
+  routeable: boolean;
+  identifierField: string;
+  fields: ContentFieldView[];
+  seedEntries: SeedEntryView[];
+  referencedByPages: string[];
+  unfinished: boolean;
+}
+
+export interface ContentModelView {
+  contentTypes: ContentTypeView[];
+}
+
+export interface AssetView {
+  id: string;
+  kind: "image" | "vector" | "video" | "document";
+  logicalPath: string;
+  altText: string;
+  width?: number;
+  height?: number;
+  referencedBy: string[];
+  unfinished: boolean;
+}
+
+export interface AssetBindingsView {
+  logoPrimary?: string;
+  logoInverse?: string;
+  defaultOg?: string;
+}
+
 export interface ProjectModel {
   specFile: string;
   etag: string;
@@ -116,6 +165,9 @@ export interface ProjectModel {
   brief: BriefView;
   research: ResearchView;
   design: DesignView;
+  contentModel: ContentModelView;
+  assets: AssetView[];
+  assetBindings: AssetBindingsView;
   sectionCatalog: Array<{ type: string; label: string; description: string }>;
   reviewSummary: ReviewSummary;
 }
@@ -146,6 +198,37 @@ export interface ResearchView {
 type Obj = Record<string, any>;
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** Maps each asset id to human-readable labels of where it is referenced in the spec. */
+export function collectAssetReferences(spec: Obj): Map<string, string[]> {
+  const refs = new Map<string, string[]>();
+  const add = (id: unknown, label: string): void => {
+    if (typeof id !== "string" || !id.trim()) return;
+    const list = refs.get(id) ?? [];
+    if (!list.includes(label)) list.push(label);
+    refs.set(id, list);
+  };
+
+  add(spec.site?.seo?.defaultOpenGraphImageAssetId, "Default OG image");
+  const logos = spec.designSystem?.brand?.logos;
+  if (logos && typeof logos === "object") {
+    add(logos.primaryAssetId, "Primary logo");
+    add(logos.inverseAssetId, "Inverse logo");
+    add(logos.monochromeAssetId, "Monochrome logo");
+  }
+  for (const page of arr(spec.pages)) {
+    const pageLabel = str(page.title) || str(page.id) || "Page";
+    add(page.seo?.openGraph?.imageAssetId, `Page OG (${pageLabel})`);
+    for (const sec of arr(page.sections)) {
+      const props = (sec.props ?? {}) as Obj;
+      add(props.mediaAssetId, `Section (${pageLabel} / ${str(sec.id)})`);
+      if (Array.isArray(props.assetIds)) {
+        for (const aid of props.assetIds) add(aid, `Section (${pageLabel} / ${str(sec.id)})`);
+      }
+    }
+  }
+  return refs;
+}
 
 /**
  * A check that passes when none of the given parts of the spec hold a TODO placeholder. Each part is given with the
@@ -261,6 +344,7 @@ export function buildProjectModel(specFile: string): ProjectModel {
     },
     placeholderCheck("build", "page-content", "Page content", pages.map((p) => ({ title: p.title, seo: p.seo, sections: p.sections })), "$.pages"),
     placeholderCheck("build", "content-model", "Content model", spec.contentModel, "$.contentModel"),
+    placeholderCheck("build", "assets", "Brand & media assets", spec.assets, "$.assets"),
     placeholderCheck("build", "business-details", "Business details", spec.business, "$.business")
   ];
 
@@ -454,6 +538,73 @@ export function buildProjectModel(specFile: string): ProjectModel {
       };
     })(),
     sectionCatalog: getAvailableSectionCatalog(spec),
+    contentModel: (() => {
+      const cm = (spec.contentModel ?? {}) as Obj;
+      const rawTypes = arr(cm.contentTypes);
+      const rawSeeds = (cm.seedEntries && typeof cm.seedEntries === "object" ? cm.seedEntries : {}) as Record<string, unknown>;
+      return {
+        contentTypes: rawTypes.map((ct) => {
+          const ctId = str(ct.id);
+          const identifierField = str(ct.identifierField);
+          const slugField = typeof ct.slugField === "string" ? ct.slugField : undefined;
+          const entries = arr(rawSeeds[ctId]).map((entry, idx) => {
+            const values: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(entry)) {
+              if (k !== "id") values[k] = v;
+            }
+            return {
+              id: typeof entry.id === "string" && entry.id.trim() ? entry.id : `${ctId}-${idx + 1}`,
+              values,
+              unfinished: unfinished(entry)
+            };
+          });
+          const referencedByPages = pages
+            .filter((p) => p.contentTypeId === ctId || arr(p.sections).some((s) => s.dataBindings?.contentTypeId === ctId))
+            .map((p) => str(p.id));
+          return {
+            id: ctId,
+            name: str(ct.name),
+            pluralName: str(ct.pluralName),
+            kind: ct.kind === "singleton" ? ("singleton" as const) : ("collection" as const),
+            routeable: Boolean(ct.routeable),
+            identifierField,
+            fields: arr(ct.fields).map((f) => ({
+              id: str(f.id),
+              label: str(f.label),
+              type: str(f.type) || "shortText",
+              required: Boolean(f.required),
+              isIdentifier: str(f.id) === identifierField,
+              isSlug: Boolean(slugField && str(f.id) === slugField)
+            })),
+            seedEntries: entries,
+            referencedByPages,
+            unfinished: unfinished(ct) || entries.some((e) => e.unfinished)
+          };
+        })
+      };
+    })(),
+    assets: (() => {
+      const refs = collectAssetReferences(spec);
+      return arr(spec.assets).map((a) => {
+        const id = str(a.id);
+        const kind = a.kind === "vector" || a.kind === "video" || a.kind === "document" ? a.kind : "image";
+        return {
+          id,
+          kind,
+          logicalPath: str(a.logicalPath),
+          altText: str(a.altText),
+          width: typeof a.dimensions?.width === "number" ? a.dimensions.width : undefined,
+          height: typeof a.dimensions?.height === "number" ? a.dimensions.height : undefined,
+          referencedBy: refs.get(id) ?? [],
+          unfinished: unfinished(a)
+        };
+      });
+    })(),
+    assetBindings: {
+      logoPrimary: typeof brand.logos?.primaryAssetId === "string" ? brand.logos.primaryAssetId : undefined,
+      logoInverse: typeof brand.logos?.inverseAssetId === "string" ? brand.logos.inverseAssetId : undefined,
+      defaultOg: typeof site.seo?.defaultOpenGraphImageAssetId === "string" ? site.seo.defaultOpenGraphImageAssetId : undefined
+    },
     reviewSummary: {
       audiencesTotal: audiences.length,
       audiencesServed: audiences.length - gaps.unservedAudiences.length,

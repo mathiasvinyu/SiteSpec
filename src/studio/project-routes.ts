@@ -9,12 +9,21 @@ import type { PreviewManager } from "./preview-manager.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
 import {
   ActionInputError,
+  addContentField,
+  addContentType,
   addPage,
   addSectionToPage,
   approveProject,
   NotReadyError,
+  removeAsset,
+  removeContentField,
+  removeContentType,
   removePage,
-  setPagePrimaryNav
+  removeSeedEntry,
+  setAssetBinding,
+  setPagePrimaryNav,
+  upsertAsset,
+  upsertSeedEntry
 } from "./project-actions.js";
 import { buildProjectModel, locateSection } from "./project-model.js";
 
@@ -182,6 +191,104 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
         ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
       });
       return sendJson(201, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/content-types/add" && req.method === "POST") {
+      const result = addContentType(specFile, {
+        name: body.name,
+        pluralName: body.pluralName,
+        kind: body.kind,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(201, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/content-types/remove" && req.method === "POST") {
+      const result = removeContentType(specFile, {
+        contentTypeId: body.contentTypeId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/content-types/fields/add" && req.method === "POST") {
+      const result = addContentField(specFile, {
+        contentTypeId: body.contentTypeId,
+        label: body.label,
+        id: body.id,
+        type: body.type,
+        required: body.required === true,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(201, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/content-types/fields/remove" && req.method === "POST") {
+      const result = removeContentField(specFile, {
+        contentTypeId: body.contentTypeId,
+        fieldId: body.fieldId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/seed-entries/upsert" && req.method === "POST") {
+      const result = upsertSeedEntry(specFile, {
+        contentTypeId: body.contentTypeId,
+        entryId: body.entryId,
+        values: body.values,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/seed-entries/remove" && req.method === "POST") {
+      const result = removeSeedEntry(specFile, {
+        contentTypeId: body.contentTypeId,
+        entryId: body.entryId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/assets/upsert" && req.method === "POST") {
+      const result = upsertAsset(specFile, {
+        id: body.id,
+        kind: body.kind,
+        logicalPath: body.logicalPath,
+        altText: body.altText,
+        width: body.width !== undefined && body.width !== "" ? Number(body.width) : undefined,
+        height: body.height !== undefined && body.height !== "" ? Number(body.height) : undefined,
+        bindTo: body.bindTo || undefined,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/assets/remove" && req.method === "POST") {
+      const result = removeAsset(specFile, {
+        assetId: body.assetId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/assets/bind" && req.method === "POST") {
+      const result = setAssetBinding(specFile, {
+        slot: body.slot,
+        assetId: body.assetId,
+        confirmRevokeApproval: body.confirmRevokeApproval === true,
+        ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
+      });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
     }
 
     if (url.pathname === "/api/studio/project/approve" && req.method === "POST") {

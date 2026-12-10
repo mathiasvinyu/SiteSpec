@@ -864,4 +864,51 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     expect(s.text()).toContain("Saved");
     expect(markupWrites).toEqual([]);
   });
+
+  it("authors content collections, fields, seed entries, and brand assets on the Build stage with zero markup writes", async () => {
+    const dir = fresh("Build Studio Co");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    await s.click(s.stage("build"));
+    expect(s.q((e) => e.attrs["data-section"] === "content-model")).toBeTruthy();
+    expect(s.q((e) => e.attrs["data-section"] === "assets")).toBeTruthy();
+
+    // Update starter testimonial seed entry with TODO auto-clear on focus
+    const quoteInput = s.q((e) => e.attrs["data-entry-field"] === "testimonial:testimonial-example:quote")!;
+    expect(quoteInput.value).toMatch(/^TODO:/);
+    quoteInput.fire("focus");
+    expect(quoteInput.value).toBe("");
+    s.type(quoteInput, "Best espresso and pastries in Sandton.");
+    const authorInput = s.q((e) => e.attrs["data-entry-field"] === "testimonial:testimonial-example:author")!;
+    authorInput.fire("focus");
+    s.type(authorInput, "Thabo M., Regular Guest");
+    await s.click(s.q((e) => e.attrs["data-action"] === "save-seed-entry" && e.attrs["data-entry-key"] === "testimonial:testimonial-example")!);
+    expect(spec().contentModel.seedEntries.testimonial[0].quote).toBe("Best espresso and pastries in Sandton.");
+
+    // Add a new collection and add a custom field to it
+    s.type(s.field("newCollectionName"), "Menu Item");
+    await s.click(s.action("add-content-type"));
+    expect(spec().contentModel.contentTypes.some((ct: any) => ct.id === "menu-item")).toBe(true);
+
+    const newFieldLabel = s.q((e) => e.attrs["data-cm-new-field-label"] === "menu-item")!;
+    s.type(newFieldLabel, "Price");
+    await s.click(s.q((e) => e.attrs["data-action"] === "add-cm-field" && e.attrs["data-ct-id"] === "menu-item")!);
+    const menuCt = spec().contentModel.contentTypes.find((ct: any) => ct.id === "menu-item");
+    expect(menuCt.fields.some((f: any) => f.id === "price")).toBe(true);
+
+    // Update primary logo alt text and register a new media asset
+    const logoAlt = s.q((e) => e.attrs["data-asset-field"] === "asset-logo-primary:altText")!;
+    expect(logoAlt.value).toBe("Build Studio Co logo");
+    s.type(logoAlt, "Build Studio Co primary logo");
+    await s.click(s.q((e) => e.attrs["data-action"] === "save-asset" && e.attrs["data-asset-id"] === "asset-logo-primary")!);
+    expect(spec().assets.find((a: any) => a.id === "asset-logo-primary").altText).toBe("Build Studio Co primary logo");
+
+    s.type(s.field("newAssetPath"), "media/cafe-interior.jpg");
+    s.type(s.field("newAssetAlt"), "Sunlight streaming across the cafe seating area");
+    await s.click(s.action("add-asset"));
+    expect(spec().assets.some((a: any) => a.logicalPath === "media/cafe-interior.jpg")).toBe(true);
+    expect(markupWrites).toEqual([]);
+  });
 });

@@ -15,6 +15,7 @@ import { evaluateGenerationGate } from "../../src/cli/generation-gate.js";
 import { runGenerateCommand } from "../../src/cli/generate-command.js";
 import { REFERENCE_PROJECT_SPEC } from "../../src/cli/reference-project.js";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
+import { validateSiteSpec } from "../../src/validator/index.js";
 
 const PORT = 3961;
 let tmp: string;
@@ -516,5 +517,141 @@ describe("multi-project creation from the Studio header (/api/studio/projects/cr
       confirmName: "SiteSpec"
     });
     expect([403, 404]).toContain(rootGuard.status);
+  });
+
+  it("authors content types, fields, seed entries, and brand assets via SpecEditor with safety guardrails", async () => {
+    const dir = fs.mkdtempSync(path.join(tmp, "cm-assets-"));
+    const created = await call("POST", "/api/studio/project/create", { workspaceDir: dir, name: "Atelier Coffee" });
+    expect(created.status).toBe(201);
+    expect(created.json.project.contentModel.contentTypes.length).toBe(1);
+    expect(created.json.project.assets.length).toBe(3);
+
+    // 1. Add a new content collection (auto-seeds 1 starter entry so zero-seed warnings do not appear)
+    const addCt = await call("POST", "/api/studio/project/content-types/add", {
+      workspaceDir: dir,
+      name: "Menu Item",
+      kind: "collection"
+    });
+    expect(addCt.status).toBe(201);
+    expect(addCt.json.contentTypeId).toBe("menu-item");
+    expect(addCt.json.project.contentModel.contentTypes.some((c: any) => c.id === "menu-item")).toBe(true);
+    const menuType = addCt.json.project.contentModel.contentTypes.find((c: any) => c.id === "menu-item");
+    expect(menuType.seedEntries.length).toBe(1);
+
+    // 2. Add a typed field & refuse removing identifierField
+    const addField = await call("POST", "/api/studio/project/content-types/fields/add", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item",
+      label: "Price Cents",
+      type: "integer",
+      required: false
+    });
+    expect(addField.status).toBe(201);
+    expect(addField.json.fieldId).toBe("priceCents");
+
+    const badRemoveId = await call("POST", "/api/studio/project/content-types/fields/remove", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item",
+      fieldId: "title"
+    });
+    expect(badRemoveId.status).toBe(422);
+    expect(badRemoveId.json.code).toBe("CANNOT_REMOVE_IDENTIFIER");
+
+    // 3. Upsert seed entry (coercing integer field) and remove seed entry
+    const upsertEntry = await call("POST", "/api/studio/project/seed-entries/upsert", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item",
+      values: { title: "Flat White", summary: "Double ristretto with velvety milk", priceCents: "450" }
+    });
+    expect(upsertEntry.status).toBe(200);
+    const parsedAfterEntry = YAML.parse(specOf(dir));
+    const addedEntry = parsedAfterEntry.contentModel.seedEntries["menu-item"].find((e: any) => e.id === upsertEntry.json.entryId);
+    expect(addedEntry.title).toBe("Flat White");
+    expect(addedEntry.priceCents).toBe(450);
+
+    const rmField = await call("POST", "/api/studio/project/content-types/fields/remove", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item",
+      fieldId: "priceCents"
+    });
+    expect(rmField.status).toBe(200);
+
+    const rmEntry = await call("POST", "/api/studio/project/seed-entries/remove", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item",
+      entryId: upsertEntry.json.entryId
+    });
+    expect(rmEntry.status).toBe(200);
+
+    // Remove the extra collection, then confirm the last remaining collection cannot be deleted
+    const rmCt = await call("POST", "/api/studio/project/content-types/remove", {
+      workspaceDir: dir,
+      contentTypeId: "menu-item"
+    });
+    expect(rmCt.status).toBe(200);
+    const badRmLast = await call("POST", "/api/studio/project/content-types/remove", {
+      workspaceDir: dir,
+      contentTypeId: "testimonial"
+    });
+    expect(badRmLast.status).toBe(422);
+    expect(badRmLast.json.code).toBe("CANNOT_REMOVE_LAST_TYPE");
+
+    // 4. Assets: cannot remove an in-use asset, can register + bind + update + remove unused
+    const badRmAsset = await call("POST", "/api/studio/project/assets/remove", {
+      workspaceDir: dir,
+      assetId: "asset-logo-primary"
+    });
+    expect(badRmAsset.status).toBe(422);
+    expect(badRmAsset.json.code).toBe("ASSET_IN_USE");
+
+    const addAsset = await call("POST", "/api/studio/project/assets/upsert", {
+      workspaceDir: dir,
+      kind: "image",
+      logicalPath: "media/roastery-bar.jpg",
+      altText: "Espresso bar inside Atelier Coffee",
+      width: 1600,
+      height: 900
+    });
+    expect(addAsset.status).toBe(200);
+    const newAssetId = addAsset.json.assetId;
+
+    const bind = await call("POST", "/api/studio/project/assets/bind", {
+      workspaceDir: dir,
+      slot: "defaultOg",
+      assetId: newAssetId
+    });
+    expect(bind.status).toBe(200);
+    expect(bind.json.project.assetBindings.defaultOg).toBe(newAssetId);
+
+    // Now the original default OG image is unused and can be safely removed
+    const rmOldOg = await call("POST", "/api/studio/project/assets/remove", {
+      workspaceDir: dir,
+      assetId: "asset-og-default"
+    });
+    expect(rmOldOg.status).toBe(200);
+
+    // Spec remains strictly valid with current content hash
+    const validated = validateSiteSpec(specOf(dir), { verifyContentHash: true });
+    expect(validated.errors).toEqual([]);
+
+    // 5. ETag conflict and approval revocation are enforced on approved specs
+    const approvedDir = fs.mkdtempSync(path.join(tmp, "cm-approved-"));
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(approvedDir, "sitespec.yaml"));
+    const stale = await call("POST", "/api/studio/project/content-types/add", {
+      workspaceDir: approvedDir,
+      name: "FAQ Entry",
+      ifMatch: "stale-etag"
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.json.code).toBe("CONFLICT");
+
+    const needsConfirm = await call("POST", "/api/studio/project/assets/upsert", {
+      workspaceDir: approvedDir,
+      kind: "image",
+      logicalPath: "media/new-shot.jpg",
+      altText: "New facility photograph"
+    });
+    expect(needsConfirm.status).toBe(409);
+    expect(needsConfirm.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
   });
 });
