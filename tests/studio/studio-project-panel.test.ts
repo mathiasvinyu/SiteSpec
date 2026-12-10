@@ -239,7 +239,9 @@ describe("the stages and the next step", () => {
     expect(s.stage("brief").className).toContain("pj-in-progress");
     expect(s.stage("brief").className).toContain("pj-selected");
     expect(s.stage("brief").attrs["aria-current"]).toBe("step");
-    expect(s.stage("design").className).toContain("pj-done");
+    // No premature green ticks on later stages before earlier stages are completed
+    expect(s.stage("design").className).toContain("pj-todo");
+    expect(s.stage("design").className).not.toContain("pj-done");
     expect(s.text()).toMatch(/Next step/);
     expect(s.field("value").value).toMatch(/^TODO/);
     expect(s.q((e) => e.attrs["data-placeholders"] !== undefined)).toBeTruthy();
@@ -821,6 +823,45 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     await s.win.SiteSpecProject.resetAndRefresh();
     expect(s.q((e) => e.attrs["data-section-editor"] !== undefined)).toBeUndefined();
     expect(s.win.SiteSpecProject.state.userPicked).toBe(false);
+    expect(markupWrites).toEqual([]);
+  });
+
+  it("auto-clears TODO placeholders on focus, saves audience needs cleanly, and withholds green ticks until a stage is complete", async () => {
+    const dir = fresh("AutoClear Co");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    // Brand new project has 0 completed stages (zero green ticks)
+    expect(s.q((e) => e.className.includes("pj-done"))).toBeUndefined();
+    expect(s.q((e) => e.className === "pj-ok")).toBeUndefined();
+
+    // Focus clears the TODO text in Next step and preserves the hint as HTML placeholder
+    const firstBox = s.field("value");
+    expect(firstBox.value).toMatch(/^TODO:/);
+    firstBox.fire("focus");
+    expect(firstBox.value).toBe("");
+    expect(firstBox.attrs.placeholder).toContain("Who the site is mainly for");
+
+    // Clicking Save while empty gives a clear inline error instead of failing silently
+    await s.click(s.action("save-edit"));
+    expect(s.text()).toContain("Type your text before saving");
+
+    // Save audiences[0].name, then focus and save audiences[0].needs[0] ("TODO: What this audience needs to get done")
+    s.type(s.field("value"), "Busy commuters looking for specialty coffee");
+    await s.click(s.action("save-edit"));
+    expect(spec().site.audiences[0].name).toBe("Busy commuters looking for specialty coffee");
+
+    const needsBox = s.field("value");
+    expect(needsBox.value).toContain("What this audience needs to get done");
+    needsBox.fire("focus");
+    expect(needsBox.value).toBe("");
+    expect(needsBox.attrs.placeholder).toContain("What this audience needs to get done");
+
+    s.type(needsBox, "Browse the daily menu and find opening hours");
+    await s.click(s.action("save-edit"));
+    expect(spec().site.audiences[0].needs[0]).toBe("Browse the daily menu and find opening hours");
+    expect(s.text()).toContain("Saved");
     expect(markupWrites).toEqual([]);
   });
 });

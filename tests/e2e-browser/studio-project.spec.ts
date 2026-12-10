@@ -341,20 +341,40 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       // 4. Studio switches cleanly into Harbor Bakery and refreshes the 7-stage Project screen
       await expect(page.locator('#ws-name')).toHaveText('Harbor Bakery');
       await expect(page.locator('#tab-project .pj-header h2')).toHaveText('Harbor Bakery');
-      await expect(page.locator('[data-progress="true"]')).toBeVisible();
+      await expect(page.locator('[data-progress="true"]')).toContainText('0 of 7');
+      await expect(page.locator('.pj-stage.pj-done')).toHaveCount(0);
       expect(fs.existsSync(path.join(rootDir, 'harbor-bakery', 'sitespec.yaml'))).toBe(true);
+
+      // 4b. Clicking into a TODO field auto-clears the placeholder so typing works immediately, and audience needs save cleanly
+      const nextBox = page.locator('.pj-next [data-field="value"]');
+      await nextBox.click();
+      await expect(nextBox).toHaveValue('');
+      await nextBox.fill('Local morning commuters');
+      await page.locator('[data-action="save-edit"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved');
+
+      await nextBox.click();
+      await expect(nextBox).toHaveValue('');
+      await nextBox.fill('Check daily pastry menu and store hours');
+      await page.locator('[data-action="save-edit"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved');
+      const bakerySpec = YAML.parse(fs.readFileSync(path.join(rootDir, 'harbor-bakery', 'sitespec.yaml'), 'utf8'));
+      expect(bakerySpec.site.audiences[0].needs[0]).toBe('Check daily pastry menu and store hours');
 
       // 5. Guided stage footer advances cleanly from Brief -> Research
       await page.locator('[data-action="next-stage"]').click();
       await expect(page.locator('[data-stage="research"]')).toHaveClass(/pj-selected/);
 
-      // 6. Switching back to the original project refreshes the Project screen live
+      // 6. Archive Harbor Bakery via Manage Project modal and confirm Studio switches back to the remaining project
       await page.locator('.workspace-indicator').click();
-      const origItem = page.locator('#project-list .project-item').filter({ hasNotText: 'Harbor Bakery' }).first();
-      await expect(origItem).toBeVisible();
-      await origItem.click();
+      await page.locator('#btn-manage-project').click();
+      await expect(page.locator('#manage-project-modal')).toBeVisible();
+      await expect(page.locator('#btn-delete-project')).toBeDisabled();
+      await page.locator('#btn-archive-project').click();
       await expect(page.locator('#tab-project .pj-header h2')).not.toHaveText('Harbor Bakery');
       await expect(page.locator('[data-lifecycle="approved"]')).toBeVisible();
+      expect(fs.existsSync(path.join(rootDir, 'harbor-bakery'))).toBe(false);
+      expect(fs.existsSync(path.join(rootDir, '.sitespec-archive'))).toBe(true);
     } finally {
       await studio.stop();
       fs.rmSync(rootDir, { recursive: true, force: true });

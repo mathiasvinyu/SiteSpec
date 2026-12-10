@@ -411,6 +411,112 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       }
     }
 
+    // Helper guard: ensure archive/delete only ever touches a standalone project folder, never the repo root.
+    const validateRemovableProjectDir = (rawDir: unknown): { targetDir: string; specFile: string; projectName: string } | { error: string; status: number; code: string } => {
+      const targetDir = path.resolve(String(rawDir || orchestrator.getWorkspaceDir()));
+      const specFile = path.join(targetDir, "sitespec.yaml");
+      if (!fs.existsSync(targetDir) || !fs.existsSync(specFile)) {
+        return { status: 404, code: "NO_SPEC", error: "Selected folder does not contain a sitespec.yaml project." };
+      }
+      if (targetDir === path.resolve(process.cwd()) || fs.existsSync(path.join(targetDir, ".git"))) {
+        return { status: 403, code: "PROTECTED_WORKSPACE", error: "Cannot archive or delete the repository root folder." };
+      }
+      const pkgPath = path.join(targetDir, "package.json");
+      if (fs.existsSync(pkgPath)) {
+        try {
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          if (pkg?.name === "@sitespec/core") {
+            return { status: 403, code: "PROTECTED_WORKSPACE", error: "Cannot archive or delete the SiteSpec core workspace." };
+          }
+        } catch {
+          // ignore unreadable package.json
+        }
+      }
+      let projectName = path.basename(targetDir);
+      try {
+        const parsed = YAML.parse(fs.readFileSync(specFile, "utf8"));
+        projectName = String(parsed?.site?.name || parsed?.business?.brandName || projectName);
+      } catch {
+        // fallback to folder name
+      }
+      return { targetDir, specFile, projectName };
+    };
+
+    const switchAfterRemoval = (removedDir: string) => {
+      const parentDir = path.dirname(removedDir);
+      orchestrator.setWorkspaceDir(parentDir);
+      const remaining = discoverProjects();
+      const next = remaining.find((p) => path.resolve(p.dir) !== path.resolve(removedDir));
+      if (next) {
+        orchestrator.setWorkspaceDir(next.dir);
+      }
+      const status = orchestrator.getStatus();
+      const projects = discoverProjects();
+      return {
+        currentWorkspace: orchestrator.getWorkspaceDir(),
+        projectName: next ? next.name : status.projectName,
+        status,
+        projects
+      };
+    };
+
+    if (url.pathname === "/api/studio/projects/archive" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const check = validateRemovableProjectDir(body.dir);
+        if ("error" in check) return sendJson(check.status, { success: false, code: check.code, error: check.error });
+
+        await previews.stop(check.specFile);
+        const archiveRoot = path.join(path.dirname(check.targetDir), ".sitespec-archive");
+        fs.mkdirSync(archiveRoot, { recursive: true });
+        const archivedDir = path.join(archiveRoot, `${path.basename(check.targetDir)}-${Date.now()}`);
+        fs.renameSync(check.targetDir, archivedDir);
+
+        const nextState = switchAfterRemoval(check.targetDir);
+        return sendJson(200, {
+          success: true,
+          action: "archived",
+          archivedName: check.projectName,
+          archivedTo: archivedDir,
+          ...nextState
+        });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/projects/delete" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const check = validateRemovableProjectDir(body.dir);
+        if ("error" in check) return sendJson(check.status, { success: false, code: check.code, error: check.error });
+
+        const confirmName = String(body.confirmName ?? "").trim();
+        if (confirmName.toLowerCase() !== check.projectName.trim().toLowerCase()) {
+          return sendJson(400, {
+            success: false,
+            code: "CONFIRM_MISMATCH",
+            error: `Type "${check.projectName}" exactly to confirm permanent deletion.`
+          });
+        }
+
+        await previews.stop(check.specFile);
+        fs.rmSync(check.targetDir, { recursive: true, force: true });
+
+        const nextState = switchAfterRemoval(check.targetDir);
+        return sendJson(200, {
+          success: true,
+          action: "deleted",
+          deletedName: check.projectName,
+          ...nextState
+        });
+      } catch (err: any) {
+        return sendJson(500, { success: false, error: err.message });
+      }
+    }
+
     if (url.pathname === "/api/studio/switch-project" && req.method === "POST") {
       try {
         const bodyStr = await readBody();
@@ -1458,7 +1564,8 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
           <div id="project-list" class="project-list">
             <!-- populated dynamically -->
           </div>
-          <div class="project-switcher-footer">
+          <div class="project-switcher-footer" style="justify-content: space-between; gap: 0.5rem;">
+            <button id="btn-manage-project" class="btn btn-secondary" data-action="open-manage-project" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;" onclick="openManageProjectModal(event)">Archive / Delete…</button>
             <button class="btn btn-primary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="openNewProjectModal(event)">+ New Project</button>
           </div>
         </div>
@@ -1576,7 +1683,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
               🔄 Headless CMS Sync & Drift Detection
             </h2>
             <p style="margin: 0.25rem 0 0 0; color: #94a3b8; font-size: 0.875rem;">
-              Compare live CMS schemas against sitespec.yaml and reconcile drifted fields in one click.
+              Maps structured content collections (<code>contentModel.contentTypes</code>, such as testimonials or articles) between <code>sitespec.yaml</code> and your headless CMS (Payload / WordPress ACF). Strategic Brief, Research, Design tokens, and static page sections live in <code>sitespec.yaml</code>.
             </p>
           </div>
           <div style="display: flex; gap: 0.75rem; align-items: center;">
@@ -1723,6 +1830,36 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     </div>
   </div>
 
+  <!-- Manage / Archive / Delete Project Modal -->
+  <div id="manage-project-modal" class="modal-overlay" onclick="if(event.target===this) closeManageProjectModal()">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="manage-project-modal-title">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 id="manage-project-modal-title" style="margin: 0; font-size: 1.15rem; color: #fff;">Manage current project</h3>
+        <button class="btn btn-secondary" style="padding: 0.25rem 0.6rem;" onclick="closeManageProjectModal()" aria-label="Close">✕</button>
+      </div>
+      <div id="manage-project-error" class="new-project-error" role="alert" style="margin-bottom: 0.75rem;"></div>
+
+      <div style="border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin-bottom: 1rem; background: rgba(59,130,246,0.06);">
+        <div style="font-weight: 700; color: #fff; margin-bottom: 0.35rem;">Archive project (Recommended)</div>
+        <p style="color: var(--text-muted); font-size: 0.84rem; line-height: 1.45; margin-bottom: 0.75rem;">
+          Hides <strong id="manage-project-name-archive"></strong> from Studio by moving its folder to <code>.sitespec-archive/</code>. You can recover it later if needed.
+        </p>
+        <button id="btn-archive-project" class="btn btn-secondary" onclick="archiveCurrentProject()">Archive Project</button>
+      </div>
+
+      <div style="border: 1px solid #7f1d1d; border-radius: 10px; padding: 0.9rem; background: rgba(127,29,29,0.18);">
+        <div style="font-weight: 700; color: #fca5a5; margin-bottom: 0.35rem;">Permanently delete project</div>
+        <p style="color: #fecaca; font-size: 0.84rem; line-height: 1.45; margin-bottom: 0.7rem;">
+          Deletes the project folder and its <code>sitespec.yaml</code> from disk. This cannot be undone. Type <strong id="manage-project-name-delete"></strong> to confirm:
+        </p>
+        <div class="inspector-field-group" style="margin-bottom: 0.75rem;">
+          <input type="text" id="delete-project-confirm" placeholder="Type the project name to confirm" oninput="updateDeleteProjectButton()">
+        </div>
+        <button id="btn-delete-project" class="btn btn-danger" onclick="deleteCurrentProject()" disabled>Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Proposal Modal -->
   <div id="proposal-modal" class="modal-overlay">
     <div class="modal-box">
@@ -1860,6 +1997,106 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
         if (errBox) { errBox.textContent = err.message || 'Network error while creating project.'; errBox.classList.add('active'); }
       } finally {
         if (btn) btn.disabled = false;
+      }
+    }
+
+    let manageTargetName = '';
+    function openManageProjectModal(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('project-switcher-menu');
+      if (menu) menu.classList.remove('active');
+      closeDevToolsMenu();
+      const wsNameEl = document.getElementById('ws-name');
+      manageTargetName = (wsNameEl ? wsNameEl.textContent : '') || (currentStatus && currentStatus.projectName) || '';
+      const aEl = document.getElementById('manage-project-name-archive');
+      const dEl = document.getElementById('manage-project-name-delete');
+      if (aEl) aEl.textContent = manageTargetName;
+      if (dEl) dEl.textContent = manageTargetName;
+      const errBox = document.getElementById('manage-project-error');
+      if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+      const confirmInput = document.getElementById('delete-project-confirm');
+      if (confirmInput) confirmInput.value = '';
+      updateDeleteProjectButton();
+      const modal = document.getElementById('manage-project-modal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeManageProjectModal() {
+      const modal = document.getElementById('manage-project-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function updateDeleteProjectButton() {
+      const input = document.getElementById('delete-project-confirm');
+      const btn = document.getElementById('btn-delete-project');
+      if (!btn || !input) return;
+      btn.disabled = !manageTargetName || input.value.trim().toLowerCase() !== manageTargetName.trim().toLowerCase();
+    }
+
+    async function archiveCurrentProject() {
+      const errBox = document.getElementById('manage-project-error');
+      const btn = document.getElementById('btn-archive-project');
+      if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/studio/projects/archive', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dir: currentStatus.workspaceDir })
+        });
+        const data = await res.json();
+        if (res.status === 200 && data.success) {
+          currentStatus = data.status;
+          const wsEl = document.getElementById('ws-name');
+          if (wsEl) wsEl.textContent = data.projectName || 'No Project';
+          availableProjects = data.projects || [];
+          renderProjectList();
+          updateUI();
+          closeManageProjectModal();
+          if (window.SiteSpecProject && window.SiteSpecProject.resetAndRefresh) window.SiteSpecProject.resetAndRefresh();
+          showStudioToast('Archived "' + data.archivedName + '" to .sitespec-archive/', 'success', 'Project Archived');
+        } else if (errBox) {
+          errBox.textContent = data.error || 'Could not archive project.';
+          errBox.classList.add('active');
+        }
+      } catch (err) {
+        if (errBox) { errBox.textContent = err.message || 'Network error.'; errBox.classList.add('active'); }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deleteCurrentProject() {
+      const errBox = document.getElementById('manage-project-error');
+      const input = document.getElementById('delete-project-confirm');
+      const btn = document.getElementById('btn-delete-project');
+      if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/studio/projects/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dir: currentStatus.workspaceDir, confirmName: input ? input.value : '' })
+        });
+        const data = await res.json();
+        if (res.status === 200 && data.success) {
+          currentStatus = data.status;
+          const wsEl = document.getElementById('ws-name');
+          if (wsEl) wsEl.textContent = data.projectName || 'No Project';
+          availableProjects = data.projects || [];
+          renderProjectList();
+          updateUI();
+          closeManageProjectModal();
+          if (window.SiteSpecProject && window.SiteSpecProject.resetAndRefresh) window.SiteSpecProject.resetAndRefresh();
+          showStudioToast('Deleted "' + data.deletedName + '" permanently.', 'warning', 'Project Deleted');
+        } else if (errBox) {
+          errBox.textContent = data.error || 'Could not delete project.';
+          errBox.classList.add('active');
+        }
+      } catch (err) {
+        if (errBox) { errBox.textContent = err.message || 'Network error.'; errBox.classList.add('active'); }
+      } finally {
+        updateDeleteProjectButton();
       }
     }
 

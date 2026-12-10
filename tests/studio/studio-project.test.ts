@@ -475,5 +475,46 @@ describe("multi-project creation from the Studio header (/api/studio/projects/cr
     });
     expect(traversal.status).toBe(400);
     expect(traversal.json.code).toBe("INVALID_FOLDER");
+
+    // Create a second project so we can test archive and permanent delete safely
+    const second = await call("POST", "/api/studio/projects/create", {
+      baseDir,
+      name: "Temp Cafe"
+    });
+    expect(second.status).toBe(201);
+    const tempDir = second.json.currentWorkspace;
+
+    // Permanent delete refuses mismatched confirmation name
+    const badDel = await call("POST", "/api/studio/projects/delete", {
+      dir: tempDir,
+      confirmName: "Wrong Name"
+    });
+    expect(badDel.status).toBe(400);
+    expect(badDel.json.code).toBe("CONFIRM_MISMATCH");
+    expect(fs.existsSync(tempDir)).toBe(true);
+
+    // Permanent delete succeeds with exact confirmation name
+    const goodDel = await call("POST", "/api/studio/projects/delete", {
+      dir: tempDir,
+      confirmName: "Temp Cafe"
+    });
+    expect(goodDel.status).toBe(200);
+    expect(goodDel.json.action).toBe("deleted");
+    expect(fs.existsSync(tempDir)).toBe(false);
+
+    // Archive moves the remaining project into .sitespec-archive/ non-destructively
+    const harborDir = created.json.currentWorkspace;
+    const archived = await call("POST", "/api/studio/projects/archive", { dir: harborDir });
+    expect(archived.status).toBe(200);
+    expect(archived.json.action).toBe("archived");
+    expect(fs.existsSync(harborDir)).toBe(false);
+    expect(fs.existsSync(path.join(archived.json.archivedTo, "sitespec.yaml"))).toBe(true);
+
+    // Repo root can never be archived or deleted
+    const rootGuard = await call("POST", "/api/studio/projects/delete", {
+      dir: process.cwd(),
+      confirmName: "SiteSpec"
+    });
+    expect([403, 404]).toContain(rootGuard.status);
   });
 });
