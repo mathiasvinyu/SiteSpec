@@ -3,15 +3,11 @@ interface LogoItem {
   name: string;
   logoUrl?: string;
   websiteUrl?: string;
-  monochrome?: boolean;
 }
 
 interface StatItem {
   value: string;
   label: string;
-  change?: string;
-  prefix?: string;
-  suffix?: string;
 }
 
 interface Props {
@@ -20,90 +16,64 @@ interface Props {
   subheadline?: string;
   subheading?: string;
   overline?: string;
-  variant?: 'ticker' | 'grid' | 'stats-with-logos';
   logos?: LogoItem[];
   stats?: StatItem[];
-  items?: Array<LogoItem | StatItem>;
+  badgeItems?: string[];
+  items?: Array<string | LogoItem | StatItem>;
 }
 
-const {
-  headline,
-  heading,
-  subheadline,
-  subheading,
-  overline = 'INDUSTRY TRUST & IMPACT',
-  variant = 'ticker',
-  logos = [],
-  stats = [],
-  items = []
-} = Astro.props;
+const props = Astro.props;
+const title = props.headline || props.heading || '';
+const subtitle = props.subheadline || props.subheading || '';
+const overline = props.overline || '';
 
-const title = headline || heading || 'Trusted by Global Industry Leaders';
-const subtitle = subheadline || subheading || '';
+const badgeItems: string[] = Array.isArray(props.badgeItems)
+  ? props.badgeItems.map(String).filter(Boolean)
+  : (Array.isArray(props.items) ? props.items.filter((it) => typeof it === 'string') as string[] : []);
 
-const defaultLogos: LogoItem[] = [
-  { name: 'Apex Dynamics' },
-  { name: 'Veridian Capital' },
-  { name: 'CloudPulse Networks' },
-  { name: 'Harbor Health' },
-  { name: 'Nexus Logistics' },
-  { name: 'OmniCorp Global' },
-  { name: 'SkillForge Academy' },
-  { name: 'Vanguard Systems' }
-];
+const activeLogos: LogoItem[] = Array.isArray(props.logos) && props.logos.length > 0
+  ? props.logos
+  : (Array.isArray(props.items) ? props.items.filter((it: any) => it && typeof it === 'object' && it.name && !it.value) as LogoItem[] : []);
 
-const defaultStats: StatItem[] = [
-  { value: '99.98%', label: 'Infrastructure Uptime' },
-  { value: '10x', label: 'Faster Time-to-Market' },
-  { value: '100%', label: 'WCAG AA Compliance' },
-  { value: '250+', label: 'Enterprise Blueprints' }
-];
-
-const activeLogos = logos.length > 0
-  ? logos
-  : items.filter((it: any) => it.name && !it.value).length > 0
-    ? (items as LogoItem[])
-    : defaultLogos;
-
-const activeStats = stats.length > 0
-  ? stats
-  : items.filter((it: any) => it.value).length > 0
-    ? (items as StatItem[])
-    : defaultStats;
+const activeStats: StatItem[] = Array.isArray(props.stats) && props.stats.length > 0
+  ? props.stats
+  : (Array.isArray(props.items) ? props.items.filter((it: any) => it && typeof it === 'object' && it.value) as StatItem[] : []);
 ---
 
 <section
   class="trust-ticker-section"
-  style="padding: 4rem 1.5rem; background: var(--color-bg-secondary, #f8fafc); border-top: 1px solid var(--color-border-subtle, #e2e8f0); border-bottom: 1px solid var(--color-border-subtle, #e2e8f0); overflow: hidden;"
-  aria-label={title}
+  style="padding: clamp(2.75rem, 5vw, 4rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc); border-top: 1px solid var(--color-border-subtle, #e2e8f0); border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);"
+  aria-label={title || 'Trust & Credentials'}
 >
-  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
-    <!-- Optional Header -->
-    <div style="text-align: center; margin-bottom: 2.5rem;">
-      {overline && (
-        <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-sm, 0.8rem); font-weight: 700; color: var(--color-action-primary, #004aad); margin-bottom: 0.5rem;">
-          {overline}
-        </p>
-      )}
-      <h3 style="font-size: var(--text-2xl, 1.75rem); font-family: var(--font-heading, inherit); font-weight: 800; color: var(--color-text-primary, #0f172a); margin-bottom: 0.5rem; letter-spacing: -0.01em;">
-        {title}
-      </h3>
-      {subtitle && (
-        <p style="font-size: 0.95rem; color: var(--color-text-secondary, #475569); max-width: 580px; margin: 0 auto;">
-          {subtitle}
-        </p>
-      )}
-    </div>
+  <div class="ss-container">
+    {(overline || title || subtitle) && (
+      <div style="text-align: center; margin-bottom: 2rem;">
+        {overline && (
+          <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-xs, 0.78rem); font-weight: 700; color: var(--color-action-primary, #1b6650); margin-bottom: 0.5rem;">
+            {overline}
+          </p>
+        )}
+        {title && (
+          <h2 style="font-size: clamp(1.35rem, 2.5vw, 1.85rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.5rem; letter-spacing: -0.015em;">
+            {title}
+          </h2>
+        )}
+        {subtitle && (
+          <p style="font-size: 0.95rem; color: var(--color-text-secondary, #475569); max-width: 580px; margin: 0 auto;">
+            {subtitle}
+          </p>
+        )}
+      </div>
+    )}
 
-    <!-- Live Animated Metric Counters -->
     {activeStats.length > 0 && (
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; text-align: center;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; text-align: center;">
         {activeStats.map((st) => (
-          <div style="padding: 1.5rem; background: #ffffff; border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: var(--radius-lg, 12px); box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-            <div style="font-size: 2.5rem; font-weight: 800; color: var(--color-action-primary, #004aad); font-family: var(--font-heading, inherit); line-height: 1.1; margin-bottom: 0.35rem;">
+          <div class="ss-card" style="padding: 1.5rem;">
+            <div style="font-size: 2.25rem; font-weight: 800; color: var(--color-action-primary, #1b6650); font-family: var(--font-heading, inherit); line-height: 1.1; margin-bottom: 0.35rem;">
               {st.value}
             </div>
-            <div style="font-size: 0.875rem; font-weight: 600; color: var(--color-text-secondary, #475569); text-transform: uppercase; letter-spacing: 0.04em;">
+            <div style="font-size: 0.875rem; font-weight: 600; color: var(--color-text-secondary, #475569);">
               {st.label}
             </div>
           </div>
@@ -111,39 +81,30 @@ const activeStats = stats.length > 0
       </div>
     )}
 
-    <!-- Continuous Infinite Scrolling Logo Ticker -->
-    <div class="ticker-wrapper" style="position: relative; width: 100%; overflow: hidden; mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);">
-      <div class="ticker-track" style="display: flex; gap: 3rem; width: max-content; align-items: center; animation: marquee 25s linear infinite;">
-        {/* Render twice for seamless infinite looping */}
-        {[...activeLogos, ...activeLogos].map((lg, i) => (
-          <div
-            class="logo-item"
-            style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; background: #ffffff; border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: 9999px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.03);"
-          >
-            <div style="width: 28px; height: 28px; border-radius: 6px; background: var(--color-action-primary, #004aad); opacity: 0.85; display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-size: 0.8rem;">
+    {badgeItems.length > 0 && (
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem;">
+        {badgeItems.map((badge) => (
+          <div class="ss-card" style="display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.65rem 1.25rem; border-radius: 9999px; font-size: 0.925rem; font-weight: 600; color: var(--color-text-primary, #0f172a);">
+            <span aria-hidden="true" style="color: var(--color-action-primary, #1b6650); font-weight: 800;">✓</span>
+            <span>{badge}</span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {activeLogos.length > 0 && (
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem;">
+        {activeLogos.map((lg) => (
+          <div class="ss-card" style="display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1.35rem; border-radius: 9999px;">
+            <span style="width: 26px; height: 26px; border-radius: 6px; background: var(--color-action-primary, #1b6650); display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-on-brand, #ffffff); font-weight: 800; font-size: 0.8rem;">
               {lg.name.charAt(0)}
-            </div>
-            <span style="font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary, #334155); letter-spacing: -0.01em;">
+            </span>
+            <span style="font-size: 0.925rem; font-weight: 700; color: var(--color-text-primary, #0f172a);">
               {lg.name}
             </span>
           </div>
         ))}
       </div>
-    </div>
+    )}
   </div>
 </section>
-
-<style>
-  @keyframes marquee {
-    0% {
-      transform: translateX(0%);
-    }
-    100% {
-      transform: translateX(-50%);
-    }
-  }
-  .ticker-track:hover {
-    animation-play-state: paused;
-  }
-</style>
-

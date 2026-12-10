@@ -6,22 +6,35 @@ interface Props {
 }
 
 const nav = Astro.props.navigation || navigationData;
+const brandName = nav?.brandName || 'Website';
+const tagline = nav?.tagline || '';
 const footer = nav?.footer || { columns: [], legalLinks: [] };
 const columns = footer.columns || [];
 const legalLinks = footer.legalLinks || [];
 ---
 
-<footer style="border-top: 1px solid var(--color-border-subtle, #e2e8f0); padding: 4rem 2rem 2rem; background: var(--color-bg-secondary, #f8fafc);">
-  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2.5rem; margin-bottom: 3rem;">
+<footer style="border-top: 1px solid var(--color-border-subtle, #e2e8f0); padding: 4rem 1.5rem 2.25rem; background: var(--color-bg-secondary, #f8fafc);">
+  <div class="ss-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2.5rem; margin-bottom: 3rem;">
+    <div>
+      <div style="font-family: var(--font-heading, inherit); font-weight: 800; font-size: 1.15rem; color: var(--color-text-primary, #0f172a); letter-spacing: -0.02em; margin-bottom: 0.65rem;">
+        {brandName}
+      </div>
+      {tagline && (
+        <p style="color: var(--color-text-muted, #64748b); font-size: 0.9rem; line-height: 1.6; max-width: 280px; margin: 0;">
+          {tagline}
+        </p>
+      )}
+    </div>
+
     {columns.map((col: any) => (
       <div>
-        <h4 style="font-size: 0.875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary, #475569); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, #475569); margin-bottom: 1rem;">
           {col.title}
         </h4>
-        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem;">
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65rem;">
           {col.items.map((item: any) => (
             <li>
-              <a href={item.url} style="color: var(--color-text-muted, #64748b); font-size: 0.95rem;">
+              <a href={item.url} style="color: var(--color-text-muted, #64748b); font-size: 0.925rem;">
                 {item.label}
               </a>
             </li>
@@ -31,12 +44,12 @@ const legalLinks = footer.legalLinks || [];
     ))}
   </div>
 
-  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto; border-top: 1px solid var(--color-border-subtle, #e2e8f0); padding-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+  <div class="ss-container" style="border-top: 1px solid var(--color-border-subtle, #e2e8f0); padding-top: 1.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
     <p style="color: var(--color-text-muted, #64748b); font-size: 0.875rem; margin: 0;">
-      {footer.copyrightNotice || '© SiteSpec Website. All rights reserved.'}
+      {footer.copyrightNotice || `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`}
     </p>
     {legalLinks.length > 0 && (
-      <ul style="display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0;">
+      <ul style="display: flex; gap: 1.5rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap;">
         {legalLinks.map((link: any) => (
           <li>
             <a href={link.url} style="color: var(--color-text-muted, #64748b); font-size: 0.875rem;">

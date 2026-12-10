@@ -1,34 +1,39 @@
 ---
 interface Props {
+  headline?: string;
   heading?: string;
+  subheadline?: string;
   subheading?: string;
   items?: Array<{ question: string; answer: string }>;
 }
 
-const { heading = 'Frequently Asked Questions', subheading = '', items = [] } = Astro.props;
+const props = Astro.props;
+const title = props.headline || props.heading || 'Frequently Asked Questions';
+const subtitle = props.subheadline || props.subheading || '';
+const items = Array.isArray(props.items) ? props.items : [];
 ---
 
-<section style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc);">
-  <div style="max-width: 800px; margin: 0 auto;">
-    <div style="text-align: center; margin-bottom: 3.5rem;">
-      <h2 style="font-size: var(--text-3xl, 2.25rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem;">
-        {heading}
+<section style="padding: var(--section-pad-y, 5rem) 1.5rem; background: var(--color-bg-secondary, #f8fafc);">
+  <div style="max-width: 820px; margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 3rem;">
+      <h2 style="font-size: clamp(1.75rem, 3.4vw, 2.35rem); font-family: var(--font-heading, inherit); font-weight: 700; color: var(--color-text-primary, #0f172a); letter-spacing: -0.02em; margin-bottom: 0.75rem;">
+        {title}
       </h2>
-      {subheading && (
-        <p style="font-size: var(--text-base, 1rem); color: var(--color-text-secondary, #475569);">
-          {subheading}
+      {subtitle && (
+        <p style="font-size: var(--text-base, 1rem); color: var(--color-text-secondary, #475569); max-width: 620px; margin: 0 auto;">
+          {subtitle}
         </p>
       )}
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 1rem;">
+    <div style="display: flex; flex-direction: column; gap: 0.9rem;">
       {items.map((faq) => (
-        <details style="background: var(--color-surface-card, #ffffff); border-radius: var(--radius-md, 8px); border: 1px solid var(--color-border-subtle, #e2e8f0); padding: 1.25rem 1.5rem; cursor: pointer;">
-          <summary style="font-weight: 600; font-size: 1.1rem; color: var(--color-text-primary, #0f172a); list-style: none; display: flex; justify-content: space-between; align-items: center;">
+        <details class="ss-card ss-faq-item" style="padding: 1.25rem 1.5rem;">
+          <summary style="font-weight: 600; font-size: 1.05rem; color: var(--color-text-primary, #0f172a); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; cursor: pointer;">
             <span>{faq.question}</span>
-            <span style="font-size: 1.25rem; color: var(--color-text-muted, #94a3b8);">+</span>
+            <span class="ss-faq-plus" aria-hidden="true" style="font-size: 1.25rem; color: var(--color-action-primary, #1b6650); flex-shrink: 0;">+</span>
           </summary>
-          <p style="margin-top: 1rem; color: var(--color-text-secondary, #475569); line-height: 1.6; font-size: 0.95rem;">
+          <p style="margin: 0.9rem 0 0; color: var(--color-text-secondary, #475569); line-height: 1.65; font-size: 0.95rem;">
             {faq.answer}
           </p>
         </details>
@@ -37,3 +42,12 @@ const { heading = 'Frequently Asked Questions', subheading = '', items = [] } = 
   </div>
 </section>
 
+<style>
+  .ss-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .ss-faq-item[open] .ss-faq-plus {
+    transform: rotate(45deg);
+    display: inline-block;
+  }
+</style>

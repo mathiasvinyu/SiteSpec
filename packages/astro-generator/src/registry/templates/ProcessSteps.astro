@@ -5,7 +5,6 @@ interface StepItem {
   title?: string;
   name?: string;
   description: string;
-  icon?: string;
   badge?: string;
 }
 
@@ -19,50 +18,18 @@ interface Props {
   items?: StepItem[];
 }
 
-const {
-  headline,
-  heading,
-  subheadline,
-  subheading,
-  overline = 'HOW WE DELIVER',
-  steps = [],
-  items = []
-} = Astro.props;
+const props = Astro.props;
+const title = props.headline || props.heading || 'How It Works';
+const subtitle = props.subheadline || props.subheading || '';
+const overline = props.overline || '';
+const rawSteps = Array.isArray(props.steps) && props.steps.length > 0 ? props.steps : (Array.isArray(props.items) ? props.items : []);
 
-const title = headline || heading || 'Our Proven Process';
-const subtitle = subheadline || subheading || 'A systematic, step-by-step methodology engineered to produce consistent and measurable outcomes.';
-
-const rawSteps = steps.length > 0 ? steps : items;
-
-const defaultSteps: StepItem[] = [
-  {
-    stepNumber: '01',
-    title: 'Discovery & Assessment',
-    description: 'We audit your operating environment, identify strategic friction points, and define precise target outcomes.'
-  },
-  {
-    stepNumber: '02',
-    title: 'Architecture & Design',
-    description: 'Our principals build a formal blueprint tailored to your organizational scale, governance rules, and roadmap.'
-  },
-  {
-    stepNumber: '03',
-    title: 'Agile Implementation',
-    description: 'Rapid, deterministic execution with continuous automated quality gates and zero workflow disruption.'
-  },
-  {
-    stepNumber: '04',
-    title: 'Measurement & Handover',
-    description: 'Verification of SLA benchmarks, team training, and long-term operating documentation delivery.'
-  }
-];
-
-const activeSteps = (rawSteps.length > 0 ? rawSteps : defaultSteps).map((s, idx) => {
+const activeSteps = rawSteps.map((s, idx) => {
   const num = s.stepNumber || s.number || (idx + 1).toString().padStart(2, '0');
   const formattedNum = typeof num === 'number' ? num.toString().padStart(2, '0') : num;
   return {
     stepNumber: formattedNum,
-    title: s.title || s.name || `Phase ${formattedNum}`,
+    title: s.title || s.name || `Step ${formattedNum}`,
     description: s.description || '',
     badge: s.badge
   };
@@ -71,61 +38,51 @@ const activeSteps = (rawSteps.length > 0 ? rawSteps : defaultSteps).map((s, idx)
 
 <section
   class="process-steps-section"
-  style="padding: var(--space-section-y, 5rem) 1.5rem; background: var(--color-bg-primary, #ffffff); position: relative;"
+  style="padding: var(--section-pad-y, 5rem) 1.5rem; background: var(--color-bg-primary, #ffffff);"
   aria-label={title}
 >
-  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
-    <!-- Section Header -->
-    <div style="text-align: center; margin-bottom: 4.5rem;">
+  <div class="ss-container">
+    <div style="text-align: center; margin-bottom: 3.5rem;">
       {overline && (
-        <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-sm, 0.875rem); font-weight: 700; color: var(--color-action-primary, #004aad); margin-bottom: 0.75rem;">
+        <p style="text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--text-xs, 0.78rem); font-weight: 700; color: var(--color-action-primary, #1b6650); margin-bottom: 0.75rem;">
           {overline}
         </p>
       )}
-      <h2 style="font-size: var(--text-3xl, 2.5rem); font-family: var(--font-heading, inherit); font-weight: 800; color: var(--color-text-primary, #0f172a); margin-bottom: 1rem; letter-spacing: -0.02em;">
+      <h2 style="font-size: clamp(1.8rem, 3.5vw, 2.45rem); font-family: var(--font-heading, inherit); font-weight: 800; color: var(--color-text-primary, #0f172a); margin-bottom: 0.9rem; letter-spacing: -0.025em;">
         {title}
       </h2>
       {subtitle && (
-        <p style="font-size: var(--text-lg, 1.125rem); color: var(--color-text-secondary, #475569); max-width: 640px; margin: 0 auto; line-height: 1.6;">
+        <p style="font-size: var(--text-lg, 1.1rem); color: var(--color-text-secondary, #475569); max-width: 640px; margin: 0 auto; line-height: 1.65;">
           {subtitle}
         </p>
       )}
     </div>
 
-    <!-- Process Stepper / Timeline Grid -->
-    <div class="steps-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2.5rem; position: relative;">
+    <div class="steps-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2rem;">
       {activeSteps.map((step, idx) => (
-        <div class="step-card" style="display: flex; flex-direction: column; position: relative;">
-          <!-- Top Row: Number Node + Connector Line -->
-          <div style="display: flex; align-items: center; margin-bottom: 1.5rem; position: relative;">
+        <div class="step-card" style="display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; margin-bottom: 1.25rem;">
             <div
               class="step-badge"
-              style="width: 52px; height: 52px; border-radius: 12px; background: var(--color-action-primary, #004aad); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 800; font-family: var(--font-heading, monospace); box-shadow: 0 4px 12px rgba(0,74,173,0.2); flex-shrink: 0; z-index: 2;"
+              style="width: 48px; height: 48px; border-radius: var(--btn-radius, 10px); background: var(--color-action-primary, #1b6650); color: var(--color-text-on-brand, #ffffff); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 800; font-family: var(--font-heading, inherit); box-shadow: 0 4px 12px var(--border-glow); flex-shrink: 0;"
             >
               {step.stepNumber}
             </div>
-
             {idx < activeSteps.length - 1 && (
-              <div
-                class="step-connector"
-                style="flex: 1; height: 2px; background: var(--color-border-subtle, #e2e8f0); margin-left: 1rem; position: relative;"
-              >
-                <div style="position: absolute; right: 0; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-subtle, #cbd5e1);"></div>
-              </div>
+              <div class="step-connector" style="flex: 1; height: 2px; background: var(--color-border-subtle, #e2e8f0); margin-left: 0.9rem;"></div>
             )}
           </div>
 
-          <!-- Content Body -->
-          <div style="background: var(--color-bg-secondary, #f8fafc); border: 1px solid var(--color-border-subtle, #e2e8f0); border-radius: var(--radius-lg, 12px); padding: 1.75rem; flex: 1; display: flex; flex-direction: column;">
+          <div class="ss-card" style="padding: 1.65rem; flex: 1; display: flex; flex-direction: column; background: var(--color-bg-secondary, #f8fafc);">
             {step.badge && (
-              <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--color-action-primary, #004aad); background: #e0f2fe; padding: 0.25rem 0.5rem; border-radius: 4px; align-self: flex-start; margin-bottom: 0.75rem;">
+              <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--color-action-primary, #1b6650); background: var(--accent-soft); padding: 0.2rem 0.55rem; border-radius: 4px; align-self: flex-start; margin-bottom: 0.7rem;">
                 {step.badge}
               </span>
             )}
-            <h3 style="font-size: var(--text-xl, 1.25rem); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.75rem; line-height: 1.35;">
+            <h3 style="font-size: var(--text-xl, 1.2rem); font-weight: 700; color: var(--color-text-primary, #0f172a); margin-bottom: 0.65rem; line-height: 1.35;">
               {step.title}
             </h3>
-            <p style="font-size: 0.95rem; line-height: 1.6; color: var(--color-text-secondary, #475569); margin: 0;">
+            <p style="font-size: 0.95rem; line-height: 1.65; color: var(--color-text-secondary, #475569); margin: 0;">
               {step.description}
             </p>
           </div>
@@ -141,10 +98,4 @@ const activeSteps = (rawSteps.length > 0 ? rawSteps : defaultSteps).map((s, idx)
       display: none !important;
     }
   }
-  .step-card:hover .step-badge {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0,74,173,0.3) !important;
-    transition: all 0.2s ease;
-  }
 </style>
-

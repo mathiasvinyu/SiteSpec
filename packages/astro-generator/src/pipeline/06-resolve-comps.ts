@@ -1,6 +1,33 @@
 import type { ResolvedRoute } from '../types.js';
 
-export function renderAstroPage(route: ResolvedRoute, hasCms: boolean = true): string {
+function resolveCtaTargetUrls(value: unknown, routeMap?: Map<string, string>): unknown {
+  if (!routeMap || routeMap.size === 0 || value === null || value === undefined) return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => resolveCtaTargetUrls(item, routeMap));
+  }
+  if (typeof value === 'object') {
+    const src = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(src)) {
+      out[k] = resolveCtaTargetUrls(v, routeMap);
+    }
+    if (typeof src.targetPageId === 'string' && !src.targetUrl && !src.url) {
+      const resolved = routeMap.get(src.targetPageId);
+      if (resolved) {
+        out.targetUrl = resolved;
+        out.url = resolved;
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+export function renderAstroPage(
+  route: ResolvedRoute,
+  hasCms: boolean = true,
+  routeMap?: Map<string, string>
+): string {
   const isDynamicRoute = route.filePath.includes('[') || route.filePath.includes('{');
   const slug = route.canonicalPath === '/' ? 'home' : route.canonicalPath.replace(/^\//, '').replace(/\//g, '-');
 
@@ -42,11 +69,11 @@ export function renderAstroPage(route: ResolvedRoute, hasCms: boolean = true): s
   const registryPrefix = depth === 0 ? '../components/registry/' : `${'../'.repeat(depth + 1)}components/registry/`;
 
   const fallbackBlocksJson = JSON.stringify(
-    route.sections.map(s => ({
+    route.sections.map((s) => ({
       blockType: s.componentType,
       // The spec's section id, so a click in the preview can be traced back to the section it came from.
       sectionId: s.id,
-      ...s.props
+      ...(resolveCtaTargetUrls(s.props, routeMap) as Record<string, unknown>)
     })),
     null,
     2

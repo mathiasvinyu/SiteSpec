@@ -31,11 +31,12 @@ const { blocks = [] } = Astro.props;
 function normalizeBlockType(type: string): string {
   if (!type) return '';
   const clean = type.toLowerCase().replace(/[-_]/g, '');
+  if (clean.includes('pageheader')) return 'pageHeader';
   if (clean.includes('hero')) return 'hero';
   if (clean.includes('stat')) return 'stats';
   if (clean.includes('pricing') || clean.includes('tier') || clean.includes('plan')) return 'pricing';
   if (clean.includes('faq') || clean.includes('accordion') || clean.includes('question')) return 'faq';
-  if (clean.includes('logo') || clean.includes('ticker') || clean.includes('partner') || clean.includes('brand')) return 'logoTicker';
+  if (clean.includes('logo') || clean.includes('ticker') || clean.includes('partner') || clean.includes('brand') || clean.includes('trust') || clean.includes('badge')) return 'logoTicker';
   if (clean.includes('process') || clean.includes('step') || clean.includes('howitworks') || clean.includes('timeline')) return 'processSteps';
   if (clean.includes('comparison') || clean.includes('matrix') || clean.includes('vs')) return 'comparisonMatrix';
   if (clean.includes('team') || clean.includes('member') || clean.includes('leadership')) return 'teamGrid';
@@ -57,6 +58,7 @@ function normalizeBlockType(type: string): string {
     return (
       <div data-sitespec-block={bType} data-block-id={block.sectionId || block.id || idx} data-block-index={idx}>
         {bType === 'hero' && <Hero {...block} />}
+        {bType === 'pageHeader' && <Hero {...block} variant="page-header" />}
         {bType === 'stats' && <Stats {...block} />}
         {bType === 'features' && <FeatureGrid {...block} />}
         {bType === 'pricing' && <PricingTable {...block} />}
