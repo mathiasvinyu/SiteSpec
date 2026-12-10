@@ -303,3 +303,214 @@ describe("accepting a proposal", () => {
     expect(fs.existsSync(path.join(dir, ".sitespec", "notes"))).toBe(false);
   });
 });
+
+describe("structure assistant over HTTP", () => {
+  it("proposes sitemap pages without mutating sitespec.yaml, then atomically adds page + canonical sections on accept", async () => {
+    const dir = project();
+    const before = specText(dir);
+    fake.next = JSON.stringify({
+      iaRationale: "Home introduces the offer; Routes & Pricing answers buyers' top questions before Contact.",
+      pages: [
+        {
+          title: "Routes & Pricing",
+          path: "/routes",
+          purpose: "Show regional corridors and transparent pricing tiers.",
+          rationale: "Directly answers buyers' need for delivery guarantees before asking for a quote.",
+          inPrimaryNav: true,
+          audienceIds: ["primary-audience", "unknown-aud"],
+          goalIds: ["primary-conversion", "unknown-goal"],
+          evidenceIds: ["finding-primary-need", "unknown-finding"],
+          sectionTypes: ["feature-grid", "nonexistent-type", "cta-banner"]
+        },
+        {
+          title: "Invalid Home",
+          path: "/",
+          purpose: "Should be discarded.",
+          rationale: "Cannot overwrite home."
+        }
+      ]
+    });
+
+    const proposed = await call("POST", "/api/studio/assistant/structure/propose", {
+      workspaceDir: dir,
+      guidance: "Highlight routes and clear pricing"
+    });
+    expect(proposed.status).toBe(200);
+    expect(proposed.json.iaRationaleProposal.id).toMatch(/^sr-/);
+    expect(proposed.json.pages).toHaveLength(1);
+    expect(proposed.json.pages[0].id).toMatch(/^sp-/);
+    expect(proposed.json.pages[0].sectionTypes).toEqual(["feature-grid", "cta-banner"]);
+    expect(proposed.json.rejected).toHaveLength(1);
+    // Proposing writes nothing to disk
+    expect(specText(dir)).toBe(before);
+
+    // Accept IA rationale
+    const acceptIa = await call("POST", "/api/studio/assistant/structure/accept", {
+      workspaceDir: dir,
+      proposalId: proposed.json.iaRationaleProposal.id
+    });
+    expect(acceptIa.status).toBe(200);
+    expect(spec(dir).research.iaRationale).toContain("Routes & Pricing answers buyers' top questions");
+
+    // Accept proposed page
+    const acceptPage = await call("POST", "/api/studio/assistant/structure/accept", {
+      workspaceDir: dir,
+      proposalId: proposed.json.pages[0].id
+    });
+    expect(acceptPage.status).toBe(201);
+    expect(acceptPage.json.path).toBe("/routes");
+    const createdPage = spec(dir).pages.find((p: any) => p.id === acceptPage.json.pageId);
+    expect(createdPage).toMatchObject({
+      title: "Routes & Pricing",
+      path: "/routes",
+      audienceIds: ["primary-audience"],
+      goalIds: ["primary-conversion"]
+    });
+    expect(createdPage.sections.map((s: any) => s.componentType)).toEqual(["page-header", "feature-grid", "cta-banner"]);
+    // Header nav updated automatically
+    const primaryNav = spec(dir).navigation.find((n: any) => n.placement === "primaryHeader");
+    expect(primaryNav.items.some((i: any) => i.pageId === acceptPage.json.pageId)).toBe(true);
+
+    // Single-use: repeating acceptance fails cleanly
+    const again = await call("POST", "/api/studio/assistant/structure/accept", {
+      workspaceDir: dir,
+      proposalId: proposed.json.pages[0].id
+    });
+    expect(again.status).toBe(400);
+    expect(again.json.code).toBe("NO_PROPOSAL");
+  });
+
+  it("enforces workspace isolation, dismissal, and approval-revocation guards on structure proposals", async () => {
+    const a = project();
+    const b = project();
+    fake.next = JSON.stringify({
+      pages: [
+        {
+          title: "Services",
+          path: "/services",
+          purpose: "Outline core services.",
+          rationale: "Visitors look for services first."
+        }
+      ]
+    });
+    const proposed = await call("POST", "/api/studio/assistant/structure/propose", { workspaceDir: a });
+    const pid = proposed.json.pages[0].id;
+
+    // Cross-workspace accept refused
+    const wrongWs = await call("POST", "/api/studio/assistant/structure/accept", { workspaceDir: b, proposalId: pid });
+    expect(wrongWs.status).toBe(400);
+    expect(wrongWs.json.code).toBe("NO_PROPOSAL");
+
+    // Dismiss removes the proposal
+    expect((await call("POST", "/api/studio/assistant/dismiss", { proposalId: pid })).status).toBe(200);
+    expect((await call("POST", "/api/studio/assistant/structure/accept", { workspaceDir: a, proposalId: pid })).status).toBe(400);
+
+    // Approved project refuses without confirmRevokeApproval
+    const approved = path.join(tmp, "approved-structure");
+    fs.mkdirSync(approved, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(approved, "sitespec.yaml"));
+    const approvedBefore = specText(approved);
+    fake.next = JSON.stringify({
+      pages: [
+        {
+          title: "Case Studies",
+          path: "/case-studies",
+          purpose: "Share project outcomes.",
+          rationale: "Provides social proof."
+        }
+      ]
+    });
+    const appProp = await call("POST", "/api/studio/assistant/structure/propose", { workspaceDir: approved });
+    const refused = await call("POST", "/api/studio/assistant/structure/accept", {
+      workspaceDir: approved,
+      proposalId: appProp.json.pages[0].id
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
+    expect(specText(approved)).toBe(approvedBefore);
+  });
+});
+
+describe("build copy assistant over HTTP", () => {
+  it("proposes copy for a section without mutating sitespec.yaml, and applies selected/edited fields through SpecEditor", async () => {
+    const dir = project();
+    const before = specText(dir);
+    fake.next = JSON.stringify({
+      rationale: "Turns the homepage hero into a direct value statement.",
+      fields: {
+        "props.overline": "COLD-CHAIN LOGISTICS",
+        "props.headline": "Guaranteed delivery windows for regional freight",
+        "props.subheadline": "TODO: placeholder should be filtered",
+        "props.primaryCta.label": "Request a route quote",
+        "props.unknownField": "Discarded"
+      }
+    });
+
+    const proposed = await call("POST", "/api/studio/assistant/build/propose", {
+      workspaceDir: dir,
+      sectionId: "sec-home-hero",
+      guidance: "Keep it crisp and factual"
+    });
+    expect(proposed.status).toBe(200);
+    expect(proposed.json.proposal.id).toMatch(/^bp-/);
+    expect(proposed.json.proposal.fields.map((f: any) => f.key)).toEqual([
+      "props.overline",
+      "props.headline",
+      "props.primaryCta.label"
+    ]);
+    expect(proposed.json.rejected).toHaveLength(2);
+    expect(specText(dir)).toBe(before);
+
+    // Apply only 2 of the 3 fields, overriding the headline
+    const accepted = await call("POST", "/api/studio/assistant/build/accept", {
+      workspaceDir: dir,
+      proposalId: proposed.json.proposal.id,
+      selectedKeys: ["props.overline", "props.headline"],
+      overrides: { "props.headline": "Edited by human: Guaranteed delivery windows" }
+    });
+    expect(accepted.status).toBe(200);
+    expect(accepted.json.updatedCount).toBe(2);
+    const hero = spec(dir).pages[0].sections.find((s: any) => s.id === "sec-home-hero");
+    expect(hero.props.overline).toBe("COLD-CHAIN LOGISTICS");
+    expect(hero.props.headline).toBe("Edited by human: Guaranteed delivery windows");
+    // Unselected field remained unchanged
+    expect(hero.props.primaryCta.label).not.toBe("Request a route quote");
+    // YAML comments preserved
+    expect(specText(dir).split("\n").filter((l) => l.startsWith("#")).length).toBe(before.split("\n").filter((l) => l.startsWith("#")).length);
+
+    // Single-use
+    const again = await call("POST", "/api/studio/assistant/build/accept", {
+      workspaceDir: dir,
+      proposalId: proposed.json.proposal.id
+    });
+    expect(again.status).toBe(400);
+    expect(again.json.code).toBe("NO_PROPOSAL");
+  });
+
+  it("refuses placeholder overrides, unknown sections, and approved specs without confirmation", async () => {
+    const dir = project();
+    expect((await call("POST", "/api/studio/assistant/build/propose", { workspaceDir: dir, sectionId: "sec-does-not-exist" })).status).toBe(400);
+
+    fake.next = JSON.stringify({ fields: { "props.headline": "Real headline" } });
+    const prop = await call("POST", "/api/studio/assistant/build/propose", { workspaceDir: dir, sectionId: "sec-home-hero" });
+    const badOverride = await call("POST", "/api/studio/assistant/build/accept", {
+      workspaceDir: dir,
+      proposalId: prop.json.proposal.id,
+      overrides: { "props.headline": "TODO: never allow placeholder" }
+    });
+    expect(badOverride.status).toBe(400);
+
+    const approved = path.join(tmp, "approved-build");
+    fs.mkdirSync(approved, { recursive: true });
+    fs.copyFileSync(REFERENCE_PROJECT_SPEC, path.join(approved, "sitespec.yaml"));
+    const firstSectionId = spec(approved).pages[0].sections[0].id;
+    fake.next = JSON.stringify({ fields: { "props.headline": "New approved headline" } });
+    const appProp = await call("POST", "/api/studio/assistant/build/propose", { workspaceDir: approved, sectionId: firstSectionId });
+    const refused = await call("POST", "/api/studio/assistant/build/accept", {
+      workspaceDir: approved,
+      proposalId: appProp.json.proposal.id
+    });
+    expect(refused.status).toBe(409);
+    expect(refused.json.code).toBe("APPROVAL_WOULD_BE_REVOKED");
+  });
+});

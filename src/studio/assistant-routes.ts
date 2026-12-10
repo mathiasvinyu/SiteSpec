@@ -5,11 +5,21 @@ import type http from "node:http";
 import YAML from "yaml";
 import { AnthropicProvider, LlmError, type LlmProvider } from "../ai/llm-provider.js";
 import { synthesizeFindings, LIMITS, type NoteSource, type ProposedFinding } from "../ai/research-assistant.js";
+import {
+  BUILD_COPY_LIMITS,
+  STRUCTURE_LIMITS,
+  proposeSectionCopy,
+  proposeStructure,
+  type ProposedSectionField,
+  type ProposedStructurePage
+} from "../ai/stage-assistants.js";
 import { TokenLedger } from "../ai/token-ledger.js";
 import { isPlaceholder } from "../blueprint/placeholders.js";
 import { SpecEditor } from "../blueprint/spec-editor.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
-import { buildProjectModel } from "./project-model.js";
+import { ActionInputError, addPage } from "./project-actions.js";
+import { buildProjectModel, locateSection } from "./project-model.js";
+import { getAvailableSectionCatalog } from "./section-catalog.js";
 
 const SOURCE_TYPES = ["interview", "survey", "analytics", "stakeholderWorkshop", "contentAudit", "competitorReview", "usabilityTest", "other"];
 const ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -24,12 +34,29 @@ interface StoredProposal {
   createdAt: number;
 }
 
+type StoredStructureProposal =
+  | { kind: "page"; workspace: string; proposal: ProposedStructurePage; model: string; createdAt: number }
+  | { kind: "iaRationale"; workspace: string; iaRationale: string; model: string; createdAt: number };
+
+interface StoredBuildProposal {
+  workspace: string;
+  pageId: string;
+  sectionId: string;
+  componentType: string;
+  rationale?: string;
+  fields: ProposedSectionField[];
+  model: string;
+  createdAt: number;
+}
+
 /** Everything the assistant remembers while the Studio runs. Nothing here is written to disk, least of all the key. */
 export class AssistantState {
   sessionKey?: string;
   readonly ledger: TokenLedger;
   readonly provider: LlmProvider;
   readonly proposals = new Map<string, StoredProposal>();
+  readonly structureProposals = new Map<string, StoredStructureProposal>();
+  readonly buildProposals = new Map<string, StoredBuildProposal>();
 
   constructor(options: { provider?: LlmProvider } = {}) {
     const envLimit = Number(process.env.SITESPEC_LLM_SESSION_TOKEN_LIMIT);
@@ -49,8 +76,13 @@ export class AssistantState {
 
   prune(): void {
     const cutoff = Date.now() - PROPOSAL_TTL_MS;
-    for (const [id, p] of this.proposals) if (p.createdAt < cutoff) this.proposals.delete(id);
-    while (this.proposals.size > 200) this.proposals.delete(this.proposals.keys().next().value as string);
+    const pruneMap = <T extends { createdAt: number }>(map: Map<string, T>): void => {
+      for (const [id, p] of map) if (p.createdAt < cutoff) map.delete(id);
+      while (map.size > 200) map.delete(map.keys().next().value as string);
+    };
+    pruneMap(this.proposals);
+    pruneMap(this.structureProposals);
+    pruneMap(this.buildProposals);
   }
 }
 
@@ -148,7 +180,10 @@ export async function handleAssistantRoute(ctx: AssistantRouteContext): Promise<
 
     // Dismissing needs no project: a proposal is found by its id alone.
     if (route === "/dismiss" && req.method === "POST") {
-      state.proposals.delete(String(body.proposalId ?? ""));
+      const id = String(body.proposalId ?? "");
+      state.proposals.delete(id);
+      state.structureProposals.delete(id);
+      state.buildProposals.delete(id);
       return sendJson(200, { success: true }), true;
     }
 
@@ -246,9 +281,265 @@ export async function handleAssistantRoute(ctx: AssistantRouteContext): Promise<
       return sendJson(201, { success: true, findingId: id, project: buildProjectModel(specFile) }), true;
     }
 
+    if (route === "/structure/propose" && req.method === "POST") {
+      const spec = readSpec(specFile);
+      const guidance = typeof body.guidance === "string" ? body.guidance.trim() : undefined;
+      const result = await proposeStructure({
+        provider: state.provider,
+        ledger: state.ledger,
+        context: {
+          site: {
+            name: String(spec.site?.name ?? ""),
+            tagline: String(spec.site?.tagline ?? ""),
+            industry: String(spec.business?.industry ?? ""),
+            summary: String(spec.business?.summary ?? ""),
+            valueProposition: String(spec.business?.valueProposition ?? "")
+          },
+          audiences: (spec.site?.audiences ?? []).map((a: any) => ({
+            id: String(a.id),
+            name: String(a.name ?? ""),
+            needs: Array.isArray(a.needs) ? a.needs.map(String) : []
+          })),
+          goals: (spec.site?.goals ?? []).map((g: any) => ({
+            id: String(g.id),
+            name: String(g.name ?? ""),
+            targetAction: typeof g.targetAction === "string" ? g.targetAction : undefined
+          })),
+          findings: (spec.research?.findings ?? []).map((f: any) => ({
+            id: String(f.id),
+            statement: String(f.statement ?? ""),
+            implication: typeof f.implication === "string" ? f.implication : undefined
+          })),
+          existingPages: (spec.pages ?? []).map((p: any) => ({
+            id: String(p.id),
+            title: String(p.title ?? ""),
+            path: String(p.path ?? "")
+          })),
+          allowedSectionTypes: getAvailableSectionCatalog(spec),
+          guidance
+        }
+      });
+
+      state.prune();
+      const now = Date.now();
+      let iaRationaleProposal: { id: string; text: string } | null = null;
+      if (result.iaRationale) {
+        const id = `sr-${crypto.randomBytes(6).toString("hex")}`;
+        state.structureProposals.set(id, { kind: "iaRationale", workspace, iaRationale: result.iaRationale, model: result.model, createdAt: now });
+        iaRationaleProposal = { id, text: result.iaRationale };
+      }
+      const pages = result.pages.map((proposal) => {
+        const id = `sp-${crypto.randomBytes(6).toString("hex")}`;
+        state.structureProposals.set(id, { kind: "page", workspace, proposal, model: result.model, createdAt: now });
+        return { id, ...proposal };
+      });
+      return sendJson(200, { success: true, iaRationaleProposal, pages, rejected: result.rejected, callUsage: result.usage, ...status() }), true;
+    }
+
+    if (route === "/structure/accept" && req.method === "POST") {
+      const proposalId = String(body.proposalId ?? "");
+      const stored = state.structureProposals.get(proposalId);
+      if (!stored || stored.workspace !== workspace) {
+        throw new BadRequest("That structure proposal is no longer available. Run the assistant again.", "NO_PROPOSAL");
+      }
+      const edits = (body.edits ?? {}) as Record<string, unknown>;
+
+      if (stored.kind === "iaRationale") {
+        const text = (typeof edits.iaRationale === "string" ? edits.iaRationale : stored.iaRationale).trim();
+        if (!text || text.length > STRUCTURE_LIMITS.iaRationale || isPlaceholder(text)) {
+          throw new BadRequest(`The IA rationale must be 1 to ${STRUCTURE_LIMITS.iaRationale} characters without placeholder text.`);
+        }
+        unwrapEdit(
+          new SpecEditor(specFile).apply(
+            [{ op: "set", path: ["research", "iaRationale"], value: text }],
+            { confirmRevokeApproval: body.confirmRevokeApproval === true, ifMatch: body.ifMatch }
+          )
+        );
+        state.structureProposals.delete(proposalId);
+        return sendJson(200, { success: true, kind: "iaRationale", iaRationale: text, project: buildProjectModel(specFile) }), true;
+      }
+
+      const spec = readSpec(specFile);
+      const validAudiences = new Set<string>((spec.site?.audiences ?? []).map((a: any) => String(a.id)));
+      const validGoals = new Set<string>((spec.site?.goals ?? []).map((g: any) => String(g.id)));
+      const validFindings = new Set<string>((spec.research?.findings ?? []).map((f: any) => String(f.id)));
+      const validSections = new Set<string>(getAvailableSectionCatalog(spec).map((s) => s.type));
+
+      const title = (typeof edits.title === "string" ? edits.title : stored.proposal.title).trim();
+      const pagePath = (typeof edits.path === "string" ? edits.path : stored.proposal.path).trim();
+      const purpose = (typeof edits.purpose === "string" ? edits.purpose : stored.proposal.purpose).trim();
+      const rationale = (typeof edits.rationale === "string" ? edits.rationale : stored.proposal.rationale).trim();
+      const inPrimaryNav = typeof edits.inPrimaryNav === "boolean" ? edits.inPrimaryNav : stored.proposal.inPrimaryNav;
+
+      if (!title || title.length > STRUCTURE_LIMITS.title || isPlaceholder(title)) {
+        throw new BadRequest(`Page title must be 1 to ${STRUCTURE_LIMITS.title} characters without placeholder text.`);
+      }
+      if (!purpose || purpose.length > STRUCTURE_LIMITS.purpose || isPlaceholder(purpose)) {
+        throw new BadRequest(`Page purpose must be 1 to ${STRUCTURE_LIMITS.purpose} characters without placeholder text.`);
+      }
+      if (!rationale || rationale.length > STRUCTURE_LIMITS.rationale || isPlaceholder(rationale)) {
+        throw new BadRequest(`Page rationale must be 1 to ${STRUCTURE_LIMITS.rationale} characters without placeholder text.`);
+      }
+
+      const created = addPage(specFile, {
+        title,
+        path: pagePath,
+        purpose,
+        rationale,
+        inPrimaryNav,
+        audienceIds: stored.proposal.audienceIds.filter((id) => validAudiences.has(id)),
+        goalIds: stored.proposal.goalIds.filter((id) => validGoals.has(id)),
+        evidenceIds: stored.proposal.evidenceIds.filter((id) => validFindings.has(id)),
+        sectionTypes: stored.proposal.sectionTypes.filter((t) => validSections.has(t)),
+        ifMatch: body.ifMatch,
+        confirmRevokeApproval: body.confirmRevokeApproval === true
+      });
+      state.structureProposals.delete(proposalId);
+      return sendJson(201, { success: true, kind: "page", pageId: created.pageId, path: created.path, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (route === "/build/propose" && req.method === "POST") {
+      const sectionId = String(body.sectionId ?? "").trim();
+      if (!sectionId) throw new BadRequest("Specify the sectionId to draft copy for.");
+      const loc = locateSection(specFile, sectionId);
+      if (!loc) throw new BadRequest(`Section "${sectionId}" was not found in this specification.`, "NOT_FOUND");
+
+      const spec = readSpec(specFile);
+      const page = (spec.pages ?? []).find((p: any) => String(p.id) === loc.pageId) ?? {};
+      const allAudiences = (spec.site?.audiences ?? []).map((a: any) => ({
+        id: String(a.id),
+        name: String(a.name ?? ""),
+        needs: Array.isArray(a.needs) ? a.needs.map(String) : []
+      }));
+      const pageAudIds = new Set<string>(Array.isArray(page.audienceIds) ? page.audienceIds.map(String) : []);
+      const relevantAudiences = pageAudIds.size ? allAudiences.filter((a: any) => pageAudIds.has(a.id)) : allAudiences;
+
+      const allFindings = (spec.research?.findings ?? []).map((f: any) => ({
+        id: String(f.id),
+        statement: String(f.statement ?? ""),
+        implication: typeof f.implication === "string" ? f.implication : undefined
+      }));
+      const pageEvIds = new Set<string>(Array.isArray(page.evidenceIds) ? page.evidenceIds.map(String) : []);
+      const relevantFindings = pageEvIds.size ? allFindings.filter((f: any) => pageEvIds.has(f.id)) : allFindings;
+
+      const guidance = typeof body.guidance === "string" ? body.guidance.trim() : undefined;
+      const result = await proposeSectionCopy({
+        provider: state.provider,
+        ledger: state.ledger,
+        context: {
+          site: {
+            name: String(spec.site?.name ?? ""),
+            tagline: String(spec.site?.tagline ?? ""),
+            industry: String(spec.business?.industry ?? ""),
+            summary: String(spec.business?.summary ?? ""),
+            valueProposition: String(spec.business?.valueProposition ?? ""),
+            brandVoiceTone: Array.isArray(spec.business?.brandVoice?.tone) ? spec.business.brandVoice.tone.map(String) : [],
+            brandVoiceGuidelines: Array.isArray(spec.business?.brandVoice?.styleGuidelines) ? spec.business.brandVoice.styleGuidelines.map(String) : []
+          },
+          page: {
+            id: loc.pageId,
+            title: loc.pageTitle,
+            path: loc.pagePath,
+            purpose: String(page.purpose ?? ""),
+            rationale: String(page.rationale ?? "")
+          },
+          section: {
+            id: loc.sectionId,
+            componentType: loc.componentType,
+            editableFields: loc.editableFields.map((f) => ({
+              key: f.path.map(String).join("."),
+              path: f.path,
+              label: f.label,
+              value: f.value
+            }))
+          },
+          audiences: relevantAudiences.length ? relevantAudiences : allAudiences,
+          findings: relevantFindings.length ? relevantFindings : allFindings,
+          guidance
+        }
+      });
+
+      state.prune();
+      const id = `bp-${crypto.randomBytes(6).toString("hex")}`;
+      if (result.fields.length > 0) {
+        state.buildProposals.set(id, {
+          workspace,
+          pageId: loc.pageId,
+          sectionId: loc.sectionId,
+          componentType: loc.componentType,
+          rationale: result.rationale,
+          fields: result.fields,
+          model: result.model,
+          createdAt: Date.now()
+        });
+      }
+      return sendJson(200, {
+        success: true,
+        proposal: {
+          id: result.fields.length > 0 ? id : null,
+          pageId: loc.pageId,
+          sectionId: loc.sectionId,
+          componentType: loc.componentType,
+          rationale: result.rationale,
+          fields: result.fields
+        },
+        rejected: result.rejected,
+        callUsage: result.usage,
+        ...status()
+      }), true;
+    }
+
+    if (route === "/build/accept" && req.method === "POST") {
+      const proposalId = String(body.proposalId ?? "");
+      const stored = state.buildProposals.get(proposalId);
+      if (!stored || stored.workspace !== workspace) {
+        throw new BadRequest("That copy proposal is no longer available. Run the assistant again.", "NO_PROPOSAL");
+      }
+      const loc = locateSection(specFile, stored.sectionId);
+      if (!loc) {
+        state.buildProposals.delete(proposalId);
+        throw new BadRequest(`Section "${stored.sectionId}" no longer exists in this specification.`, "NOT_FOUND");
+      }
+
+      const validKeys = new Set(loc.editableFields.map((f) => f.path.map(String).join(".")));
+      const selectedSet = Array.isArray(body.selectedKeys) ? new Set(body.selectedKeys.map(String)) : null;
+      const overrides = (typeof body.overrides === "object" && body.overrides !== null ? body.overrides : {}) as Record<string, unknown>;
+
+      const chosen = stored.fields.filter((f) => validKeys.has(f.key) && (!selectedSet || selectedSet.has(f.key)));
+      if (chosen.length === 0) {
+        throw new BadRequest("Select at least one proposed field to apply.");
+      }
+
+      const ops: Array<{ op: "set"; path: Array<string | number | { id: string }>; value: string }> = [];
+      for (const field of chosen) {
+        const val = (typeof overrides[field.key] === "string" ? (overrides[field.key] as string) : field.proposedValue).trim();
+        if (!val || val.length > BUILD_COPY_LIMITS.value || isPlaceholder(val)) {
+          throw new BadRequest(`Field "${field.label}" must be 1 to ${BUILD_COPY_LIMITS.value} characters without placeholder text.`);
+        }
+        ops.push({ op: "set", path: [...loc.editPath, ...field.path], value: val });
+      }
+
+      unwrapEdit(
+        new SpecEditor(specFile).apply(ops, {
+          confirmRevokeApproval: body.confirmRevokeApproval === true,
+          ifMatch: body.ifMatch
+        })
+      );
+      state.buildProposals.delete(proposalId);
+      return sendJson(200, {
+        success: true,
+        pageId: loc.pageId,
+        sectionId: loc.sectionId,
+        updatedCount: ops.length,
+        project: buildProjectModel(specFile),
+        section: locateSection(specFile, loc.sectionId)
+      }), true;
+    }
+
     return sendJson(404, { success: false, code: "NOT_FOUND", error: "Unknown assistant route." }), true;
   } catch (err) {
     if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON()), true;
+    if (err instanceof ActionInputError) return sendJson(err.status, { success: false, code: err.code, error: err.message }), true;
     if (err instanceof LlmError) return sendJson(llmStatus(err.code), { success: false, code: err.code, error: err.message }), true;
     if (err instanceof BadRequest) return sendJson(400, { success: false, code: err.code, error: err.message }), true;
     return sendJson(500, { success: false, error: (err as Error).message }), true;

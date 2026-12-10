@@ -90,6 +90,13 @@
     notes: [],
     proposals: [],
     discarded: 0,
+    structureIaProposal: null,
+    structureProposals: [],
+    structureDiscarded: 0,
+    buildProposal: null,
+    buildProposalDraft: {},
+    buildProposalSelected: {},
+    buildDiscarded: 0,
     preview: null,
     previewFrameOpen: true,
     selectedSection: null,
@@ -145,7 +152,9 @@
       newAssetPath: '',
       newAssetAlt: '',
       newAssetWidth: '',
-      newAssetHeight: ''
+      newAssetHeight: '',
+      structureGuidance: '',
+      buildGuidance: ''
     }
   };
 
@@ -328,6 +337,10 @@
     state.sectionDraft = {};
     state.ctaDraft = {};
     state.sectionNotFound = false;
+    state.buildProposal = null;
+    state.buildProposalDraft = {};
+    state.buildProposalSelected = {};
+    state.buildDiscarded = 0;
     api('GET', '/api/studio/project/section?id=' + encodeURIComponent(sectionId)).then(function (res) {
       if (res.status === 200) state.selectedSection = res.json.section;
       else { state.selectedSection = null; state.sectionNotFound = true; }
@@ -340,6 +353,10 @@
     state.sectionDraft = {};
     state.ctaDraft = {};
     state.sectionNotFound = false;
+    state.buildProposal = null;
+    state.buildProposalDraft = {};
+    state.buildProposalSelected = {};
+    state.buildDiscarded = 0;
     render();
   }
 
@@ -876,6 +893,13 @@
     state.iaRationaleDraft = null;
     state.proposals = [];
     state.discarded = 0;
+    state.structureIaProposal = null;
+    state.structureProposals = [];
+    state.structureDiscarded = 0;
+    state.buildProposal = null;
+    state.buildProposalDraft = {};
+    state.buildProposalSelected = {};
+    state.buildDiscarded = 0;
     state.drafts.value = null;
     state.drafts.valueFor = '';
     return load();
@@ -962,7 +986,7 @@
       return el('button', {
         className: 'pj-stage pj-' + s.status + (s.id === state.selected ? ' pj-selected' : ''),
         attrs: { 'data-stage': s.id, 'aria-current': s.id === p.current ? 'step' : 'false' },
-        on: { click: function () { state.selected = s.id; state.userPicked = true; render(); if (s.id === 'research') loadAssistant(); } }
+        on: { click: function () { state.selected = s.id; state.userPicked = true; render(); if (s.id === 'research' || s.id === 'structure' || s.id === 'build') loadAssistant(); } }
       }, [
         el('span', { className: 'pj-icon', text: ICON[s.status] }),
         el('span', { className: 'pj-stage-num', text: (idx + 1) + '.' }),
@@ -986,7 +1010,7 @@
       state.selected = id;
       state.userPicked = true;
       render();
-      if (id === 'research') loadAssistant();
+      if (id === 'research' || id === 'structure' || id === 'build') loadAssistant();
     };
     return el('div', { className: 'pj-stage-footer', attrs: { 'data-section': 'stage-footer' } }, [
       prev
@@ -1106,6 +1130,9 @@
       el('button', { className: 'pj-btn', attrs: { 'data-action': 'move-section-down' }, text: '\u2193 Move down', disabled: state.busy || !loc.canMoveDown, on: { click: function () { moveSection(loc.pageId, loc.sectionIndex, loc.sectionIndex + 1, loc.sectionId); } } }),
       el('button', { className: 'pj-btn', attrs: { 'data-action': 'close-section' }, text: 'Close', on: { click: closeSection } })
     ]));
+    if (loc.editableFields.length > 0) {
+      kids.push(renderBuildCopyAssistant(loc));
+    }
     return el('div', { className: 'pj-card', attrs: { 'data-section-editor': loc.sectionId } }, kids);
   }
 
@@ -1550,7 +1577,7 @@
       ])));
     });
 
-    return [iaRationaleCard, addPageCard, el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-sitemap' } }, sitemapKids)];
+    return [iaRationaleCard, renderStructureAssistant(), addPageCard, el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-sitemap' } }, sitemapKids)];
   }
 
   // ---------------------------------------------------------------- design tokens
@@ -2251,11 +2278,8 @@
     ]);
   }
 
-  function renderAssistant() {
+  function renderAssistantKeyControls(kids) {
     var a = state.assistant;
-    var kids = [el('h3', { text: 'Research assistant' })];
-    kids.push(el('p', { className: 'pj-muted', text: 'Paste interview notes or a workshop transcript. The assistant proposes findings, and each one comes with a quote that really is in your notes. Nothing is added to the project until you accept it.' }));
-
     if (!a || !a.key.configured) {
       kids.push(el('input', { className: 'pj-input', attrs: { type: 'password', autocomplete: 'off', placeholder: 'Your Anthropic API key', 'data-field': 'apiKey' }, value: state.drafts.apiKey, on: { input: function (e) { state.drafts.apiKey = e.target.value; } } }));
       kids.push(el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-key' }, text: 'Use this key', disabled: state.busy, on: { click: function () {
@@ -2268,6 +2292,261 @@
       var used = a.usage && a.usage.used ? a.usage.used + ' tokens used' + (a.usage.limit ? ' of ' + a.usage.limit : '') : 'No tokens used yet';
       kids.push(el('div', { className: 'pj-hint', attrs: { 'data-usage': 'true' }, text: 'Key set for this session. ' + used + '.' }));
     }
+  }
+
+  function renderStructureAssistant() {
+    var a = state.assistant;
+    var kids = [
+      el('h3', { text: 'Structure assistant (optional BYOK AI)' }),
+      el('p', { className: 'pj-muted', text: 'Generate sitemap page and canonical section proposals grounded in your Brief and Research findings. Every proposal is validated and requires your approval before touching sitespec.yaml.' })
+    ];
+    renderAssistantKeyControls(kids);
+
+    kids.push(el('input', {
+      className: 'pj-input',
+      attrs: { type: 'text', placeholder: 'Optional guidance (e.g. emphasize local pickup, group bookings, and FAQ)', 'data-field': 'structureGuidance' },
+      value: state.drafts.structureGuidance,
+      on: { input: function (e) { state.drafts.structureGuidance = e.target.value; } }
+    }));
+    kids.push(el('button', {
+      className: 'pj-btn pj-primary',
+      attrs: { 'data-action': 'propose-structure' },
+      text: 'Propose sitemap & sections',
+      disabled: state.busy || !a || !a.key.configured,
+      on: { click: function () {
+        busy(api('POST', '/api/studio/assistant/structure/propose', { guidance: state.drafts.structureGuidance }).then(function (res) {
+          if (res.status === 200) {
+            state.structureIaProposal = res.json.iaRationaleProposal || null;
+            state.structureProposals = res.json.pages || [];
+            state.structureDiscarded = (res.json.rejected || []).length;
+            state.assistant = res.json;
+            state.notice = state.structureProposals.length
+              ? state.structureProposals.length + ' page' + (state.structureProposals.length === 1 ? '' : 's') + ' proposed. Review each one before accepting.'
+              : (state.structureIaProposal ? 'IA rationale proposed. Review before accepting.' : 'No new pages were proposed.');
+          } else {
+            fail(res);
+          }
+        }));
+      } }
+    }));
+
+    if (state.structureIaProposal) {
+      var iaProp = state.structureIaProposal;
+      kids.push(el('div', { className: 'pj-proposal', attrs: { 'data-structure-ia-proposal': iaProp.id } }, [
+        el('div', { className: 'pj-proposal-statement', text: 'Proposed IA rationale' }),
+        el('div', { className: 'pj-muted', text: iaProp.text }),
+        el('div', { className: 'pj-row' }, [
+          el('button', {
+            className: 'pj-btn pj-primary',
+            attrs: { 'data-action': 'accept-structure-rationale' },
+            text: 'Accept IA rationale',
+            disabled: state.busy,
+            on: { click: function () {
+              postAction('/api/studio/assistant/structure/accept', { proposalId: iaProp.id }, 'Information architecture rationale applied.').then(function (res) {
+                if (res) { state.structureIaProposal = null; state.iaRationaleDraft = null; render(); }
+              });
+            } }
+          }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'dismiss-structure-rationale' },
+            text: 'Dismiss',
+            on: { click: function () {
+              api('POST', '/api/studio/assistant/dismiss', { proposalId: iaProp.id });
+              state.structureIaProposal = null;
+              render();
+            } }
+          })
+        ])
+      ]));
+    }
+
+    state.structureProposals.forEach(function (pr) {
+      var metaBits = [];
+      if (pr.inPrimaryNav) metaBits.push('Header nav');
+      if (pr.sectionTypes && pr.sectionTypes.length) metaBits.push('Sections: ' + pr.sectionTypes.join(', '));
+      if (pr.audienceIds && pr.audienceIds.length) metaBits.push('Audiences: ' + pr.audienceIds.join(', '));
+      if (pr.goalIds && pr.goalIds.length) metaBits.push('Goals: ' + pr.goalIds.join(', '));
+      if (pr.evidenceIds && pr.evidenceIds.length) metaBits.push('Evidence: ' + pr.evidenceIds.join(', '));
+      kids.push(el('div', { className: 'pj-proposal', attrs: { 'data-structure-proposal': pr.id } }, [
+        el('div', { className: 'pj-proposal-statement', text: pr.title + '  (' + pr.path + ')' }),
+        el('div', { className: 'pj-muted', text: 'Purpose: ' + pr.purpose }),
+        el('div', { className: 'pj-muted', text: 'Rationale: ' + pr.rationale }),
+        metaBits.length ? el('div', { className: 'pj-muted', text: metaBits.join(' \u00B7 ') }) : null,
+        el('div', { className: 'pj-row' }, [
+          el('button', {
+            className: 'pj-btn pj-primary',
+            attrs: { 'data-action': 'accept-structure-page' },
+            text: 'Accept page',
+            disabled: state.busy,
+            on: { click: function () {
+              postAction('/api/studio/assistant/structure/accept', { proposalId: pr.id }, 'Page "' + pr.title + '" added to the sitemap.').then(function (res) {
+                if (res) {
+                  state.structureProposals = state.structureProposals.filter(function (x) { return x.id !== pr.id; });
+                  render();
+                }
+              });
+            } }
+          }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { 'data-action': 'dismiss-structure-proposal' },
+            text: 'Dismiss',
+            on: { click: function () {
+              api('POST', '/api/studio/assistant/dismiss', { proposalId: pr.id });
+              state.structureProposals = state.structureProposals.filter(function (x) { return x.id !== pr.id; });
+              render();
+            } }
+          })
+        ])
+      ]));
+    });
+
+    if (state.structureDiscarded > 0) {
+      kids.push(el('div', {
+        className: 'pj-hint',
+        attrs: { 'data-structure-discarded': String(state.structureDiscarded) },
+        text: state.structureDiscarded + ' proposed page' + (state.structureDiscarded === 1 ? ' was' : 's were') + ' discarded because of invalid paths, duplicates, or placeholder text.'
+      }));
+    }
+
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'structure-assistant' } }, kids);
+  }
+
+  function renderBuildCopyAssistant(loc) {
+    var a = state.assistant;
+    var kids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('strong', { text: 'Copy assistant (optional BYOK AI)' }),
+        el('span', { className: 'pj-muted', text: 'Grounded in Brief, Brand Voice & Research' })
+      ])
+    ];
+    renderAssistantKeyControls(kids);
+
+    kids.push(el('input', {
+      className: 'pj-input',
+      attrs: { type: 'text', placeholder: 'Optional guidance (e.g. concise headline, emphasize warranty)', 'data-field': 'buildGuidance' },
+      value: state.drafts.buildGuidance,
+      on: { input: function (e) { state.drafts.buildGuidance = e.target.value; } }
+    }));
+    kids.push(el('button', {
+      className: 'pj-btn',
+      attrs: { 'data-action': 'propose-build-copy' },
+      text: 'Draft section copy with AI',
+      disabled: state.busy || !a || !a.key.configured,
+      on: { click: function () {
+        busy(api('POST', '/api/studio/assistant/build/propose', { sectionId: loc.sectionId, guidance: state.drafts.buildGuidance }).then(function (res) {
+          if (res.status === 200) {
+            var prop = res.json.proposal;
+            state.assistant = res.json;
+            state.buildDiscarded = (res.json.rejected || []).length;
+            if (prop && prop.id && prop.fields && prop.fields.length) {
+              state.buildProposal = prop;
+              state.buildProposalDraft = {};
+              state.buildProposalSelected = {};
+              prop.fields.forEach(function (f) {
+                state.buildProposalDraft[f.key] = f.proposedValue;
+                state.buildProposalSelected[f.key] = true;
+              });
+              state.notice = prop.fields.length + ' field' + (prop.fields.length === 1 ? '' : 's') + ' drafted. Review and edit before applying.';
+            } else {
+              state.buildProposal = null;
+              state.notice = 'The assistant did not return any valid copy suggestions for this section.';
+            }
+          } else {
+            fail(res);
+          }
+        }));
+      } }
+    }));
+
+    var prop = state.buildProposal && state.buildProposal.sectionId === loc.sectionId ? state.buildProposal : null;
+    if (prop) {
+      var propKids = [];
+      if (prop.rationale) {
+        propKids.push(el('div', { className: 'pj-muted', text: 'Why: ' + prop.rationale }));
+      }
+      prop.fields.forEach(function (f) {
+        var included = state.buildProposalSelected[f.key] !== false;
+        var draftVal = f.key in state.buildProposalDraft ? state.buildProposalDraft[f.key] : f.proposedValue;
+        propKids.push(el('div', { className: 'pj-subcard', attrs: { 'data-build-proposal-field': f.key } }, [
+          el('div', { className: 'pj-live-head' }, [
+            el('strong', { text: f.label }),
+            el('button', {
+              className: 'pj-chip' + (included ? ' pj-chip-on' : ''),
+              attrs: { 'aria-pressed': String(included), 'data-action': 'toggle-build-field', 'data-field-key': f.key },
+              text: included ? '\u2713 Include' : 'Skip',
+              on: { click: function () { state.buildProposalSelected[f.key] = !included; render(); } }
+            })
+          ]),
+          el('div', { className: 'pj-muted', text: 'Current: ' + (f.currentValue || '(empty)') }),
+          el('textarea', {
+            className: 'pj-input',
+            attrs: { rows: '2', 'data-build-proposed-value': f.key },
+            value: draftVal,
+            on: {
+              input: function (e) { state.buildProposalDraft[f.key] = e.target.value; },
+              change: function (e) { state.buildProposalDraft[f.key] = e.target.value; }
+            }
+          })
+        ]));
+      });
+      propKids.push(el('div', { className: 'pj-row' }, [
+        el('button', {
+          className: 'pj-btn pj-primary',
+          attrs: { 'data-action': 'accept-build-copy' },
+          text: 'Apply proposed copy',
+          disabled: state.busy,
+          on: { click: function () {
+            var selectedKeys = prop.fields.filter(function (f) { return state.buildProposalSelected[f.key] !== false; }).map(function (f) { return f.key; });
+            var overrides = {};
+            selectedKeys.forEach(function (k) {
+              if (k in state.buildProposalDraft) overrides[k] = state.buildProposalDraft[k];
+            });
+            postAction('/api/studio/assistant/build/accept', { proposalId: prop.id, selectedKeys: selectedKeys, overrides: overrides }, 'Proposed copy applied to section.').then(function (res) {
+              if (res) {
+                state.buildProposal = null;
+                state.buildProposalDraft = {};
+                state.buildProposalSelected = {};
+                state.sectionDraft = {};
+                if (res.json.section) state.selectedSection = res.json.section;
+                render();
+              }
+            });
+          } }
+        }),
+        el('button', {
+          className: 'pj-btn',
+          attrs: { 'data-action': 'dismiss-build-copy' },
+          text: 'Dismiss',
+          on: { click: function () {
+            api('POST', '/api/studio/assistant/dismiss', { proposalId: prop.id });
+            state.buildProposal = null;
+            state.buildProposalDraft = {};
+            state.buildProposalSelected = {};
+            render();
+          } }
+        })
+      ]));
+      kids.push(el('div', { className: 'pj-proposal', attrs: { 'data-build-proposal': prop.id } }, propKids));
+    }
+
+    if (state.buildDiscarded > 0) {
+      kids.push(el('div', {
+        className: 'pj-hint',
+        attrs: { 'data-build-discarded': String(state.buildDiscarded) },
+        text: state.buildDiscarded + ' proposed field' + (state.buildDiscarded === 1 ? ' was' : 's were') + ' discarded because of invalid field keys or placeholder text.'
+      }));
+    }
+
+    return el('div', { className: 'pj-subcard', attrs: { 'data-section': 'build-assistant' } }, kids);
+  }
+
+  function renderAssistant() {
+    var a = state.assistant;
+    var kids = [el('h3', { text: 'Research assistant' })];
+    kids.push(el('p', { className: 'pj-muted', text: 'Paste interview notes or a workshop transcript. The assistant proposes findings, and each one comes with a quote that really is in your notes. Nothing is added to the project until you accept it.' }));
+    renderAssistantKeyControls(kids);
 
     var typeSelect = makeSelect(SOURCE_TYPES, state.drafts.noteType, { 'data-field': 'noteType' }, function (e) { state.drafts.noteType = e.target.value; });
     kids.push(el('div', { className: 'pj-notes-form' }, [
