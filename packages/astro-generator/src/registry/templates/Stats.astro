@@ -1,31 +1,47 @@
 ---
 interface Props {
+  headline?: string;
   heading?: string;
-  items?: Array<{ value: string; label: string; subtext?: string }>;
+  subheadline?: string;
+  subheading?: string;
+  items?: Array<{ value: string; label: string; subtext?: string; detail?: string }>;
+  metrics?: Array<{ value: string; label: string; subtext?: string; detail?: string }>;
 }
 
-const { heading = '', items = [] } = Astro.props;
+const props = Astro.props;
+const title = props.headline || props.heading || '';
+const subtitle = props.subheadline || props.subheading || '';
+const items = Array.isArray(props.items) && props.items.length > 0 ? props.items : (Array.isArray(props.metrics) ? props.metrics : []);
 ---
 
-<section style="padding: 4rem 1.5rem; background: var(--color-bg-inverse, #0f172a); color: var(--color-text-inverse, #ffffff);">
-  <div style="max-width: var(--container-max-width, 1200px); margin: 0 auto;">
-    {heading && (
-      <h2 style="text-align: center; font-size: var(--text-2xl, 1.75rem); margin-bottom: 3rem; color: #fff;">
-        {heading}
-      </h2>
+<section style="padding: var(--section-pad-y, 4.5rem) 1.5rem; background: var(--color-bg-inverse, #0f172a); color: var(--color-text-inverse, #f8fafc);">
+  <div class="ss-container">
+    {(title || subtitle) && (
+      <div style="text-align: center; margin-bottom: 3rem;">
+        {title && (
+          <h2 style="font-size: clamp(1.65rem, 3vw, 2.25rem); font-family: var(--font-heading, inherit); font-weight: 700; margin-bottom: 0.65rem; color: var(--color-text-inverse, #f8fafc); letter-spacing: -0.02em;">
+            {title}
+          </h2>
+        )}
+        {subtitle && (
+          <p style="font-size: 1rem; color: color-mix(in srgb, var(--color-text-inverse, #f8fafc) 76%, transparent); max-width: 600px; margin: 0 auto;">
+            {subtitle}
+          </p>
+        )}
+      </div>
     )}
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2.5rem; text-align: center;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; text-align: center;">
       {items.map((stat) => (
-        <div>
-          <div style="font-size: var(--text-4xl, 3rem); font-weight: 800; color: var(--color-action-primary, #60a5fa); margin-bottom: 0.5rem; letter-spacing: -0.02em;">
+        <div style="padding: 1.25rem; border-radius: var(--card-radius, 12px); background: color-mix(in srgb, var(--color-text-inverse, #ffffff) 6%, transparent); border: 1px solid color-mix(in srgb, var(--color-text-inverse, #ffffff) 12%, transparent);">
+          <div style="font-family: var(--font-heading, inherit); font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; color: var(--color-text-inverse, #ffffff); margin-bottom: 0.4rem; letter-spacing: -0.03em; line-height: 1.1;">
             {stat.value}
           </div>
-          <div style="font-size: var(--text-lg, 1.125rem); font-weight: 600; margin-bottom: 0.25rem;">
+          <div style="font-size: 1rem; font-weight: 600; color: color-mix(in srgb, var(--color-text-inverse, #f8fafc) 90%, transparent); margin-bottom: 0.25rem;">
             {stat.label}
           </div>
-          {stat.subtext && (
-            <div style="font-size: var(--text-sm, 0.875rem); color: #94a3b8;">
-              {stat.subtext}
+          {(stat.subtext || stat.detail) && (
+            <div style="font-size: 0.875rem; color: color-mix(in srgb, var(--color-text-inverse, #f8fafc) 68%, transparent);">
+              {stat.subtext || stat.detail}
             </div>
           )}
         </div>
@@ -33,4 +49,3 @@ const { heading = '', items = [] } = Astro.props;
     </div>
   </div>
 </section>
-

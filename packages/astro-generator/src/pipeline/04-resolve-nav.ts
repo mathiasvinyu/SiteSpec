@@ -22,6 +22,7 @@ export function resolveNavigation(spec: SiteSpec, routes: ResolvedRoute[]): Reso
       label: item.label || 'Link',
       url,
       isExternal,
+      ...(item.emphasis === 'primaryButton' ? { isPrimaryButton: true } : {}),
       children: item.children ? item.children.map(mapItem) : undefined
     };
   };
@@ -29,6 +30,7 @@ export function resolveNavigation(spec: SiteSpec, routes: ResolvedRoute[]): Reso
   const navList = spec.navigation || [];
   const primaryHeaderSpec = navList.find((n: any) => n.placement === 'primaryHeader');
   const footerSpec = navList.find((n: any) => n.placement === 'footerColumns' || n.id === 'footer-nav');
+  const legalFooterSpec = navList.find((n: any) => n.placement === 'legalFooter');
 
   const primaryHeader = primaryHeaderSpec ? primaryHeaderSpec.items.map(mapItem) : [];
 
@@ -49,12 +51,24 @@ export function resolveNavigation(spec: SiteSpec, routes: ResolvedRoute[]): Reso
     }
   }
 
+  if (legalFooterSpec && Array.isArray(legalFooterSpec.items)) {
+    for (const item of legalFooterSpec.items) {
+      const mapped = mapItem(item);
+      if (!legalLinks.some((l) => l.url === mapped.url)) legalLinks.push(mapped);
+    }
+  }
+
+  const brandName = spec.business?.brandName || spec.site?.name || 'Website';
+  const tagline = spec.site?.tagline || '';
+
   return {
+    brandName,
+    tagline,
     primaryHeader,
     footer: {
       columns: footerColumns,
       legalLinks,
-      copyrightNotice: `&copy; ${new Date().getFullYear()} ${spec.site?.name || 'SiteSpec'}. All rights reserved.`
+      copyrightNotice: `© ${new Date().getFullYear()} ${brandName}. All rights reserved.`
     }
   };
 }

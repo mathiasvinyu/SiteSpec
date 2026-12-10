@@ -16,4 +16,4 @@ const { title = 'Website', description = '', canonicalUrl = '/' } = Astro.props;
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:type" content="website" />
-
+{{GOOGLE_FONTS_LINK}}

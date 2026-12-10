@@ -70,6 +70,8 @@ export interface ResolvedSection {
 }
 
 export interface ResolvedNavigation {
+  brandName?: string;
+  tagline?: string;
   primaryHeader: ResolvedNavItem[];
   footer: {
     columns: ResolvedNavColumn[];
@@ -83,6 +85,7 @@ export interface ResolvedNavItem {
   label: string;
   url: string;
   isExternal: boolean;
+  isPrimaryButton?: boolean;
   children?: ResolvedNavItem[];
 }
 

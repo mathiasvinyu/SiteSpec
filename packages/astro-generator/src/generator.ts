@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { GenerateOptions, GenerationResult, SiteSpec } from './types.js';
 import { loadAndValidateSpec } from './pipeline/01-load-spec.js';
-import { resolveTokensToCss } from './pipeline/02-resolve-tokens.js';
+import { buildGoogleFontsUrl, resolveTokensToCss } from './pipeline/02-resolve-tokens.js';
 import { resolveRoutes } from './pipeline/03-resolve-routes.js';
 import { resolveNavigation } from './pipeline/04-resolve-nav.js';
 import { renderAstroPage } from './pipeline/06-resolve-comps.js';
@@ -116,9 +116,13 @@ export async function generateAstroSite(
     filePath: 'src/layouts/ContentLayout.astro',
     content: readTemplate('layouts/ContentLayout.astro.template')
   });
+  const googleFontsUrl = buildGoogleFontsUrl(spec);
+  const googleFontsLink = googleFontsUrl
+    ? `<link rel="preconnect" href="https://fonts.googleapis.com" />\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n<link rel="stylesheet" href="${googleFontsUrl}" />`
+    : '';
   files.push({
     filePath: 'src/components/BaseHead.astro',
-    content: readTemplate('components/BaseHead.astro.template')
+    content: readTemplate('components/BaseHead.astro.template').replace('{{GOOGLE_FONTS_LINK}}', googleFontsLink)
   });
   files.push({
     filePath: 'src/components/navigation/Header.astro',
@@ -220,10 +224,11 @@ PREVIEW_SECRET=sitespec-preview-secret
     });
   }
 
+  const routeMap = new Map<string, string>(routes.map((r) => [r.pageId, r.canonicalPath]));
   const routesGenerated: string[] = [];
 
   for (const route of routes) {
-    const pageContent = renderAstroPage(route);
+    const pageContent = renderAstroPage(route, shouldEmitPayloadClient, routeMap);
     files.push({
       filePath: route.filePath,
       content: pageContent

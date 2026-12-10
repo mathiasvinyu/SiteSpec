@@ -1,7 +1,7 @@
 @import './reset.css';
 @import './tokens.css';
 
-/* Global application layout styling */
+/* Global application layout & typography styling */
 :root {
   color-scheme: light;
 }
@@ -10,8 +10,16 @@
   color-scheme: dark;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 body {
   font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  font-size: var(--text-base, 1rem);
+  line-height: 1.65;
   background-color: var(--color-bg-primary, #ffffff);
   color: var(--color-text-primary, #0f172a);
   transition: background-color var(--motion-duration-normal) var(--motion-ease-default),
@@ -19,8 +27,105 @@ body {
   overflow-x: hidden;
 }
 
+h1, h2, h3, h4 {
+  font-family: var(--font-heading, var(--font-body, system-ui, sans-serif));
+  color: var(--color-text-primary, #0f172a);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--color-link-default, var(--color-action-primary, #1b6650));
+  text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus-ring, var(--color-action-primary, #1b6650));
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  background: var(--color-action-primary, #1b6650);
+  color: var(--color-text-on-brand, #ffffff);
+  border-radius: var(--btn-radius, 8px);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
 main {
-  min-height: 80vh;
+  min-height: 75vh;
+}
+
+/* Shared Surface, Card & Button Primitives */
+.ss-container {
+  max-width: var(--container-max-width, 1240px);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.ss-card {
+  background: var(--card-bg, var(--color-surface-card, #ffffff));
+  border: var(--card-border, 1px solid var(--color-border-subtle, #e2e8f0));
+  border-radius: var(--card-radius, 12px);
+  box-shadow: var(--card-shadow, var(--shadow-sm));
+}
+
+.ss-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  padding: 0.85rem 1.75rem;
+  border-radius: var(--btn-radius, 8px);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-default),
+              box-shadow var(--motion-duration-fast) var(--motion-ease-default),
+              background-color var(--motion-duration-fast) var(--motion-ease-default),
+              border-color var(--motion-duration-fast) var(--motion-ease-default);
+}
+
+.ss-btn-primary {
+  background: var(--color-action-primary, #1b6650);
+  color: var(--color-text-on-brand, #ffffff);
+  border: 1px solid transparent;
+  box-shadow: 0 4px 14px var(--border-glow);
+}
+
+.ss-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.95);
+}
+
+.ss-btn-secondary {
+  background: var(--color-surface-card, #ffffff);
+  color: var(--color-text-primary, #0f172a);
+  border: 1px solid var(--color-border-subtle, #e2e8f0);
+}
+
+.ss-btn-secondary:hover {
+  border-color: var(--color-border-strong, #94a3b8);
+  background: var(--color-bg-secondary, #f8fafc);
 }
 
 /* Atmospheric Primitives */
@@ -42,9 +147,30 @@ main {
 }
 
 .glow-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 30px -10px var(--border-glow);
-  border-color: var(--color-action-primary, #4f46e5);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -12px var(--border-glow);
+  border-color: var(--color-action-primary, #1b6650);
+}
+
+/* Responsive Header Helpers */
+.ss-nav-desktop {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.ss-nav-mobile {
+  display: none;
+  position: relative;
+}
+
+@media (max-width: 768px) {
+  .ss-nav-desktop {
+    display: none;
+  }
+  .ss-nav-mobile {
+    display: block;
+  }
 }
 
 /* Fluid Keyframe Animations */
@@ -60,7 +186,7 @@ main {
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -70,12 +196,12 @@ main {
 
 @keyframes pulseGlow {
   0%, 100% {
-    opacity: 0.6;
+    opacity: 0.65;
     transform: scale(1);
   }
   50% {
-    opacity: 0.9;
-    transform: scale(1.05);
+    opacity: 1;
+    transform: scale(1.06);
   }
 }
 
@@ -88,6 +214,9 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
