@@ -31,7 +31,7 @@ console.log(`Generated ${result.routesGenerated.length} routes in ${result.durat
 
 ```bash
 # Generate Astro site from specification
-sitespec generate examples/veridian-peak-advisory.sitespec.yaml --target astro --out-dir ./dist/generated-site
+sitespec generate fixtures/reference-project/sitespec.yaml --target astro --out-dir ./dist/generated-site
 
 # Build the generated static site
 cd ./dist/generated-site

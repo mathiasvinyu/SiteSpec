@@ -24,6 +24,3 @@ playwright-report/
 test-results/
 studio-site/
 
-# CLI fixtures (examples/diff-demo/*.yaml are force-added exceptions)
-examples/
-

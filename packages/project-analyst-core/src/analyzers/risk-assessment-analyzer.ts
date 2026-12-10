@@ -52,7 +52,7 @@ export class RiskAssessmentAnalyzer {
       category: 'ARCHITECTURE',
       title: 'Target Adapter Schema Conformance',
       description: 'Specification contains multi-level nested sections requiring strict adapter capability check.',
-      affectedPath: 'examples/veridian-peak-advisory.sitespec.yaml',
+      affectedPath: 'sitespec.yaml',
       metrics: { structuralDepth: 3 },
       suggestedAction: 'Run `sitespec check-compat` against target adapter manifest before build.'
     });
