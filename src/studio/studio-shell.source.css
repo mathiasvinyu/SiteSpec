@@ -482,9 +482,10 @@ main {
 }
 .inspector-header h4 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #fafafa;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #ffffff;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -516,8 +517,8 @@ main {
 }
 .inspector-field-group label {
   font-size: 0.875rem;
-  font-weight: 500;
-  color: #cbd5e1;
+  font-weight: 600;
+  color: #e4e4e7;
 }
 .inspector-field-group input,
 .inspector-field-group textarea,
@@ -699,14 +700,17 @@ main {
   text-align: center;
 }
 .wizard-header h2 {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
   color: #fff;
   margin-bottom: 0.5rem;
 }
 .wizard-header p {
   color: var(--text-muted);
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 .wizard-steps-indicator {
   display: flex;
@@ -767,13 +771,15 @@ main {
   gap: 0.5rem;
 }
 .wizard-form-group label {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text);
+  color: #e4e4e7;
 }
 .wizard-form-group .hint {
   font-size: 0.875rem;
+  font-weight: 400;
   color: var(--text-muted);
+  line-height: 1.5;
 }
 .wizard-input, .wizard-select, .wizard-textarea {
   background: var(--surface-light);
@@ -815,8 +821,8 @@ main {
   box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
 }
 .option-card h4 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 700;
   color: #fff;
   margin: 0;
   display: flex;
@@ -827,7 +833,7 @@ main {
   font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .color-swatch-group {
   display: flex;
