@@ -91,7 +91,7 @@ function main(): void {
   if (command === "spin") {
     const projectName = args[1] || "my-sitespec-site";
     let cms: "payload" | "none" = "payload";
-    let outDir = path.join("demo-sites", projectName);
+    let outDir = projectName;
 
     for (let i = 2; i < args.length; i++) {
       if (args[i] === "--archetype") {

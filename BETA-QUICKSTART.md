@@ -108,15 +108,15 @@ Choose the pathway that matches what you want to evaluate.
 ---
 
 ### Pathway D: Unified Headless Monorepo (`sitespec spin`)
-*Best for*: Testing dual-app full-stack generation (Astro frontend + Payload CMS backend) from the blank starter.
+*Best for*: Dual-app full-stack generation (Astro frontend + Payload CMS backend) from the blank starter.
 
-1. **Spin the monorepo**:
+1. **Spin the monorepo** (creates `./acme-corp` directly, same as any other new project):
    ```bash
-   pnpm sitespec spin my-headless-corp --cms payload
+   pnpm sitespec spin acme-corp --cms payload
    ```
 2. **Start both apps** (`apps/web` Astro on `:4321` and `apps/cms` Payload on `:3000/admin`):
    ```bash
-   cd demo-sites/my-headless-corp
+   cd acme-corp
    pnpm install
    pnpm dev
    ```

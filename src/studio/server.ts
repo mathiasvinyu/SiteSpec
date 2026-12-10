@@ -45,16 +45,12 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
   const previews = new PreviewManager(options.previewOptions);
   const loopbackOnly = ["127.0.0.1", "localhost", "::1"].includes(bindHost);
   
-  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or check demo-sites/my-headless-corp / my-headless-corp
+  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or fall back to cwd
   let activeWorkspaceDir = options.workspaceDir
     ? path.resolve(options.workspaceDir)
     : fs.existsSync(path.resolve(process.cwd(), "sitespec.yaml"))
       ? process.cwd()
-      : fs.existsSync(path.resolve(process.cwd(), "demo-sites/my-headless-corp/sitespec.yaml"))
-        ? path.resolve(process.cwd(), "demo-sites/my-headless-corp")
-        : fs.existsSync(path.resolve(process.cwd(), "my-headless-corp/sitespec.yaml"))
-          ? path.resolve(process.cwd(), "my-headless-corp")
-          : process.cwd();
+      : process.cwd();
 
   const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
 
@@ -64,25 +60,12 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     const currentDir = orchestrator.getWorkspaceDir();
 
     const scanSet = new Set<string>([path.resolve(rootDir), path.resolve(currentDir)]);
-    const addSubdirs = (base: string, includeDemosNested: boolean) => {
+    const addSubdirs = (base: string) => {
       try {
         const entries = fs.readdirSync(base, { withFileTypes: true });
         for (const ent of entries) {
           if (ent.isDirectory() && !ent.name.startsWith(".") && ent.name !== "node_modules" && ent.name !== "dist" && ent.name !== "tmp") {
-            const subDir = path.resolve(base, ent.name);
-            scanSet.add(subDir);
-            if (includeDemosNested && (ent.name === "demo-sites" || ent.name === "demos")) {
-              try {
-                const subEntries = fs.readdirSync(subDir, { withFileTypes: true });
-                for (const subEnt of subEntries) {
-                  if (subEnt.isDirectory() && !subEnt.name.startsWith(".")) {
-                    scanSet.add(path.resolve(subDir, subEnt.name));
-                  }
-                }
-              } catch {
-                // ignore unreadable subdirectories
-              }
-            }
+            scanSet.add(path.resolve(base, ent.name));
           }
         }
       } catch {
@@ -90,12 +73,12 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       }
     };
 
-    addSubdirs(rootDir, true);
+    addSubdirs(rootDir);
     // Also scan sibling directories of the current workspace so newly created projects appear immediately
     if (fs.existsSync(path.join(currentDir, "sitespec.yaml"))) {
-      addSubdirs(path.dirname(currentDir), false);
+      addSubdirs(path.dirname(currentDir));
     } else {
-      addSubdirs(currentDir, false);
+      addSubdirs(currentDir);
     }
 
     for (const d of scanSet) {

@@ -24,12 +24,6 @@ playwright-report/
 test-results/
 studio-site/
 
-# Examples & Demo Sites
+# CLI fixtures (examples/diff-demo/*.yaml are force-added exceptions)
 examples/
-my-demo-site
-my-demo-site/
-my-headless-corp
-my-headless-corp/
-demo-sites/
-demos/
 
