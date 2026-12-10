@@ -324,13 +324,18 @@ export function buildProjectModel(specFile: string): ProjectModel {
   const firstOpen = finished.findIndex((f) => !f);
   const currentIdx = firstOpen === -1 ? defs.length - 1 : firstOpen;
 
-  const stages: Stage[] = defs.map(([id, title, summary, checks], i) => ({
-    id,
-    title,
-    summary,
-    checks,
-    status: finished[i] ? "done" : i === currentIdx ? "in-progress" : "todo"
-  }));
+  const stages: Stage[] = defs.map(([id, title, summary, checks], i) => {
+    // A stage is only marked done (green tick) once its checks pass AND all earlier stages are done,
+    // so a brand-new project starts cleanly at 0 of 7 with no premature green ticks on Design.
+    const allPriorDone = firstOpen === -1 || i < firstOpen;
+    return {
+      id,
+      title,
+      summary,
+      checks,
+      status: finished[i] && allPriorDone ? "done" : i === currentIdx ? "in-progress" : "todo"
+    };
+  });
 
   const currentStage = stages[currentIdx];
   const found = firstOpen === -1 ? undefined : currentStage.checks.find((c) => !c.pass)?.action;

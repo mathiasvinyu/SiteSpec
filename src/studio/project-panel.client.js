@@ -164,6 +164,35 @@
     return arr;
   }
 
+  function isTodoText(val) {
+    return /(^|\W)TODO\b/.test(String(val || ''));
+  }
+
+  function todoHint(val) {
+    return String(val || '').replace(/^TODO:?\s*/i, '').trim();
+  }
+
+  function clearTodoOnFocus(setVal) {
+    return function (e) {
+      var target = e.target;
+      if (target && isTodoText(target.value)) {
+        var hint = todoHint(target.value);
+        if (hint && target.setAttribute) target.setAttribute('placeholder', hint);
+        target.value = '';
+        setVal('');
+      }
+    };
+  }
+
+  function onEnterKey(fn) {
+    return function (e) {
+      if (e && e.key === 'Enter') {
+        if (e.preventDefault) e.preventDefault();
+        fn();
+      }
+    };
+  }
+
   function humanizeJsonPath(rawPath) {
     if (!rawPath) return '';
     return String(rawPath)
@@ -960,7 +989,16 @@
       var key = fieldKey(f.path);
       var current = key in state.sectionDraft ? state.sectionDraft[key] : f.value;
       kids.push(el('label', { className: 'pj-field-label', text: f.label }));
-      kids.push(el('textarea', { className: 'pj-input', attrs: { rows: '2', 'data-section-field': key }, value: current, on: { input: function (e) { state.sectionDraft[key] = e.target.value; } } }));
+      kids.push(el('textarea', {
+        className: 'pj-input',
+        attrs: { rows: '2', placeholder: todoHint(f.value), 'data-section-field': key },
+        value: current,
+        on: {
+          focus: clearTodoOnFocus(function (v) { state.sectionDraft[key] = v; }),
+          input: function (e) { state.sectionDraft[key] = e.target.value; },
+          change: function (e) { state.sectionDraft[key] = e.target.value; }
+        }
+      }));
     });
     (loc.ctaFields || []).forEach(function (c) {
       var key = fieldKey(c.path);
@@ -1014,12 +1052,13 @@
 
     var bVal = function (k) { return k in state.briefDraft ? state.briefDraft[k] : (b[k] || ''); };
     var setB = function (k) { return function (e) { state.briefDraft[k] = e.target.value; }; };
+    var focusB = function (k) { return clearTodoOnFocus(function (v) { state.briefDraft[k] = v; }); };
     var briefInput = function (label, key, placeholder, multiline) {
       return el('div', { className: 'pj-tok-field' }, [
         el('label', { className: 'pj-field-label', text: label }),
         multiline
-          ? el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { input: setB(key) } })
-          : el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { input: setB(key) } })
+          ? el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { focus: focusB(key), input: setB(key), change: setB(key) } })
+          : el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: placeholder || '', 'data-brief-field': key }, value: bVal(key), on: { focus: focusB(key), input: setB(key), change: setB(key), keydown: onEnterKey(saveBriefProfile) } })
       ]);
     };
 
@@ -1047,8 +1086,28 @@
           el('strong', { text: aud.id }),
           el('span', { className: 'pj-muted', text: aud.pageIds.length ? 'Served by ' + aud.pageIds.length + ' page(s)' : 'Not served by any page yet' })
         ]),
-        el('input', { className: 'pj-input', attrs: { type: 'text', 'data-audience-name': aud.id }, value: curName, on: { input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).name = e.target.value; } } }),
-        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Needs (comma-separated)', 'data-audience-needs': aud.id }, value: curNeeds, on: { input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).needs = e.target.value; } } }),
+        el('input', {
+          className: 'pj-input',
+          attrs: { type: 'text', placeholder: 'Who is this audience?', 'data-audience-name': aud.id },
+          value: curName,
+          on: {
+            focus: clearTodoOnFocus(function (v) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).name = v; }),
+            input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).name = e.target.value; },
+            change: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).name = e.target.value; },
+            keydown: onEnterKey(function () { saveAudience(aud); })
+          }
+        }),
+        el('input', {
+          className: 'pj-input',
+          attrs: { type: 'text', placeholder: 'Needs (comma-separated)', 'data-audience-needs': aud.id },
+          value: curNeeds,
+          on: {
+            focus: clearTodoOnFocus(function (v) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).needs = v; }),
+            input: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).needs = e.target.value; },
+            change: function (e) { (state.audienceDrafts[aud.id] = state.audienceDrafts[aud.id] || {}).needs = e.target.value; },
+            keydown: onEnterKey(function () { saveAudience(aud); })
+          }
+        }),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-audience', 'data-id': aud.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveAudience(aud); } } }),
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-audience', 'data-id': aud.id }, text: 'Remove', disabled: state.busy || r.audiences.length <= 1, on: { click: function () { removeAudience(aud); } } })
@@ -1080,7 +1139,17 @@
           el('strong', { text: goal.id }),
           el('span', { className: 'pj-muted', text: goal.supportingPageIds.length ? 'Supported by ' + goal.supportingPageIds.length + ' page(s)' : 'No supporting page yet' })
         ]),
-        el('input', { className: 'pj-input', attrs: { type: 'text', 'data-goal-name': goal.id }, value: curName, on: { input: function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).name = e.target.value; } } }),
+        el('input', {
+          className: 'pj-input',
+          attrs: { type: 'text', placeholder: 'What outcome should this site achieve?', 'data-goal-name': goal.id },
+          value: curName,
+          on: {
+            focus: clearTodoOnFocus(function (v) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).name = v; }),
+            input: function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).name = e.target.value; },
+            change: function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).name = e.target.value; },
+            keydown: onEnterKey(function () { saveGoal(goal); })
+          }
+        }),
         el('div', { className: 'pj-tok-grid' }, [
           makeSelect(priorityOpts, curPriority, { 'data-goal-priority': goal.id }, function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).priority = e.target.value; }),
           makeSelect(pageOpts, curTarget, { 'data-goal-target': goal.id }, function (e) { (state.goalDrafts[goal.id] = state.goalDrafts[goal.id] || {}).targetPageId = e.target.value; })
@@ -1129,11 +1198,11 @@
       return el('div', { className: 'pj-subcard', attrs: { 'data-source-id': src.id } }, [
         el('strong', { text: src.id }),
         el('div', { className: 'pj-tok-grid' }, [
-          el('input', { className: 'pj-input', attrs: { type: 'text', 'data-source-title': src.id }, value: curTitle, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; } } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-source-title': src.id }, value: curTitle, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, keydown: onEnterKey(function () { saveSource(src); }) } }),
           makeSelect(SOURCE_TYPES, curType, { 'data-source-type': src.id }, function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).type = e.target.value; }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD', 'data-source-date': src.id }, value: curDate, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; } } })
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD', 'data-source-date': src.id }, value: curDate, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).date = e.target.value; } } })
         ]),
-        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Notes from this source', 'data-source-notes': src.id }, value: curNotes, on: { input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; } } }),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Notes from this source', 'data-source-notes': src.id }, value: curNotes, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; } } }),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-source', 'data-id': src.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveSource(src); } } }),
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-source', 'data-id': src.id }, text: 'Remove', disabled: state.busy || sources.length <= 1, on: { click: function () { removeSource(src); } } })
@@ -1169,10 +1238,10 @@
           el('strong', { text: f.id }),
           el('span', { className: 'pj-muted', text: f.citedByPageIds.length ? 'Cited on ' + f.citedByPageIds.length + ' page(s)' : 'Not cited on any page yet' })
         ]),
-        el('textarea', { className: 'pj-input', attrs: { rows: '2', 'data-finding-statement': f.id }, value: curStmt, on: { input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; } } }),
+        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Observed finding', 'data-finding-statement': f.id }, value: curStmt, on: { focus: clearTodoOnFocus(function (v) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = v; }), input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; }, change: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; } } }),
         el('div', { className: 'pj-tok-grid' }, [
           makeSelect(CONFIDENCE_LEVELS, curConf, { 'data-finding-confidence': f.id }, function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).confidence = e.target.value; }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Implication for the site', 'data-finding-implication': f.id }, value: curImp, on: { input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).implication = e.target.value; } } })
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Implication for the site', 'data-finding-implication': f.id }, value: curImp, on: { focus: clearTodoOnFocus(function (v) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).implication = v; }), input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).implication = e.target.value; }, change: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).implication = e.target.value; }, keydown: onEnterKey(function () { saveFinding(f); }) } })
         ]),
         el('div', { className: 'pj-row' }, sources.map(function (src) {
           var active = curSrcIds.indexOf(src.id) !== -1;
@@ -1319,9 +1388,9 @@
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-page', 'data-page-id': page.id }, text: 'Remove page', disabled: state.busy || page.isHome || pages.length <= 1, on: { click: function () { removePageById(page); } } })
         ]),
         el('div', { className: 'pj-tok-grid' }, [
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Page title', 'data-page-title': page.id }, value: curTitle, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).title = e.target.value; } } }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Purpose', 'data-page-purpose': page.id }, value: curPurpose, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).purpose = e.target.value; } } }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Rationale', 'data-page-rationale': page.id }, value: curRationale, on: { input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).rationale = e.target.value; } } })
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Page title', 'data-page-title': page.id }, value: curTitle, on: { focus: clearTodoOnFocus(function (v) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).title = v; }), input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).title = e.target.value; }, change: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).title = e.target.value; }, keydown: onEnterKey(function () { savePageMeta(page); }) } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Purpose', 'data-page-purpose': page.id }, value: curPurpose, on: { focus: clearTodoOnFocus(function (v) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).purpose = v; }), input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).purpose = e.target.value; }, change: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).purpose = e.target.value; }, keydown: onEnterKey(function () { savePageMeta(page); }) } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Rationale', 'data-page-rationale': page.id }, value: curRationale, on: { focus: clearTodoOnFocus(function (v) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).rationale = v; }), input: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).rationale = e.target.value; }, change: function (e) { (state.pageDrafts[page.id] = state.pageDrafts[page.id] || {}).rationale = e.target.value; }, keydown: onEnterKey(function () { savePageMeta(page); }) } })
         ]),
         el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-page-meta', 'data-page-id': page.id }, text: 'Save page details', disabled: state.busy, on: { click: function () { savePageMeta(page); } } }),
         el('div', { className: 'pj-field-label', text: 'Audiences served' }),
@@ -1529,10 +1598,40 @@
     if (n.kind === 'edit' && n.editPath) {
       var key = JSON.stringify(n.editPath);
       if (state.drafts.value === null || state.drafts.valueFor !== key) { state.drafts.value = n.currentValue || ''; state.drafts.valueFor = key; }
-      kids.push(el('textarea', { className: 'pj-input', attrs: { rows: '3', 'data-field': 'value' }, value: state.drafts.value, on: { input: function (e) { state.drafts.value = e.target.value; } } }));
-      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: function () {
-        edit([{ op: 'set', path: n.editPath, value: state.drafts.value }]);
-      } } }));
+      var nextInput;
+      var saveNextEdit = function () {
+        var rawVal = state.drafts.value !== null ? state.drafts.value : (nextInput ? nextInput.value : '');
+        var trimmed = String(rawVal || '').trim();
+        if (!trimmed) {
+          state.error = { message: 'Type your text before saving.', problems: [] };
+          render();
+          return;
+        }
+        if (isTodoText(trimmed)) {
+          state.error = { message: 'Replace the TODO placeholder text with your own wording before saving.', problems: [] };
+          render();
+          return;
+        }
+        edit([{ op: 'set', path: n.editPath, value: trimmed }]).then(function (res) {
+          if (res && res.status === 200) {
+            state.notice = 'Saved \u2014 moving to the next step.';
+            render();
+          }
+        });
+      };
+      nextInput = el('textarea', {
+        className: 'pj-input',
+        attrs: { rows: '3', placeholder: todoHint(n.currentValue || ''), 'data-field': 'value' },
+        value: state.drafts.value,
+        on: {
+          focus: clearTodoOnFocus(function (v) { state.drafts.value = v; }),
+          input: function (e) { state.drafts.value = e.target.value; },
+          change: function (e) { state.drafts.value = e.target.value; },
+          keydown: function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); saveNextEdit(); } }
+        }
+      });
+      kids.push(nextInput);
+      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: saveNextEdit } }));
     } else if (n.kind === 'approve') {
       kids.push(el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Who is signing off? Name and role', 'data-field': 'approvedBy' }, value: state.drafts.approvedBy, on: { input: function (e) { state.drafts.approvedBy = e.target.value; } } }));
       kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'approve' }, text: 'Record sign-off', disabled: state.busy, on: { click: function () {
@@ -1565,8 +1664,11 @@
       ]),
       el('p', { className: 'pj-guide', text: guide }),
       el('ul', { className: 'pj-checks' }, s.checks.map(function (c) {
-        return el('li', { className: c.pass ? 'pj-ok' : 'pj-open', attrs: { 'data-check': c.id, 'data-pass': String(c.pass) } }, [
-          el('span', { text: (c.pass ? '\u2713 ' : '\u2717 ') + c.label }),
+        var stageComplete = s.status === 'done';
+        var itemClass = c.pass ? (stageComplete ? 'pj-ok' : 'pj-sub-ok') : 'pj-open';
+        var prefix = c.pass ? (stageComplete ? '\u2713 ' : '\u2022 ') : '\u25CB ';
+        return el('li', { className: itemClass, attrs: { 'data-check': c.id, 'data-pass': String(c.pass) } }, [
+          el('span', { text: prefix + c.label }),
           c.detail ? el('span', { className: 'pj-muted', text: '  ' + c.detail }) : null
         ]);
       }))
@@ -1693,7 +1795,7 @@
     '.pj-color-swatch{width:38px;height:36px;padding:2px;border:1px solid var(--border,#22304d);border-radius:7px;background:var(--bg,#0b0f19);cursor:pointer;flex-shrink:0}',
     '.pj-stage-footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding-top:.5rem;border-top:1px solid var(--border,#22304d)}',
     '.pj-metric{border:1px solid var(--border,#22304d);border-radius:9px;padding:.75rem;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:.25rem}',
-    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.35rem}.pj-ok{color:var(--success,#10b981)}.pj-open{color:#fca5a5}',
+    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.35rem}.pj-ok{color:var(--success,#10b981)}.pj-sub-ok{color:#94a3b8}.pj-open{color:#fca5a5}',
     '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:9px;padding:.75rem}.pj-problem{font-family:monospace;font-size:.75rem;margin-top:.25rem}',
     '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:9px;padding:.65rem .85rem}',
     '.pj-proposal{border:1px solid var(--border,#22304d);border-radius:9px;padding:.8rem;display:flex;flex-direction:column;gap:.4rem}',
