@@ -409,4 +409,189 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       fs.rmSync(rootDir, { recursive: true, force: true });
     }
   });
+
+  test('walks a brand-new blank project end-to-end from 0 of 7 to 7 of 7 Approved & Published purely in Studio stage editors (044 dogfooding)', async ({ page }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-dogfood-'));
+    const studio = await launchStudio(tmpDir, 4188);
+
+    try {
+      await page.goto(studio.url);
+
+      // Start fresh blank project
+      await page.locator('[data-field="name"]').fill('Ninas Eatery');
+      await page.locator('[data-action="create"]').click();
+      await expect(page.locator('[data-progress="true"]')).toContainText('0 of 7');
+
+      // --- Stage 1: Brief ---
+      await page.locator('[data-brief-field="legalName"]').fill('Ninas Eatery (Pty) Ltd');
+      await page.locator('[data-brief-field="tagline"]').fill('Specialty coffee, artisan pastries, and modern plates in Sandton.');
+      await page.locator('[data-brief-field="industry"]').fill('Hospitality & Cafe');
+      await page.locator('[data-brief-field="primaryEmail"]').fill('hello@ninaseatery.example.com');
+      await page.locator('[data-brief-field="authorName"]').fill('Nina M.');
+      await page.locator('[data-brief-field="brandVoiceTone"]').fill('warm, welcoming, craft-focused');
+      await page.locator('[data-brief-field="projectDescription"]').fill('Public website for Ninas Eatery in Sandton Mall.');
+      await page.locator('[data-brief-field="defaultSeoDescription"]').fill('Visit Ninas Eatery in Sandton Mall for specialty coffee, fresh pastries, and modern seasonal lunches every day.');
+      await page.locator('[data-brief-field="summary"]').fill('Ninas Eatery is a modern cafe in Sandton Mall serving single-origin coffee, house-baked pastries, and light seasonal plates.');
+      await page.locator('[data-brief-field="valueProposition"]').fill('Freshly roasted coffee and small-batch sweet treats served fast in a calm space right inside Sandton Mall.');
+      await page.locator('[data-brief-field="brandVoiceGuidelines"]').fill('Use warm, concrete language about ingredients and opening times.');
+      await page.locator('[data-action="save-brief-profile"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Brief profile saved');
+
+      await page.locator('[data-audience-name="primary-audience"]').fill('Sandton mall shoppers and nearby office professionals');
+      await page.locator('[data-audience-needs="primary-audience"]').fill('Check today’s coffee and pastry menu, Find opening hours and mall entrance');
+      await page.locator('[data-action="save-audience"][data-id="primary-audience"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Audience saved');
+
+      await page.locator('[data-goal-name="primary-conversion"]').fill('Drive daily foot traffic and group table bookings');
+      await page.locator('[data-action="save-goal"][data-id="primary-conversion"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Goal saved');
+
+      await expect(page.locator('[data-stage="brief"]')).toHaveClass(/pj-done/);
+
+      // --- Stage 2: Research ---
+      await page.locator('[data-stage="research"]').click();
+      await page.locator('[data-source-title="stakeholder-kickoff"]').fill('Owner kickoff interview');
+      await page.locator('[data-source-participants="stakeholder-kickoff"]').fill('Nina M. (Owner) and Head Barista');
+      await page.locator('[data-source-notes="stakeholder-kickoff"]').fill('Guests ask most often about pastry availability and exact mall level.');
+      await page.locator('[data-action="save-source"][data-id="stakeholder-kickoff"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research source saved');
+
+      await page.locator('[data-source-title="competitor-scan"]').fill('Sandton cafe competitor walk');
+      await page.locator('[data-source-notes="competitor-scan"]').fill('Most local cafes hide menus inside slow PDFs.');
+      await page.locator('[data-action="save-source"][data-id="competitor-scan"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research source saved');
+
+      await page.locator('[data-finding-statement="finding-primary-need"]').fill('Busy office workers want to scan the coffee and pastry menu in under 15 seconds.');
+      await page.locator('[data-finding-implication="finding-primary-need"]').fill('Put a fast HTML menu and daily highlights front and center.');
+      await page.locator('[data-action="save-finding"][data-id="finding-primary-need"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research finding saved');
+
+      await page.locator('[data-finding-statement="finding-conversion-path"]').fill('First-time visitors need clear directions inside Sandton Mall and same-day booking contact.');
+      await page.locator('[data-finding-implication="finding-conversion-path"]').fill('Keep location, hours, and booking details one click from every page.');
+      await page.locator('[data-action="save-finding"][data-id="finding-conversion-path"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Research finding saved');
+
+      await expect(page.locator('[data-stage="research"]')).toHaveClass(/pj-done/);
+
+      // --- Stage 3: Structure ---
+      await page.locator('[data-stage="structure"]').click();
+      await page.locator('[data-field="iaRationale"]').fill('Home introduces the cafe promise, Menu showcases coffee and pastries, Contact gives directions and booking.');
+      await page.locator('[data-action="save-ia-rationale"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Information architecture rationale saved');
+
+      await page.locator('[data-page-purpose="page-home"]').fill('Introduce Ninas Eatery, signature coffee and pastries, and invite a visit.');
+      await page.locator('[data-page-rationale="page-home"]').fill('Directly answers the 15-second menu and location scanning finding.');
+      await page.locator('[data-action="save-page-meta"][data-page-id="page-home"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Page details saved');
+
+      await page.locator('[data-page-purpose="page-contact"]').fill('Provide Sandton Mall directions, opening hours, and table enquiries.');
+      await page.locator('[data-page-rationale="page-contact"]').fill('Supports the conversion finding by removing location friction.');
+      await page.locator('[data-action="save-page-meta"][data-page-id="page-contact"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Page details saved');
+
+      await page.locator('[data-field="newPageTitle"]').fill('Menu');
+      await page.locator('[data-field="newPagePath"]').fill('/menu');
+      await page.locator('[data-field="newPagePurpose"]').fill('Show daily coffee roasts, pastries, and seasonal bistro plates.');
+      await page.locator('[data-field="newPageRationale"]').fill('Answers the fast-menu scanning finding without PDFs.');
+      await page.locator('[data-action="add-page"]').click();
+      await expect(page.locator('[data-structure-page="page-menu"]')).toBeVisible();
+      await page.locator('[data-link-kind="audience"][data-link-page="page-menu"][data-link-id="primary-audience"]').click();
+
+      await expect(page.locator('[data-stage="structure"]')).toHaveClass(/pj-done/);
+
+      // --- Stage 4: Design ---
+      await page.locator('[data-stage="design"]').click();
+      await page.locator('[data-design-field="actionPrimary"]').fill('#14532d');
+      await page.locator('[data-design-field="visualDensity"]').selectOption('spacious');
+      await page.locator('[data-action="save-design"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Design tokens saved');
+      await expect(page.locator('[data-stage="design"]')).toHaveClass(/pj-done/);
+
+      // --- Stage 5: Build ---
+      await page.locator('[data-stage="build"]').click();
+
+      // Update per-page SEO descriptions (50–160 chars)
+      await page.locator('[data-page-seo-desc="page-home"]').fill('Visit Ninas Eatery in Sandton Mall for specialty coffee, house-baked sweet treats, and welcoming daily dining.');
+      await page.locator('[data-action="save-page-seo"][data-page-id="page-home"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved SEO metadata');
+
+      await page.locator('[data-page-seo-desc="page-contact"]').fill('Find Ninas Eatery in Sandton Mall, view daily opening hours, or book a table for coffee and pastries today.');
+      await page.locator('[data-action="save-page-seo"][data-page-id="page-contact"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved SEO metadata');
+
+      await page.locator('[data-page-seo-desc="page-privacy"]').fill('Read how Ninas Eatery handles enquiry messages and website privacy with transparent data protection standards.');
+      await page.locator('[data-action="save-page-seo"][data-page-id="page-privacy"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved SEO metadata');
+
+      // Edit every starter section through the inline Section Editor
+      const editSectionFields = async (sectionId: string, values: Record<string, string>) => {
+        await page.locator(`[data-action="edit-section"][data-section-id="${sectionId}"]`).first().click();
+        const ed = page.locator(`[data-section-editor="${sectionId}"]`);
+        await expect(ed).toBeVisible();
+        for (const [k, v] of Object.entries(values)) {
+          await ed.locator(`[data-section-field="${k}"]`).fill(v);
+        }
+        await ed.locator('[data-action="save-section"]').click();
+        await ed.locator('[data-action="close-section"]').click();
+      };
+
+      await editSectionFields('sec-home-hero', {
+        'props.overline': 'SANDTON MALL · JOHANNESBURG',
+        'props.headline': 'Specialty coffee and handcrafted sweet treats in the heart of Sandton',
+        'props.subheadline': 'Drop in for single-origin espresso, warm morning bakes, and effortless lunch plates.',
+        'props.primaryCta.label': 'Plan your visit'
+      });
+      await editSectionFields('sec-home-cta', {
+        'props.headline': 'Join us for coffee today',
+        'props.subheadline': 'Open daily inside Sandton Mall with walk-ins and group bookings welcome.',
+        'props.primaryCta.label': 'Find us & book'
+      });
+      await editSectionFields('sec-contact-info', {
+        'props.headline': 'Visit Ninas Eatery',
+        'props.content': 'Find us on the Upper Level of Sandton Mall, open daily from 07:00 to 18:00. Email hello@ninaseatery.example.com for group tables.'
+      });
+      await editSectionFields('sec-privacy-body', {
+        'props.content': 'Ninas Eatery uses contact details solely to answer table and catering enquiries and never sells guest information.'
+      });
+
+      // Update starter testimonial seed entry
+      await page.locator('[data-entry-field="testimonial:testimonial-example:quote"]').fill('The flat white and almond croissants are unmatched in Sandton.');
+      await page.locator('[data-entry-field="testimonial:testimonial-example:author"]').fill('Lerato D., Regular Guest');
+      await page.locator('[data-action="save-seed-entry"][data-entry-key="testimonial:testimonial-example"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Saved entry');
+
+      await expect(page.locator('[data-stage="build"]')).toHaveClass(/pj-done/);
+
+      // --- Stage 6: Review & approve ---
+      await page.locator('[data-stage="review"]').click();
+      await expect(page.locator('[data-review-metric="validation"]')).toContainText('0 errors · 0 warnings');
+      await expect(page.locator('[data-review-metric="placeholders"]')).toContainText('0');
+      await page.locator('[data-review-field="approvedBy"]').fill('Nina M., Founder');
+      await page.locator('[data-action="review-approve"]').click();
+      await expect(page.locator('[data-lifecycle="approved"]')).toContainText('Approved by Nina M., Founder');
+      await expect(page.locator('[data-progress="true"]')).toContainText('7 of 7');
+
+      // --- Stage 7: Publish ---
+      await page.locator('[data-stage="publish"]').click();
+      await page.locator('[data-action="generate"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Approved site built');
+
+      // Verify generated Astro output reflects the authored brand, routes, and design tokens with zero TODOs
+      const navJson = JSON.parse(fs.readFileSync(path.join(tmpDir, 'site/src/data/navigation.json'), 'utf8'));
+      expect(navJson.brandName).toBe('Ninas Eatery');
+      expect(navJson.footer.copyrightNotice).toContain('©');
+      expect(fs.existsSync(path.join(tmpDir, 'site/src/pages/menu.astro'))).toBe(true);
+
+      const tokensCss = fs.readFileSync(path.join(tmpDir, 'site/src/styles/tokens.css'), 'utf8');
+      expect(tokensCss).toContain('#14532d');
+      expect(tokensCss).toContain('--color-bg-primary:');
+
+      const homeAstro = fs.readFileSync(path.join(tmpDir, 'site/src/pages/index.astro'), 'utf8');
+      expect(homeAstro).toContain('Specialty coffee and handcrafted sweet treats');
+      expect(homeAstro).not.toContain('TODO:');
+    } finally {
+      await studio.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

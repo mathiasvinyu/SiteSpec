@@ -911,4 +911,55 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     expect(spec().assets.some((a: any) => a.logicalPath === "media/cafe-interior.jpg")).toBe(true);
     expect(markupWrites).toEqual([]);
   });
+
+  it("exposes zero-gap metadata/SEO/brand-voice/participants/IA-rationale/page-SEO/inline-signoff editors with zero markup writes", async () => {
+    const dir = fresh("Zero Gap Bistro");
+    markupWrites.length = 0;
+    const s = await openScreen(dir);
+    await s.ready();
+
+    // Brief exposes legalName, authorName, projectDescription, defaultSeoDescription, brandVoiceTone, brandVoiceGuidelines
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "legalName")!, "Zero Gap Bistro (Pty) Ltd");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "authorName")!, "Nina M.");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "projectDescription")!, "Sandton specialty coffee and modern eatery website.");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "defaultSeoDescription")!, "Specialty coffee, fresh pastries, and seasonal bistro plates in the heart of Sandton.");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "brandVoiceTone")!, "warm, clear, inviting");
+    s.type(s.q((e) => e.attrs["data-brief-field"] === "brandVoiceGuidelines")!, "Lead with ingredients and opening hours, avoid filler adjectives");
+    await s.click(s.action("save-brief-profile"));
+    expect(spec().business.legalName).toBe("Zero Gap Bistro (Pty) Ltd");
+    expect(spec().metadata.authors[0].name).toBe("Nina M.");
+    expect(spec().business.brandVoice.tone).toEqual(["warm", "clear", "inviting"]);
+
+    // Research exposes participants
+    await s.click(s.stage("research"));
+    const partInput = s.q((e) => e.attrs["data-source-participants"] === "stakeholder-kickoff")!;
+    partInput.fire("focus");
+    expect(partInput.value).toBe("");
+    s.type(partInput, "Founder, head barista, and 4 regulars");
+    await s.click(s.q((e) => e.attrs["data-action"] === "save-source" && e.attrs["data-id"] === "stakeholder-kickoff")!);
+    expect(spec().research.sources[0].participants).toBe("Founder, head barista, and 4 regulars");
+
+    // Structure exposes IA rationale
+    await s.click(s.stage("structure"));
+    const iaBox = s.field("iaRationale");
+    iaBox.fire("focus");
+    expect(iaBox.value).toBe("");
+    s.type(iaBox, "Home introduces the cafe and daily menu; Contact provides hours and location.");
+    await s.click(s.action("save-ia-rationale"));
+    expect(spec().research.iaRationale).toBe("Home introduces the cafe and daily menu; Contact provides hours and location.");
+
+    // Build exposes per-page SEO title & description
+    await s.click(s.stage("build"));
+    const seoDesc = s.q((e) => e.attrs["data-page-seo-desc"] === "page-home")!;
+    seoDesc.fire("focus");
+    expect(seoDesc.value).toBe("");
+    s.type(seoDesc, "Visit Zero Gap Bistro in Sandton for specialty coffee, fresh pastries, and warm seasonal lunches.");
+    await s.click(s.q((e) => e.attrs["data-action"] === "save-page-seo" && e.attrs["data-page-id"] === "page-home")!);
+    expect(spec().pages[0].seo.description).toContain("Visit Zero Gap Bistro");
+
+    // Review exposes inline signoff section
+    await s.click(s.stage("review"));
+    expect(s.q((e) => e.attrs["data-section"] === "review-signoff")).toBeTruthy();
+    expect(markupWrites).toEqual([]);
+  });
 });
