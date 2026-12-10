@@ -953,19 +953,46 @@
     var footerNav = renderStageFooter();
     if (footerNav) main.appendChild(footerNav);
     shell.appendChild(main);
+    applyTodoPlaceholders(shell);
+  }
+
+  // A brand-new project's spec ships with honest "TODO: ..." seed text in
+  // fields nobody has filled in yet (so progress counts never lie), but
+  // showing that literal string as if it were real, saved input reads as
+  // broken rather than intentional. Convert any such field, right after
+  // render, into an empty input carrying the TODO text as its placeholder
+  // (grey, not black-on-white) plus a dashed "needs input" outline — the
+  // same information, but legible as a prompt instead of garbage data.
+  function applyTodoPlaceholders(container) {
+    // Defensive: unit tests exercise this module against a minimal fake
+    // DOM that does not implement querySelectorAll. Skip the cosmetic
+    // pass there rather than throwing; real browsers always have it.
+    if (!container || typeof container.querySelectorAll !== 'function') return;
+    var fields = container.querySelectorAll('input[type="text"], textarea');
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      if (isTodoText(f.value)) {
+        var hint = todoHint(f.value);
+        if (hint && f.setAttribute) f.setAttribute('placeholder', hint);
+        f.value = '';
+        if (f.classList) f.classList.add('pj-input-prompt');
+      }
+    }
   }
 
   function renderCreate() {
-    return el('div', { className: 'pj-create' }, [
-      el('h2', { text: 'Start a new project' }),
-      el('p', { text: 'A new project starts from the research-first template: audiences, goals and research come first, and the pages answer to them.' }),
-      el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Project or client name', 'data-field': 'name' }, value: state.drafts.name, on: { input: function (e) { state.drafts.name = e.target.value; } } }),
-      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
-        var name = state.drafts.name.trim();
-        if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
-        busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) { if (res.status === 201) { setProject(res.json.project); return loadAssistant(); } fail(res); }));
-      } } })
-    ].concat(state.error ? [renderError()] : []));
+    return el('div', { className: 'pj-create-wrap' }, [
+      el('div', { className: 'pj-create' }, [
+        el('h2', { text: 'Start a new project' }),
+        el('p', { text: 'A new project starts from the research-first template: audiences, goals and research come first, and the pages answer to them.' }),
+        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Project or client name', 'data-field': 'name' }, value: state.drafts.name, on: { input: function (e) { state.drafts.name = e.target.value; } } }),
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
+          var name = state.drafts.name.trim();
+          if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
+          busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) { if (res.status === 201) { setProject(res.json.project); return loadAssistant(); } fail(res); }));
+        } } })
+      ].concat(state.error ? [renderError()] : []))
+    ]);
   }
 
   function renderRail() {
@@ -2649,6 +2676,12 @@
     '.pj-page-group{border-top:1px solid var(--border,#22304d);padding-top:.7rem;display:flex;flex-direction:column;gap:.45rem}',
     '.pj-page-head{font-size:.88rem}',
     '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.5rem .65rem;border-radius:7px;background:rgba(255,255,255,.035)}',
+    '.pj-create-wrap{flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:2rem}',
+    '.pj-create{max-width:460px;width:100%;text-align:center;box-shadow:var(--shadow-md,0 8px 24px -8px rgba(0,0,0,.55))}',
+    '.pj-create .pj-input,.pj-create .pj-btn{align-self:center;width:100%}',
+    '.pj-create .pj-btn{width:auto}',
+    '.pj-input-prompt{border-style:dashed;background:rgba(255,255,255,.015)}',
+    '.pj-input-prompt::placeholder{color:var(--text-muted,#9a9aa6);opacity:.85;font-style:italic}',
     '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '@media (max-width: 960px){.pj-shell{flex-direction:column}.pj-rail{width:100%;min-width:0}}'
   ].join('\n');

@@ -231,7 +231,7 @@ function renderProjectList() {
     const archetypeBadge = p.archetype ? '<span style="font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; background: rgba(255,255,255,0.08); color: #93c5fd;">' + p.archetype + '</span>' : '';
     return '<div class="project-item ' + (isActive ? 'active' : '') + '" onclick="switchProject(\'' + p.dir.replace(/\\/g, '\\\\') + '\')">' +
       '<div>' +
-        '<div class="project-item-name">' + (p.name || 'Unnamed Project') + (isActive ? ' <span style="color: #10b981; font-size: 0.8rem;">✓</span>' : '') + '</div>' +
+        '<div class="project-item-name">' + (p.name || 'Unnamed Project') + (isActive ? ' <svg class="icon h-3.5 w-3.5" style="color: #22c55e;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg>' : '') + '</div>' +
         '<div class="project-item-meta">' + p.dir.split('/').slice(-2).join('/') + '</div>' +
       '</div>' +
       '<div>' + archetypeBadge + '</div>' +
@@ -307,21 +307,21 @@ function showStudioToast(message, type = 'info', title = '') {
   toast.className = 'studio-toast toast-' + type;
 
   const icons = {
-    success: '✓',
-    error: '✕',
-    warning: '⚠',
-    info: 'ℹ'
+    success: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg>',
+    error: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>',
+    warning: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',
+    info: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>'
   };
-  const icon = icons[type] || 'ℹ';
+  const icon = icons[type] || icons.info;
   const titleMarkup = title ? '<div class="studio-toast-title">' + title + '</div>' : '';
 
   toast.innerHTML =
-    '<div style="font-weight: 700; font-size: 1.1rem; line-height: 1;">' + icon + '</div>' +
+    '<div style="line-height: 1; padding-top: 2px;">' + icon + '</div>' +
     '<div class="studio-toast-content">' +
       titleMarkup +
       '<div class="studio-toast-body">' + message + '</div>' +
     '</div>' +
-    '<button class="studio-toast-close" aria-label="Close">✕</button>';
+    '<button class="studio-toast-close" aria-label="Close"><svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>';
 
   const dismiss = () => {
     toast.style.opacity = '0';
