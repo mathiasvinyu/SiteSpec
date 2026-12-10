@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { generateAstroSite } from "../../packages/astro-generator/src/generator.js";
-import { generateSiteSpecFromDiscovery } from "../../src/studio/discovery-engine.js";
+import { parseSiteSpec } from "../../src/canonical/serializer.js";
+import { REFERENCE_PROJECT_SPEC } from "../../src/cli/reference-project.js";
 
 describe("Global Design System Notifications & Toasts", () => {
   const testOutDir = path.resolve(process.cwd(), "tmp/test-toast-generator-output");
@@ -14,11 +15,7 @@ describe("Global Design System Notifications & Toasts", () => {
   });
 
   it("generates ToastContainer and injects it into all base layouts with browser dialog overrides", async () => {
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: "Acme Cyber Corp",
-      archetype: "saas",
-      colorTheme: "navy-corporate"
-    });
+    const spec = parseSiteSpec(fs.readFileSync(REFERENCE_PROJECT_SPEC, "utf8")) as any;
 
     const result = await generateAstroSite(spec, {
       outDir: testOutDir,

@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateSiteSpec } from "../../src/validator/index.js";
 
-const EXAMPLE_PATH = path.resolve(process.cwd(), "src/templates/professional-services.sitespec.yaml");
+const EXAMPLE_PATH = path.resolve(process.cwd(), "tests/fixtures/golden-veridian-peak.sitespec.yaml");
 
 describe("Veridian Peak Advisory Golden Blueprint Validation (User Story 1 & 2)", () => {
   it("validates the complete Veridian Peak Advisory specification with zero errors and readyForGeneration: true", () => {

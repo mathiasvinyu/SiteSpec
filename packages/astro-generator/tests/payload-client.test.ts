@@ -3,7 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { generateAstroSite } from '../src/index.js';
-import { generateSiteSpecFromDiscovery } from '../../../src/studio/discovery-engine.js';
+import { parseSiteSpec } from '../../../src/canonical/serializer.js';
+
+const GOLDEN_FIXTURE = path.resolve(process.cwd(), 'tests/fixtures/golden-veridian-peak.sitespec.yaml');
+const loadGoldenSpec = () => parseSiteSpec(fs.readFileSync(GOLDEN_FIXTURE, 'utf8')) as any;
 
 describe('Payload CMS Headless Client & Dynamic Ingestion', () => {
   let tempDir: string;
@@ -20,11 +23,7 @@ describe('Payload CMS Headless Client & Dynamic Ingestion', () => {
 
   it('emits payload-client.ts and .env.example when generating a site with collections', async () => {
     // Generate valid canonical spec via Discovery Engine
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: 'Apex Advisory Group',
-      archetype: 'professional-services',
-      headline: 'Corporate Decarbonization Advisory'
-    });
+    const spec = loadGoldenSpec();
 
     const result = await generateAstroSite(spec, {
       outDir: tempDir,
@@ -54,11 +53,7 @@ describe('Payload CMS Headless Client & Dynamic Ingestion', () => {
   });
 
   it('generates dynamic routes with resilient getStaticPaths() querying payloadClient and falling back', async () => {
-    const spec = generateSiteSpecFromDiscovery({
-      businessName: 'Apex Advisory Group',
-      archetype: 'professional-services',
-      headline: 'Corporate Decarbonization Advisory'
-    });
+    const spec = loadGoldenSpec();
 
     const result = await generateAstroSite(spec, {
       outDir: tempDir,

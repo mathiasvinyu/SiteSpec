@@ -6,8 +6,6 @@ import YAML from "yaml";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-import { generateSiteSpecFromDiscovery, StudioWizardData } from "./discovery-engine.js";
-import { evaluateGenerationGate } from "../cli/generation-gate.js";
 import { SpecEditor, diffToOps } from "../blueprint/spec-editor.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
 import { handleProjectRoute } from "./project-routes.js";
@@ -15,15 +13,12 @@ import { handleAssistantRoute, AssistantState } from "./assistant-routes.js";
 import { PreviewManager } from "./preview-manager.js";
 import type { LivePreviewOptions } from "../preview/live-preview.js";
 import type { LlmProvider } from "../ai/llm-provider.js";
-import { inspectWizardTarget, recordWizardWrite, backUpSpec } from "./safe-write.js";
-import { generateAstroSite } from "@sitespec/astro-generator";
-import { formatSiteSpec, parseSiteSpec } from "../canonical/serializer.js";
+import { parseSiteSpec } from "../canonical/serializer.js";
 import { ProcessOrchestrator } from "./process-orchestrator.js";
 import { RefinementAssistantService } from "@sitespec/refinement-assistant";
 import { StudioTokenModifier } from "./token-modifier.js";
 import { NodeMutator } from "./node-mutator.js";
 import { CMSDriftDetector } from "./cms-drift-detector.js";
-import { StudioCopilotEngine } from "./copilot-engine.js";
 import { StudioDeploymentCoordinator } from "./deployment-coordinator.js";
 
 export interface StudioServerOptions {
@@ -42,7 +37,6 @@ export interface StudioServerOptions {
 
 export function startStudioServer(options: StudioServerOptions = {}): http.Server {
   const port = options.port || 3456;
-  const outDir = options.outDir || path.resolve(process.cwd(), "studio-site");
   const bindHost = options.host ?? "127.0.0.1";
   const assistantState = new AssistantState({ provider: options.llmProvider });
   const previews = new PreviewManager(options.previewOptions);
@@ -294,34 +288,6 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
       }
     }
 
-    // Feature 036: AI Specification Co-Pilot Endpoints
-    if (url.pathname === "/api/studio/copilot/chat" && req.method === "POST") {
-      try {
-        const bodyStr = await readBody();
-        const body = bodyStr ? JSON.parse(bodyStr) : {};
-        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
-        const engine = new StudioCopilotEngine(targetDir);
-        const message = engine.processMessage(body);
-        return sendJson(200, { success: true, message });
-      } catch (err: any) {
-        return sendJson(500, { success: false, error: err.message });
-      }
-    }
-
-    if (url.pathname === "/api/studio/copilot/apply" && req.method === "POST") {
-      try {
-        const bodyStr = await readBody();
-        const body = bodyStr ? JSON.parse(bodyStr) : {};
-        const targetDir = body.workspaceDir || orchestrator.getWorkspaceDir();
-        const engine = new StudioCopilotEngine(targetDir);
-        const result = engine.applyProposal(body, { confirmRevokeApproval: body.confirmRevokeApproval, ifMatch: body.ifMatch });
-        return sendJson(200, result);
-      } catch (err: any) {
-        if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
-        return sendJson(400, { success: false, error: err.message });
-      }
-    }
-
     // Feature 037: Deployment & Edge Pipeline Endpoints
     if (url.pathname === "/api/studio/deploy/preflight" && req.method === "POST") {
       try {
@@ -537,58 +503,6 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
         });
       } catch (err: any) {
         if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON());
-        return sendJson(500, { error: err.message });
-      }
-    }
-
-    // 6. API: Build / Generate from Wizard
-    if (url.pathname === "/api/build" && req.method === "POST") {
-      try {
-        const bodyStr = await readBody();
-        const wizardData: StudioWizardData & { confirmOverwrite?: boolean } = JSON.parse(bodyStr);
-        const spec = generateSiteSpecFromDiscovery(wizardData);
-        const yamlContent = formatSiteSpec(spec, "yaml");
-
-        // Never replace a spec that has been edited since the wizard wrote it, unless asked to (and then keep a copy).
-        const target = inspectWizardTarget(outDir);
-        let backup: string | undefined;
-        if (target.state === "modified") {
-          if (!wizardData.confirmOverwrite) {
-            return sendJson(409, {
-              error: "A specification that was edited after the wizard wrote it already exists here. Building would replace it.",
-              code: "SPEC_MODIFIED",
-              specPath: target.specPath
-            });
-          }
-          backup = backUpSpec(target.specPath);
-        }
-
-        // The wizard output must at least be a valid draft before anything is generated from it.
-        const gate = evaluateGenerationGate(yamlContent, { draft: true });
-        if (!gate.ok) {
-          return sendJson(422, { error: "The wizard produced a specification that does not validate.", code: "SPEC_INVALID", problems: gate.blockers });
-        }
-
-        if (!fs.existsSync(outDir)) {
-          fs.mkdirSync(outDir, { recursive: true });
-        }
-        fs.writeFileSync(target.specPath, yamlContent, "utf8");
-        recordWizardWrite(outDir, yamlContent);
-
-        const compileResult = await generateAstroSite(spec, {
-          outDir,
-          mode: "sync"
-        });
-
-        return sendJson(200, {
-          success: true,
-          draft: true,
-          outDir,
-          backup,
-          filesGenerated: compileResult.filesWritten.length,
-          spec
-        });
-      } catch (err: any) {
         return sendJson(500, { error: err.message });
       }
     }
@@ -1202,7 +1116,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Discovery Wizard Styling */
+    /* Studio Modal & Card Styling */
     .wizard-container {
       max-width: 860px;
       margin: 0 auto;
@@ -1430,7 +1344,7 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
             <!-- populated dynamically -->
           </div>
           <div class="project-switcher-footer">
-            <button class="btn btn-primary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="openNewProjectWizard(event)">✨ + New Project</button>
+            <button class="btn btn-primary" style="font-size: 0.78rem; padding: 0.35rem 0.75rem;" onclick="openProjectTab(event)">+ New Project</button>
           </div>
         </div>
       </div>
@@ -1465,7 +1379,6 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
     <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">👁 Live Hub & Preview</button>
     <button class="tab-btn" data-tab="cms-sync" onclick="switchTab('cms-sync')">🔄 CMS Sync & Drift</button>
     <button class="tab-btn" data-tab="deploy" onclick="switchTab('deploy')">📦 Release & Edge Config</button>
-    <button class="tab-btn" data-tab="wizard" onclick="switchTab('wizard')">✨ Discovery Wizard</button>
   </div>
 
   <main>
@@ -1520,39 +1433,13 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
 
         <!-- Refine Prompt Bar -->
         <div class="refine-bar">
-          <input type="text" id="refine-input" class="refine-input" placeholder="Insert a spec template (e.g. 'Add pricing table', 'Add FAQ', 'Apply dark palette')..." onkeydown="if(event.key==='Enter') triggerCopilotPrompt()">
-          <button class="btn btn-primary" onclick="triggerCopilotPrompt()">🧩 Insert Template</button>
-          <button class="btn btn-secondary" onclick="toggleCopilotDrawer()">📋 Templates</button>
-        </div>
-
-        <!-- Feature 036: Spec Template Assistant Drawer -->
-        <div id="copilot-drawer" class="inspector-drawer" style="width: 440px;">
-          <div class="inspector-header">
-            <h4>🧩 Spec Template Assistant</h4>
-            <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.8rem;" onclick="toggleCopilotDrawer()">✕</button>
-          </div>
-          <div id="copilot-messages" class="inspector-body" style="padding: 1rem; gap: 1rem;">
-            <div style="background: rgba(255,255,255,0.04); border-radius: 8px; padding: 1rem; font-size: 0.85rem; color: #cbd5e1;">
-              🧩 <strong>Built-in Spec Templates</strong><br>
-              Add common SiteSpec v1 sections or apply a WCAG AA palette through the validated spec editor with a reviewable diff. For AI-assisted research synthesis, use the <strong>Project → Research</strong> tab.
-            </div>
-          </div>
-          <div style="padding: 0.75rem 1rem; border-top: 1px solid var(--border); background: #0b1120; display: flex; flex-direction: column; gap: 0.5rem;">
-            <div id="copilot-chips" style="display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.25rem;">
-              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Add 3-Tier Pricing Table')">+ Pricing Table</button>
-              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Add FAQ Section')">+ FAQ Section</button>
-              <button class="btn btn-secondary" style="font-size: 0.75rem; white-space: nowrap; padding: 2px 8px;" onclick="sendCopilotChip('Apply Dark Palette')">🎨 Dark Theme</button>
-            </div>
-            <div style="display: flex; gap: 0.5rem;">
-              <input type="text" id="copilot-chat-input" class="refine-input" style="flex: 1;" placeholder="Ask copilot..." onkeydown="if(event.key==='Enter') sendCopilotChat()">
-              <button class="btn btn-primary" onclick="sendCopilotChat()">Send</button>
-            </div>
-          </div>
+          <input type="text" id="refine-input" class="refine-input" placeholder="Describe a structured refinement proposal for your specification..." onkeydown="if(event.key==='Enter') submitRefine()">
+          <button class="btn btn-primary" onclick="submitRefine()">Propose Refinement</button>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: Discovery Wizard Mode -->
+    <!-- TAB 2: CMS Sync & Drift -->
     <div id="tab-cms-sync" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
       <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
@@ -1639,218 +1526,6 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       </div>
     </div>
 
-    <!-- TAB 4: Discovery Wizard Mode -->
-    <div id="tab-wizard" class="tab-content" style="position: relative; overflow-y: auto;">
-      <div class="wizard-container">
-        <div class="wizard-header">
-          <h2>✨ SiteSpec Discovery Wizard</h2>
-          <p>Answer a few questions to synthesize an enterprise specification and generate a full Astro + Payload CMS web application.</p>
-        </div>
-
-        <!-- Steps Progress -->
-        <div class="wizard-steps-indicator">
-          <div class="wizard-step-node active" id="step-indicator-1" onclick="goToWizardStep(1)">
-            <span class="step-badge">1</span>
-            <span>Brand & Archetype</span>
-          </div>
-          <div class="wizard-step-node" id="step-indicator-2" onclick="goToWizardStep(2)">
-            <span class="step-badge">2</span>
-            <span>Design & Palette</span>
-          </div>
-          <div class="wizard-step-node" id="step-indicator-3" onclick="goToWizardStep(3)">
-            <span class="step-badge">3</span>
-            <span>Capabilities & Launch</span>
-          </div>
-        </div>
-
-        <!-- Wizard Card Step 1: Brand & Archetype -->
-        <div id="wizard-step-1" class="wizard-step-card active">
-          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">1. Identity & Business Model</h3>
-          
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-            <div class="wizard-form-group">
-              <label for="wiz-brand-name">Brand / Organization Name *</label>
-              <input type="text" id="wiz-brand-name" class="wizard-input" placeholder="e.g. Apex Health Technologies" required>
-              <span class="hint">Your official legal or operational business identity.</span>
-            </div>
-            <div class="wizard-form-group">
-              <label for="wiz-tagline">Tagline</label>
-              <input type="text" id="wiz-tagline" class="wizard-input" placeholder="e.g. Precision Diagnostics at Scale">
-              <span class="hint">Short elevator motto or summary.</span>
-            </div>
-          </div>
-
-          <div class="wizard-form-group">
-            <label>Industry Archetype *</label>
-            <span class="hint" style="margin-bottom: 0.5rem;">Select the architectural blueprint tailored for your business vertical:</span>
-            <div class="grid-options" id="archetype-options">
-              <div class="option-card selected" onclick="selectArchetype('saas', this)">
-                <h4>☁️ SaaS Platform <span style="font-size: 0.75rem; color: #60a5fa;">Popular</span></h4>
-                <p>Telemetry, multi-tier pricing, product quickstarts, and interactive developer docs.</p>
-              </div>
-              <div class="option-card" onclick="selectArchetype('professional-services', this)">
-                <h4>🏛️ Professional Services</h4>
-                <p>Advisory, case studies, partner bios, trust accreditations, and client intake flows.</p>
-              </div>
-              <div class="option-card" onclick="selectArchetype('enterprise', this)">
-                <h4>🏢 Enterprise B2B</h4>
-                <p>Complex solutions, compliance badges, whitepapers, and multi-region contact.</p>
-              </div>
-              <div class="option-card" onclick="selectArchetype('local-business', this)">
-                <h4>📍 Local Business</h4>
-                <p>Service areas, hours, quick phone booking, reviews, and interactive directions.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-            <div class="wizard-form-group">
-              <label for="wiz-email">Contact Email</label>
-              <input type="email" id="wiz-email" class="wizard-input" placeholder="contact@example.com">
-            </div>
-            <div class="wizard-form-group">
-              <label for="wiz-phone">Contact Phone</label>
-              <input type="text" id="wiz-phone" class="wizard-input" placeholder="+1 (555) 019-2834">
-            </div>
-          </div>
-
-          <div class="wizard-actions">
-            <div></div>
-            <button class="btn btn-primary" onclick="goToWizardStep(2)">Next: Aesthetic & Style →</button>
-          </div>
-        </div>
-
-        <!-- Wizard Card Step 2: Design & Palette -->
-        <div id="wizard-step-2" class="wizard-step-card">
-          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">2. Aesthetic Theme & Typography</h3>
-
-          <div class="wizard-form-group">
-            <label>Color Theme & Mood *</label>
-            <span class="hint" style="margin-bottom: 0.5rem;">Select a balanced design system palette compliant with WCAG AA contrast:</span>
-            <div class="grid-options" id="color-options">
-              <div class="option-card selected" onclick="selectColorTheme('navy-corporate', this)">
-                <h4>Navy Corporate</h4>
-                <p>Authoritative deep navy and azure accent with warm gold highlights.</p>
-                <div class="color-swatch-group">
-                  <div class="color-swatch" style="background: #1e3a8a;"></div>
-                  <div class="color-swatch" style="background: #0284c7;"></div>
-                  <div class="color-swatch" style="background: #f59e0b;"></div>
-                </div>
-              </div>
-              <div class="option-card" onclick="selectColorTheme('emerald-modern', this)">
-                <h4>Emerald Modern</h4>
-                <p>Sophisticated deep forest green, teal, and energetic mint accent.</p>
-                <div class="color-swatch-group">
-                  <div class="color-swatch" style="background: #065f46;"></div>
-                  <div class="color-swatch" style="background: #0d9488;"></div>
-                  <div class="color-swatch" style="background: #10b981;"></div>
-                </div>
-              </div>
-              <div class="option-card" onclick="selectColorTheme('purple-digital', this)">
-                <h4>Purple Digital</h4>
-                <p>Innovative royal purple, violet gradient, and bright pink highlight.</p>
-                <div class="color-swatch-group">
-                  <div class="color-swatch" style="background: #581c87;"></div>
-                  <div class="color-swatch" style="background: #7c3aed;"></div>
-                  <div class="color-swatch" style="background: #ec4899;"></div>
-                </div>
-              </div>
-              <div class="option-card" onclick="selectColorTheme('slate-minimal', this)">
-                <h4>Slate Minimal</h4>
-                <p>Clean editorial charcoal and slate with a focused cobalt blue link color.</p>
-                <div class="color-swatch-group">
-                  <div class="color-swatch" style="background: #334155;"></div>
-                  <div class="color-swatch" style="background: #475569;"></div>
-                  <div class="color-swatch" style="background: #2563eb;"></div>
-                </div>
-              </div>
-              <div class="option-card" onclick="selectColorTheme('amber-warm', this)">
-                <h4>Amber Warm</h4>
-                <p>Inviting terracotta, warm bronze, and golden amber tones.</p>
-                <div class="color-swatch-group">
-                  <div class="color-swatch" style="background: #78350f;"></div>
-                  <div class="color-swatch" style="background: #b45309;"></div>
-                  <div class="color-swatch" style="background: #d97706;"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-            <div class="wizard-form-group">
-              <label for="wiz-font">Primary Typography</label>
-              <select id="wiz-font" class="wizard-select">
-                <option value="Plus Jakarta Sans">Plus Jakarta Sans (Modern Geometric)</option>
-                <option value="Inter">Inter (Clean High-Legibility)</option>
-                <option value="Cabinet Grotesk">Cabinet Grotesk (Editorial Bold)</option>
-                <option value="General Sans">General Sans (Neutral Swiss)</option>
-              </select>
-            </div>
-            <div class="wizard-form-group">
-              <label for="wiz-headline">Custom Hero Headline (Optional)</label>
-              <input type="text" id="wiz-headline" class="wizard-input" placeholder="e.g. Next-Generation Distributed Telemetry">
-            </div>
-          </div>
-
-          <div class="wizard-actions">
-            <button class="btn btn-secondary" onclick="goToWizardStep(1)">← Back</button>
-            <button class="btn btn-primary" onclick="goToWizardStep(3)">Next: Interactive Features →</button>
-          </div>
-        </div>
-
-        <!-- Wizard Card Step 3: Interactive Features & Generation -->
-        <div id="wizard-step-3" class="wizard-step-card">
-          <h3 style="font-size: 1.15rem; color: #fff; margin: 0 0 0.5rem 0;">3. Capabilities, Modules & Launch</h3>
-          <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Configure interactive web application features to include in your synthesized specification:</p>
-
-          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-            <label class="checkbox-card">
-              <input type="checkbox" id="wiz-feat-estimator" checked>
-              <div>
-                <strong style="color: #fff; font-size: 0.9rem; display: block;">Interactive Estimator Wizard</strong>
-                <span style="color: var(--text-muted); font-size: 0.8rem;">Multi-step qualification and project cost calculator with custom webhook dispatch.</span>
-              </div>
-            </label>
-
-            <label class="checkbox-card">
-              <input type="checkbox" id="wiz-feat-search" checked>
-              <div>
-                <strong style="color: #fff; font-size: 0.9rem; display: block;">Client-Side Instant Search</strong>
-                <span style="color: var(--text-muted); font-size: 0.8rem;">Real-time faceted filter and fuzzy search over capabilities, services, or documentation.</span>
-              </div>
-            </label>
-
-            <label class="checkbox-card">
-              <input type="checkbox" id="wiz-feat-portal">
-              <div>
-                <strong style="color: #fff; font-size: 0.9rem; display: block;">Client Portal & Authentication Wireframe</strong>
-                <span style="color: var(--text-muted); font-size: 0.8rem;">Protected route framework with dashboard, activity timelines, and session state.</span>
-              </div>
-            </label>
-
-            <label class="checkbox-card">
-              <input type="checkbox" id="wiz-feat-cms" checked>
-              <div>
-                <strong style="color: #fff; font-size: 0.9rem; display: block;">Payload CMS Content Hydration</strong>
-                <span style="color: var(--text-muted); font-size: 0.8rem;">Seed CMS database with matching blocks and live preview handshake bindings.</span>
-              </div>
-            </label>
-          </div>
-
-          <div class="wizard-actions">
-            <button class="btn btn-secondary" onclick="goToWizardStep(2)">← Back</button>
-            <button class="btn btn-primary" style="background: #10b981; border: none; font-size: 0.95rem; padding: 0.65rem 1.5rem;" onclick="submitDiscoveryWizard()">🚀 Synthesize & Launch Site</button>
-          </div>
-        </div>
-
-        <!-- Overlay Spinner during build -->
-        <div id="wizard-progress-overlay" class="wizard-progress-overlay">
-          <div class="spinner"></div>
-          <h4 id="wizard-progress-title" style="color: #fff; margin: 0; font-size: 1.1rem;">Synthesizing SiteSpec Blueprint...</h4>
-          <p id="wizard-progress-msg" style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Generating deterministic Astro components & Payload collections...</p>
-        </div>
-      </div>
-    </div>
   </main>
 
   <!-- Design Tokens Drawer -->
@@ -2001,12 +1676,11 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       }
     }
 
-    function openNewProjectWizard(event) {
+    function openProjectTab(event) {
       if (event) event.stopPropagation();
       const menu = document.getElementById('project-switcher-menu');
       if (menu) menu.classList.remove('active');
-      switchTab('wizard');
-      goToWizardStep(1);
+      switchTab('project');
     }
 
     // Design System Toast Notification API for Studio
@@ -2626,199 +2300,6 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
       }
     }
 
-    function toggleCopilotDrawer() {
-      const drawer = document.getElementById('copilot-drawer');
-      if (drawer) drawer.classList.toggle('active');
-    }
-
-    function triggerCopilotPrompt() {
-      const input = document.getElementById('refine-input');
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      const drawer = document.getElementById('copilot-drawer');
-      if (drawer && !drawer.classList.contains('active')) {
-        drawer.classList.add('active');
-      }
-      sendCopilotMessage(text);
-    }
-
-    function sendCopilotChip(chipText) {
-      sendCopilotMessage(chipText);
-    }
-
-    function sendCopilotChat() {
-      const input = document.getElementById('copilot-chat-input');
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      sendCopilotMessage(text);
-    }
-
-    async function sendCopilotMessage(userText) {
-      const messagesContainer = document.getElementById('copilot-messages');
-      const chipsContainer = document.getElementById('copilot-chips');
-
-      // Append user bubble
-      const userBubble = document.createElement('div');
-      userBubble.style.alignSelf = 'flex-end';
-      userBubble.style.background = '#2563eb';
-      userBubble.style.color = '#fff';
-      userBubble.style.padding = '0.6rem 0.9rem';
-      userBubble.style.borderRadius = '12px 12px 2px 12px';
-      userBubble.style.maxWidth = '85%';
-      userBubble.style.fontSize = '0.85rem';
-      userBubble.textContent = userText;
-      messagesContainer.appendChild(userBubble);
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-      // Loading bubble
-      const loadingBubble = document.createElement('div');
-      loadingBubble.style.alignSelf = 'flex-start';
-      loadingBubble.style.background = '#1e293b';
-      loadingBubble.style.color = '#94a3b8';
-      loadingBubble.style.padding = '0.6rem 0.9rem';
-      loadingBubble.style.borderRadius = '12px 12px 12px 2px';
-      loadingBubble.style.fontSize = '0.85rem';
-      loadingBubble.textContent = 'Thinking and analyzing specification...';
-      messagesContainer.appendChild(loadingBubble);
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-      try {
-        const res = await fetch('/api/studio/copilot/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: userText })
-        });
-        const data = await res.json();
-        messagesContainer.removeChild(loadingBubble);
-
-        if (data.success && data.message) {
-          const msg = data.message;
-          const botBubble = document.createElement('div');
-          botBubble.style.alignSelf = 'flex-start';
-          botBubble.style.background = '#1e293b';
-          botBubble.style.color = '#f8fafc';
-          botBubble.style.padding = '0.75rem 1rem';
-          botBubble.style.borderRadius = '12px 12px 12px 2px';
-          botBubble.style.maxWidth = '90%';
-          botBubble.style.display = 'flex';
-          botBubble.style.flexDirection = 'column';
-          botBubble.style.gap = '0.5rem';
-          botBubble.style.fontSize = '0.85rem';
-
-          const textEl = document.createElement('div');
-          textEl.textContent = msg.text;
-          botBubble.appendChild(textEl);
-
-          // Render Proposal Diff if present
-          if (msg.proposal) {
-            const prop = msg.proposal;
-            const diffCard = document.createElement('div');
-            diffCard.style.background = '#0b1120';
-            diffCard.style.border = '1px solid var(--border)';
-            diffCard.style.borderRadius = '6px';
-            diffCard.style.padding = '0.6rem';
-            diffCard.style.display = 'flex';
-            diffCard.style.flexDirection = 'column';
-            diffCard.style.gap = '0.4rem';
-
-            const diffTitle = document.createElement('strong');
-            diffTitle.style.color = '#38bdf8';
-            diffTitle.textContent = '📋 ' + prop.title;
-            diffCard.appendChild(diffTitle);
-
-            const pre = document.createElement('pre');
-            pre.style.margin = '0';
-            pre.style.padding = '0.5rem';
-            pre.style.background = '#060911';
-            pre.style.borderRadius = '4px';
-            pre.style.fontSize = '0.75rem';
-            pre.style.fontFamily = 'monospace';
-            pre.style.overflowX = 'auto';
-            pre.style.maxHeight = '140px';
-
-            (prop.diffLines || []).forEach(line => {
-              const lineSpan = document.createElement('div');
-              lineSpan.textContent = line.content;
-              if (line.type === 'add') lineSpan.style.color = '#4ade80';
-              else if (line.type === 'remove') lineSpan.style.color = '#f87171';
-              else lineSpan.style.color = '#94a3b8';
-              pre.appendChild(lineSpan);
-            });
-            diffCard.appendChild(pre);
-
-            const applyBtn = document.createElement('button');
-            applyBtn.className = 'btn btn-primary';
-            applyBtn.style.padding = '4px 10px';
-            applyBtn.style.fontSize = '0.8rem';
-            applyBtn.textContent = '✓ Apply Changes to Spec';
-            applyBtn.onclick = () => applyCopilotProposal(prop, applyBtn);
-            diffCard.appendChild(applyBtn);
-
-            botBubble.appendChild(diffCard);
-          }
-
-          messagesContainer.appendChild(botBubble);
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-          // Update Quick Action Chips
-          if (chipsContainer && msg.quickActions) {
-            chipsContainer.innerHTML = '';
-            msg.quickActions.forEach(qa => {
-              const chip = document.createElement('button');
-              chip.className = 'btn btn-secondary';
-              chip.style.fontSize = '0.75rem';
-              chip.style.whiteSpace = 'nowrap';
-              chip.style.padding = '2px 8px';
-              chip.textContent = qa;
-              chip.onclick = () => sendCopilotChip(qa);
-              chipsContainer.appendChild(chip);
-            });
-          }
-        } else {
-          showStudioToast(data.error || 'Copilot failed to respond', 'error', 'Error');
-        }
-      } catch (err) {
-        if (loadingBubble.parentNode) messagesContainer.removeChild(loadingBubble);
-        showStudioToast(err.message, 'error', 'Error');
-      }
-    }
-
-    async function applyCopilotProposal(proposal, btn) {
-      if (btn) btn.disabled = true;
-      try {
-        const { data } = await postStudioEdit('/api/studio/copilot/apply', { proposalId: proposal.proposalId, proposal });
-        if (data.cancelled) {
-          if (btn) btn.disabled = false;
-          return;
-        }
-        if (data.success) {
-          showStudioToast('Successfully applied "' + proposal.title + '" to sitespec.yaml', 'success', 'Spec Updated');
-          if (btn) {
-            btn.textContent = '✓ Applied';
-            btn.className = 'btn btn-secondary';
-          }
-          // Signal preview canvas live reload
-          const iframe = document.getElementById('preview-iframe');
-          if (iframe && iframe.contentWindow) {
-            iframe.contentWindow.postMessage({
-              source: 'sitespec:studio',
-              type: 'sitespec:studio:reload',
-              payload: { soft: true },
-              timestamp: Date.now()
-            }, '*');
-          }
-        } else {
-          showStudioToast(data.error || 'Failed to apply proposal', 'error', 'Error');
-          if (btn) btn.disabled = false;
-        }
-      } catch (err) {
-        showStudioToast(err.message, 'error', 'Error');
-        if (btn) btn.disabled = false;
-      }
-    }
-
     async function submitRefine() {
       const input = document.getElementById('refine-input');
       const prompt = input.value.trim();
@@ -2923,112 +2404,6 @@ function getStudioHtml(initialStatus: any, hasWorkspace: boolean, initialProject
         }
       } catch (e) {
         showStudioToast('Failed to apply: ' + e.message, 'error', 'Error');
-      }
-    }
-
-    /* Wizard Logic */
-    let selectedArchetype = 'saas';
-    let selectedColorTheme = 'navy-corporate';
-
-    function selectArchetype(archetype, el) {
-      selectedArchetype = archetype;
-      document.querySelectorAll('#archetype-options .option-card').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
-    }
-
-    function selectColorTheme(theme, el) {
-      selectedColorTheme = theme;
-      document.querySelectorAll('#color-options .option-card').forEach(c => c.classList.remove('selected'));
-      el.classList.add('selected');
-    }
-
-    function goToWizardStep(stepNum) {
-      if (stepNum > 1) {
-        const brand = document.getElementById('wiz-brand-name').value.trim();
-        if (!brand) {
-          showStudioToast('Please enter your Brand / Organization Name to continue.', 'warning', 'Required Field');
-          document.getElementById('wiz-brand-name').focus();
-          return;
-        }
-      }
-
-      for (let i = 1; i <= 3; i++) {
-        const card = document.getElementById('wizard-step-' + i);
-        const node = document.getElementById('step-indicator-' + i);
-        if (i === stepNum) {
-          card.classList.add('active');
-          node.classList.add('active');
-        } else {
-          card.classList.remove('active');
-          node.classList.remove('active');
-          if (i < stepNum) {
-            node.classList.add('completed');
-          } else {
-            node.classList.remove('completed');
-          }
-        }
-      }
-    }
-
-    async function submitDiscoveryWizard() {
-      const brandName = document.getElementById('wiz-brand-name').value.trim();
-      if (!brandName) {
-        showStudioToast('Brand Name is required.', 'warning', 'Required Field');
-        goToWizardStep(1);
-        return;
-      }
-
-      const tagline = document.getElementById('wiz-tagline').value.trim();
-      const email = document.getElementById('wiz-email').value.trim();
-      const phone = document.getElementById('wiz-phone').value.trim();
-      const font = document.getElementById('wiz-font').value;
-      const headline = document.getElementById('wiz-headline').value.trim();
-
-      const enableEstimatorWizard = document.getElementById('wiz-feat-estimator').checked;
-      const enableInstantSearch = document.getElementById('wiz-feat-search').checked;
-      const enableClientPortal = document.getElementById('wiz-feat-portal').checked;
-      const enableCmsHydration = document.getElementById('wiz-feat-cms').checked;
-
-      const payload = {
-        businessName: brandName,
-        tagline: tagline || brandName,
-        archetype: selectedArchetype,
-        contactEmail: email,
-        contactPhone: phone,
-        fontMood: font,
-        headline: headline || undefined,
-        colorTheme: selectedColorTheme,
-        enableEstimatorWizard,
-        enableInstantSearch,
-        enableClientPortal,
-        enableCmsHydration
-      };
-
-      const overlay = document.getElementById('wizard-progress-overlay');
-      overlay.style.display = 'flex';
-
-      try {
-        const res = await fetch('/api/build', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('wizard-progress-msg').textContent = 'Project synthesized! Switching to preview...';
-          setTimeout(() => {
-            overlay.style.display = 'none';
-            switchTab('preview');
-            reloadPreview();
-            showStudioToast('Project successfully synthesized from Discovery Wizard!', 'success', 'Build Complete');
-          }, 1200);
-        } else {
-          overlay.style.display = 'none';
-          showStudioToast('Generation failed: ' + (data.error || 'Unknown error'), 'error', 'Error');
-        }
-      } catch (err) {
-        overlay.style.display = 'none';
-        showStudioToast('Request failed: ' + err.message, 'error', 'Error');
       }
     }
 

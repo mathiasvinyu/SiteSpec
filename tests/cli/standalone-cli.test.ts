@@ -43,11 +43,21 @@ describe.skipIf(!HAS_DIST)("Standalone built CLI (dist/cli/sitespec.js)", () => 
     fs.rmSync(externalDir, { recursive: true, force: true });
   });
 
-  it("prints help from an external working directory", () => {
+  it("prints help without retired industry templates and rejects retired --template / --archetype flags", () => {
     const res = runCli(["--help"], externalDir);
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("sitespec studio");
     expect(res.stdout).toContain("sitespec generate");
+    expect(res.stdout).not.toContain("--archetype");
+    expect(res.stdout).not.toContain("professional-services|local-business");
+
+    const retiredInit = runCli(["init", "--name", "Retired Co", "--template", "saas"], externalDir);
+    expect(retiredInit.status).not.toBe(0);
+    expect(retiredInit.stderr).toMatch(/retired/i);
+
+    const retiredSpin = runCli(["spin", "retired-app", "--archetype", "saas"], externalDir);
+    expect(retiredSpin.status).not.toBe(0);
+    expect(retiredSpin.stderr).toMatch(/retired/i);
   });
 
   it("initializes, validates, gates, and builds a draft Astro site from an external working directory", () => {
@@ -132,19 +142,32 @@ describe.skipIf(!HAS_DIST)("Standalone built CLI (dist/cli/sitespec.js)", () => 
 });
 
 describe.skipIf(!HAS_CREATE_DIST)("Standalone create-sitespec CLI (packages/create-sitespec/bin/create-sitespec.js)", () => {
-  it("scaffolds and compiles a full Astro project from an external working directory", () => {
+  it("scaffolds and compiles a blank starter Astro project from an external working directory and rejects retired templates", () => {
     const externalDir = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-create-smoke-"));
     try {
       const stdout = execFileSync(
         process.execPath,
-        [CREATE_CLI, "demo-beta-site", "--template", "saas", "-y"],
+        [CREATE_CLI, "demo-beta-site", "-y"],
         { cwd: externalDir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }
       );
-      expect(stdout).toContain("Site created successfully");
+      expect(stdout).toContain("Project created");
       const outDir = path.join(externalDir, "demo-beta-site");
       expect(fs.existsSync(path.join(outDir, "sitespec.yaml"))).toBe(true);
       expect(fs.existsSync(path.join(outDir, "astro.config.mjs"))).toBe(true);
       expect(fs.existsSync(path.join(outDir, "src", "pages", "index.astro"))).toBe(true);
+
+      let retiredFailed = false;
+      try {
+        execFileSync(process.execPath, [CREATE_CLI, "bad-site", "--template", "saas", "-y"], {
+          cwd: externalDir,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"]
+        });
+      } catch (err: any) {
+        retiredFailed = true;
+        expect(String(err.stderr ?? "")).toMatch(/retired/i);
+      }
+      expect(retiredFailed).toBe(true);
     } finally {
       fs.rmSync(externalDir, { recursive: true, force: true });
     }

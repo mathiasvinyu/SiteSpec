@@ -25,9 +25,6 @@
     "export:schema": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts export-schema --out schemas/v1/sitespec.schema.json"
   },
   "dependencies": {
-    "@sitespec/accelerator-engine": "workspace:*",
-    "@sitespec/accelerator-framework": "workspace:*",
-    "@sitespec/accelerator-validation": "workspace:*",
     "@sitespec/adapter-framework": "workspace:*",
     "@sitespec/adapter-registry": "workspace:*",
     "@sitespec/adapter-validation": "workspace:*",
@@ -43,7 +40,6 @@
     "@sitespec/governance-model": "workspace:*",
     "@sitespec/graph-renderer": "workspace:*",
     "@sitespec/impact-analysis": "workspace:*",
-    "@sitespec/industry-models": "workspace:*",
     "@sitespec/payload-adapter": "workspace:*",
     "@sitespec/project-analyst-core": "workspace:*",
     "@sitespec/refinement-assistant": "workspace:*",

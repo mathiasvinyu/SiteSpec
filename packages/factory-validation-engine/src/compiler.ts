@@ -19,7 +19,7 @@ export class ArchetypeCompiler {
   public static getBaseSpec(): any {
     if (!this.baseCanonicalSpec) {
       const here = path.dirname(fileURLToPath(import.meta.url));
-      const canonicalPath = path.resolve(here, '../../../src/templates/professional-services.sitespec.yaml');
+      const canonicalPath = path.resolve(here, '../../../tests/fixtures/golden-veridian-peak.sitespec.yaml');
       const raw = fs.readFileSync(canonicalPath, 'utf8');
       this.baseCanonicalSpec = yaml.parse(raw);
     }

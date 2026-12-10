@@ -84,7 +84,7 @@ Choose the pathway that matches what you want to evaluate.
 ---
 
 ### Pathway C: Instant Project Scaffolding (`create-sitespec`)
-*Best for*: Testing the standalone scaffolder against industry archetypes.
+*Best for*: Testing the standalone scaffolder starting from the clean blank specification scaffold.
 
 1. **Build `create-sitespec`** (if not already built):
    ```bash
@@ -93,13 +93,13 @@ Choose the pathway that matches what you want to evaluate.
 2. **Scaffold a site** into a fresh folder:
    ```bash
    # Non-interactive one-liner:
-   pnpm run create my-saas-platform -- --template saas -y
+   pnpm run create my-project -- -y
    # Or invoke the binary directly from any directory:
-   node ./packages/create-sitespec/bin/create-sitespec.js my-saas-platform --template saas -y
+   node ./packages/create-sitespec/bin/create-sitespec.js my-project -y
    ```
 3. **Run the generated Astro site**:
    ```bash
-   cd my-saas-platform
+   cd my-project
    pnpm install
    pnpm dev
    ```
@@ -108,11 +108,11 @@ Choose the pathway that matches what you want to evaluate.
 ---
 
 ### Pathway D: Unified Headless Monorepo (`sitespec spin`)
-*Best for*: Testing dual-app full-stack generation (Astro frontend + Payload CMS backend).
+*Best for*: Testing dual-app full-stack generation (Astro frontend + Payload CMS backend) from the blank starter.
 
 1. **Spin the monorepo**:
    ```bash
-   pnpm sitespec spin my-headless-corp --archetype professional-services --cms payload
+   pnpm sitespec spin my-headless-corp --cms payload
    ```
 2. **Start both apps** (`apps/web` Astro on `:4321` and `apps/cms` Payload on `:3000/admin`):
    ```bash
@@ -123,18 +123,14 @@ Choose the pathway that matches what you want to evaluate.
 
 ---
 
-## 3. Reference Fixture & Sample Specifications
+## 3. Reference Fixture & Blank Starter
 
-The tracked, approved, hash-verified reference project lives at `fixtures/reference-project/sitespec.yaml` (see `docs/research-to-spec.md` for the full walkthrough).
+The tracked, approved, hash-verified reference project lives at `fixtures/reference-project/sitespec.yaml` (see `docs/research-to-spec.md` for the full walkthrough). Pre-made industry templates have been retired so every real project starts clean.
 
 | Spec | File Path | Notes |
 | :--- | :--- | :--- |
-| **Approved Reference Project** | `fixtures/reference-project/sitespec.yaml` | Complete research, traceability, URL migration, and sign-off (passes generation gate without `--draft`). |
-| **Research-First Blank Starter** | `src/templates/research-first.sitespec.yaml` | Default starter for `sitespec init` and Studio **Create project**. |
-| **Professional Services Sample** | `src/templates/professional-services.sitespec.yaml` | Industrial Net-Zero consultancy (7 routes, case studies, lead capture). |
-| **Digital / SaaS Sample** | `src/templates/saas.sitespec.yaml` | Cloud observability platform (pricing, security, features). |
-| **Local Business Sample** | `src/templates/local-business.sitespec.yaml` | Veterinary hospital (services, patient onboarding). |
-| **Complex Enterprise Sample** | `src/templates/enterprise.sitespec.yaml` | Global logistics (13 nested routes, multi-tier navigation). |
+| **Approved Reference Project** | `fixtures/reference-project/sitespec.yaml` | Complete research, traceability, URL migration, and sign-off (test/docs fixture; passes generation gate without `--draft`). |
+| **Research-First Blank Starter** | `src/templates/research-first.sitespec.yaml` | Single blank starter used by `sitespec init`, `sitespec spin`, `create-sitespec`, and Studio **Create project**. |
 
 ### Verification Commands (from repo root)
 ```bash

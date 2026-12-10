@@ -253,8 +253,8 @@ describe("formatting survives whatever line width the file was written with", ()
   const files: Array<[string, string]> = [
     ["reference project (width 100)", REFERENCE_PROJECT_SPEC],
     ["research-first starter (width 100)", path.resolve("src/templates/research-first.sitespec.yaml")],
-    ["saas template (width 80)", path.resolve("src/templates/saas.sitespec.yaml")],
-    ["professional-services template (width 80)", path.resolve("src/templates/professional-services.sitespec.yaml")]
+    ["research-first blank starter", path.resolve("src/templates/research-first.sitespec.yaml")],
+    ["golden veridian-peak fixture (width 80)", path.resolve("tests/fixtures/golden-veridian-peak.sitespec.yaml")]
   ];
   for (const [label, source] of files) {
     it(`${label}: an edit changes only the edited line and the hash`, () => {

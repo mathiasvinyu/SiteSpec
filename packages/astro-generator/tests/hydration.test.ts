@@ -5,7 +5,7 @@ import { generateAstroSite } from '../src/generator.js';
 import { parseSiteSpec } from '@sitespec/core';
 
 describe('Astro Generator Hydration & Zero-Empty-State Route Generation', () => {
-  const examplePath = path.resolve(process.cwd(), 'src/templates/professional-services.sitespec.yaml');
+  const examplePath = path.resolve(process.cwd(), 'tests/fixtures/golden-veridian-peak.sitespec.yaml');
   const spec = parseSiteSpec(fs.readFileSync(examplePath, 'utf8')) as any;
 
   it('generates populated static paths snippet and mock-content dataset', async () => {
