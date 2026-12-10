@@ -50,6 +50,9 @@
   --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.65);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  font-size: 16px;
+}
 html, body {
   height: 100%;
   margin: 0;
@@ -58,6 +61,8 @@ html, body {
 }
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
   background: var(--bg);
   color: var(--text);
   display: flex;
@@ -90,7 +95,7 @@ header {
 .badge {
   background: rgba(99, 102, 241, 0.15);
   color: var(--primary);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   padding: 0.25rem 0.6rem;
   border-radius: 9999px;
   border: 1px solid rgba(99, 102, 241, 0.3);
@@ -100,7 +105,7 @@ header {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--text-muted);
   background: rgba(255,255,255,0.04);
   padding: 0.3rem 0.65rem 0.3rem 0.85rem;
@@ -145,7 +150,7 @@ header {
   border-bottom: 1px solid var(--border);
 }
 .project-switcher-title {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -180,7 +185,7 @@ header {
   border-color: var(--primary);
 }
 .project-item-name {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: #fff;
   display: flex;
@@ -188,7 +193,7 @@ header {
   gap: 0.5rem;
 }
 .project-item-meta {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 .project-switcher-footer {
@@ -225,7 +230,7 @@ header {
   display: flex;
 }
 .dev-tools-section-title {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
@@ -243,7 +248,7 @@ header {
   color: #fca5a5;
   border-radius: 8px;
   padding: 0.65rem 0.8rem;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 .new-project-error.active {
   display: block;
@@ -255,7 +260,7 @@ header {
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
   box-shadow: var(--shadow-sm);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   background: var(--surface-light);
   border: 1px solid var(--border);
@@ -288,7 +293,7 @@ header {
 .btn {
   padding: 0.5rem 1rem;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -323,7 +328,7 @@ header {
   gap: 0.45rem;
   padding: 0.5rem 0.95rem;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   background: transparent;
@@ -397,7 +402,7 @@ main {
 .viewport-btn {
   padding: 0.35rem 0.7rem;
   border-radius: 4px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -477,7 +482,7 @@ main {
 }
 .inspector-header h4 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #fafafa;
   display: flex;
@@ -493,7 +498,7 @@ main {
   gap: 1.25rem;
 }
 .inspector-breadcrumbs {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: #9a9aa6;
   display: flex;
   align-items: center;
@@ -510,7 +515,7 @@ main {
   gap: 0.4rem;
 }
 .inspector-field-group label {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: #cbd5e1;
 }
@@ -522,7 +527,7 @@ main {
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.75rem;
   color: #fff;
-  font-size: 0.85rem;
+  font-size: 1rem;
   outline: none;
   transition: border-color 0.15s ease;
 }
@@ -571,7 +576,7 @@ main {
   color: #fff;
   padding: 0 1.25rem;
   border-radius: var(--radius-md);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-family: inherit;
   transition: all 0.2s ease;
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
@@ -589,7 +594,7 @@ main {
 .refine-bar .btn-primary {
   height: 44px;
   padding: 0 1.5rem;
-  font-size: 0.92rem;
+  font-size: 1rem;
   border-radius: 8px;
   white-space: nowrap;
 }
@@ -624,7 +629,7 @@ main {
   background: #050505;
   border-top: 1px solid var(--border);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   padding: 0.75rem;
   overflow-y: auto;
   color: #cbd5e1;
@@ -654,8 +659,8 @@ main {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
   color: #fff;
-  font-size: 0.9rem;
-  line-height: 1.4;
+  font-size: 0.9375rem;
+  line-height: 1.45;
   animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transition: all 0.2s ease;
 }
@@ -664,8 +669,8 @@ main {
 .studio-toast.toast-warning { border-left: 4px solid #f59e0b; }
 .studio-toast.toast-info { border-left: 4px solid var(--primary); }
 .studio-toast-content { flex: 1; }
-.studio-toast-title { font-weight: 700; font-size: 0.85rem; margin-bottom: 2px; }
-.studio-toast-body { font-size: 0.82rem; color: #9a9aa6; }
+.studio-toast-title { font-weight: 700; font-size: 0.9375rem; margin-bottom: 2px; }
+.studio-toast-body { font-size: 0.875rem; color: #9a9aa6; }
 .studio-toast-close {
   background: none;
   border: none;
@@ -701,7 +706,7 @@ main {
 }
 .wizard-header p {
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .wizard-steps-indicator {
   display: flex;
@@ -713,7 +718,7 @@ main {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -730,7 +735,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .wizard-step-node.active .step-badge {
   background: var(--primary);
@@ -762,12 +767,12 @@ main {
   gap: 0.5rem;
 }
 .wizard-form-group label {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text);
 }
 .wizard-form-group .hint {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 .wizard-input, .wizard-select, .wizard-textarea {
@@ -776,7 +781,7 @@ main {
   color: #fff;
   padding: 0.65rem 1rem;
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-family: inherit;
 }
 .wizard-input:focus, .wizard-select:focus, .wizard-textarea:focus {
@@ -810,7 +815,7 @@ main {
   box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
 }
 .option-card h4 {
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #fff;
   margin: 0;
@@ -819,10 +824,10 @@ main {
   justify-content: space-between;
 }
 .option-card p {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .color-swatch-group {
   display: flex;

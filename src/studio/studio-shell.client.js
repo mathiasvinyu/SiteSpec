@@ -222,13 +222,13 @@ function renderProjectList() {
   const container = document.getElementById('project-list');
   if (!container) return;
   if (!availableProjects || availableProjects.length === 0) {
-    container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; padding: 0.5rem; text-align: center;">No projects discovered</div>';
+    container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.875rem; padding: 0.5rem; text-align: center;">No projects discovered</div>';
     return;
   }
 
   container.innerHTML = availableProjects.map(p => {
     const isActive = p.isCurrent || p.dir === currentStatus.workspaceDir;
-    const archetypeBadge = p.archetype ? '<span style="font-size: 0.68rem; padding: 0.15rem 0.4rem; border-radius: 4px; background: rgba(255,255,255,0.08); color: #93c5fd;">' + p.archetype + '</span>' : '';
+    const archetypeBadge = p.archetype ? '<span style="font-size: 0.75rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: rgba(255,255,255,0.08); color: #93c5fd;">' + p.archetype + '</span>' : '';
     return '<div class="project-item ' + (isActive ? 'active' : '') + '" onclick="switchProject(\'' + p.dir.replace(/\\/g, '\\\\') + '\')">' +
       '<div>' +
         '<div class="project-item-name">' + (p.name || 'Unnamed Project') + (isActive ? ' <svg class="icon h-3.5 w-3.5" style="color: #22c55e;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg>' : '') + '</div>' +
@@ -354,7 +354,7 @@ async function runPreflightAudit() {
   const deployBtn = document.getElementById('btn-deploy-action');
   if (!container) return;
 
-  container.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">Running accessibility & quality audit...</p>';
+  container.innerHTML = '<p style="color: #94a3b8; font-size: 0.9375rem;">Running accessibility & quality audit...</p>';
   pill.className = 'status-pill status-starting';
   pill.textContent = 'Auditing...';
 
@@ -377,8 +377,8 @@ async function runPreflightAudit() {
         item.style.borderLeft = check.passed ? '4px solid #10b981' : '4px solid #ef4444';
 
         const info = document.createElement('div');
-        info.innerHTML = '<strong style="color: #fff; font-size: 0.85rem;">' + (check.passed ? '✓ ' : '✗ ') + check.name + '</strong>' +
-          '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;">' + check.details + '</div>';
+        info.innerHTML = '<strong style="color: #fff; font-size: 0.9375rem;">' + (check.passed ? '✓ ' : '✗ ') + check.name + '</strong>' +
+          '<div style="color: #cbd5e1; font-size: 0.875rem; margin-top: 0.2rem;">' + check.details + '</div>';
         item.appendChild(info);
 
         const badge = document.createElement('span');
@@ -611,8 +611,8 @@ function renderCmsDriftReport(report) {
 
         const info = document.createElement('div');
         info.innerHTML = '<strong style="color: #fff;">' + field.fieldName + '</strong> ' +
-          '<span style="color: #94a3b8; font-size: 0.8rem; margin-left: 0.5rem;">(' + field.driftType + ')</span>' +
-          '<div style="color: #cbd5e1; font-size: 0.8rem; margin-top: 0.2rem;">' + (field.details || '') + '</div>';
+          '<span style="color: #94a3b8; font-size: 0.875rem; margin-left: 0.5rem;">(' + field.driftType + ')</span>' +
+          '<div style="color: #cbd5e1; font-size: 0.875rem; margin-top: 0.2rem;">' + (field.details || '') + '</div>';
         row.appendChild(info);
 
         const acceptBtn = document.createElement('button');
@@ -690,7 +690,7 @@ async function openInspectorForNode(payload) {
   breadcrumbsEl.textContent = payload.breadcrumbs ? payload.breadcrumbs.map(b => b.label).join(' > ') : (payload.node?.path?.join('.') || '');
   titleEl.textContent = '🔍 ' + (payload.node?.type || 'Section') + (payload.node?.id ? ' (' + payload.node.id + ')' : '');
 
-  fieldsContainer.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">Loading node properties...</p>';
+  fieldsContainer.innerHTML = '<p style="color: #94a3b8; font-size: 0.9375rem;">Loading node properties...</p>';
 
   try {
     const res = await fetch('/api/studio/spec-node/get', {
@@ -708,10 +708,10 @@ async function openInspectorForNode(payload) {
       btnUp.style.opacity = data.node.canMoveUp ? '1' : '0.4';
       btnDown.style.opacity = data.node.canMoveDown ? '1' : '0.4';
     } else {
-      fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.85rem;">Error: ' + (data.error || 'Failed to load node') + '</p>';
+      fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.9375rem;">Error: ' + (data.error || 'Failed to load node') + '</p>';
     }
   } catch (err) {
-    fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.85rem;">Error: ' + err.message + '</p>';
+    fieldsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.9375rem;">Error: ' + err.message + '</p>';
   }
 }
 
@@ -720,7 +720,7 @@ function renderInspectorFields(nodeState) {
   container.innerHTML = '';
 
   if (!nodeState.fields || nodeState.fields.length === 0) {
-    container.innerHTML = '<p style="color: #94a3b8; font-size: 0.85rem;">No editable content properties found for this component.</p>';
+    container.innerHTML = '<p style="color: #94a3b8; font-size: 0.9375rem;">No editable content properties found for this component.</p>';
     return;
   }
 
