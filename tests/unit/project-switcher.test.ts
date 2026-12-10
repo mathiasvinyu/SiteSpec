@@ -86,11 +86,17 @@ business:
     expect(statusData.workspaceDir).toBe(testWorkspace2);
     expect(statusData.projectName).toBe("Beta Logistics");
 
-    // 4. HTML rendered contains project switcher controls
+    // 4. HTML rendered contains project switcher controls and loads modular studio-shell.js
     const htmlRes = await fetch("http://127.0.0.1:8979/");
     const html = await htmlRes.text();
     expect(html).toContain("project-switcher-menu");
-    expect(html).toContain("switchProject");
     expect(html).toContain("refreshProjects");
+    expect(html).toContain("/studio/studio-shell.js");
+
+    const shellJsRes = await fetch("http://127.0.0.1:8979/studio/studio-shell.js");
+    expect(shellJsRes.status).toBe(200);
+    const shellJs = await shellJsRes.text();
+    expect(shellJs).toContain("switchProject");
+    expect(shellJs).toContain("refreshProjects");
   });
 });

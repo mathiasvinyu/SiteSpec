@@ -9,7 +9,7 @@
     "sitespec": "./dist/cli/sitespec.js"
   },
   "scripts": {
-    "build": "tsup && cp src/studio/preview-bridge.js dist/cli/preview-bridge.js && cp src/studio/project-panel.client.js dist/cli/project-panel.client.js && mkdir -p dist/templates dist/cli/templates dist/cli/registry/templates && cp src/templates/*.sitespec.yaml dist/templates/ && cp -r packages/astro-generator/src/templates/. dist/cli/templates/ && cp -r packages/astro-generator/src/registry/templates/. dist/cli/registry/templates/",
+    "build": "tsup && cp src/studio/preview-bridge.js dist/cli/preview-bridge.js && cp src/studio/project-panel.client.js dist/cli/project-panel.client.js && cp src/studio/studio-shell.html dist/cli/studio-shell.html && cp src/studio/studio-shell.css dist/cli/studio-shell.css && cp src/studio/studio-shell.client.js dist/cli/studio-shell.client.js && mkdir -p dist/templates dist/cli/templates dist/cli/registry/templates && cp src/templates/*.sitespec.yaml dist/templates/ && cp -r packages/astro-generator/src/templates/. dist/cli/templates/ && cp -r packages/astro-generator/src/registry/templates/. dist/cli/registry/templates/",
     "typecheck": "tsc --noEmit -p tsconfig.dev.json",
     "test": "vitest run",
     "sitespec": "tsx --tsconfig tsconfig.dev.json src/cli/sitespec.ts",

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { startStudioServer } from "../../src/studio/server.js";
+import { renderStudioShellHtml } from "../../src/studio/studio-shell.js";
 import { initializeSiteSpec } from "../../src/cli/init-command.js";
 
 describe("SiteSpec Studio Server Surface", () => {
@@ -37,9 +38,22 @@ describe("SiteSpec Studio Server Surface", () => {
       const htmlText = await htmlRes.text();
       expect(htmlText).toContain("SiteSpec");
       expect(htmlText).toContain('id="tab-project"');
+      expect(htmlText).toContain("/studio/studio-shell.css");
+      expect(htmlText).toContain("/studio/studio-shell.js");
       expect(htmlText).not.toContain('id="tab-wizard"');
       expect(htmlText).not.toContain("Discovery Wizard");
       expect(htmlText).not.toContain('id="copilot-drawer"');
+
+      // Modular Studio shell CSS and JS assets are served cleanly
+      const cssRes = await fetch("http://127.0.0.1:8976/studio/studio-shell.css");
+      expect(cssRes.status).toBe(200);
+      expect(cssRes.headers.get("content-type")).toContain("text/css");
+      expect(await cssRes.text()).toContain(".project-switcher-menu");
+
+      const shellJsRes = await fetch("http://127.0.0.1:8976/studio/studio-shell.js");
+      expect(shellJsRes.status).toBe(200);
+      expect(shellJsRes.headers.get("content-type")).toContain("application/javascript");
+      expect(await shellJsRes.text()).toContain("toggleProjectMenu");
 
       // Retired endpoints must return 404
       const buildRes = await fetch("http://127.0.0.1:8976/api/build", {
@@ -58,5 +72,23 @@ describe("SiteSpec Studio Server Surface", () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it("renders studio-shell.html with safe HTML/script escaping and zero leftover placeholders", () => {
+    const html = renderStudioShellHtml(
+      {
+        projectName: '<script>alert("$&")</script>',
+        workspaceDir: "/tmp/demo",
+        web: { state: "running" },
+        cms: { state: "stopped" }
+      },
+      [{ dir: "/tmp/demo", name: "</script><b>Demo</b>", isCurrent: true }]
+    );
+
+    expect(html).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
+    expect(html).toContain("&lt;script&gt;alert(&quot;$&amp;&quot;)&lt;/script&gt;");
+    expect(html).not.toContain('<strong id="ws-name"><script>');
+    expect(html).not.toContain("</script><b>Demo</b>");
+    expect(html).toContain("\\u003c/script\\u003e");
   });
 });
