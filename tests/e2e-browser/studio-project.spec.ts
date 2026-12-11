@@ -709,16 +709,21 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-sitesdir-'));
     const defaultRoot = path.join(tmpRoot, 'DefaultSites');
     const customRoot = path.join(tmpRoot, 'ClientProjects');
+    const oneOffRoot = path.join(tmpRoot, 'OneOffClient');
+    fs.mkdirSync(customRoot, { recursive: true });
+    fs.mkdirSync(oneOffRoot, { recursive: true });
     const configFile = path.join(tmpRoot, 'config.json');
     const initialProj = path.join(defaultRoot, 'starter-co');
     initializeSiteSpec({ name: 'Starter Co', outDir: initialProj });
 
+    let nextPickedFolder: string | null = customRoot;
     const port = 4190;
     const server = startStudioServer({
       port,
       workspaceDir: initialProj,
       sitesDir: defaultRoot,
-      configFile
+      configFile,
+      pickFolder: async () => nextPickedFolder
     });
     await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
 
@@ -726,28 +731,35 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await page.goto(`http://127.0.0.1:${port}`);
       await expect(page.locator('#ws-name')).toHaveText('Starter Co');
 
-      // 1. Open Sites Folder Settings from Dev Tools and save a custom Sites Root
+      // 1. Open Sites Folder Settings from Dev Tools and use the native "Choose…" folder picker button
       await page.locator('#btn-dev-tools').click();
       await page.locator('#btn-dev-sites-settings').click();
       await expect(page.locator('#sites-settings-modal')).toBeVisible();
-      await page.locator('#settings-sites-dir').fill(customRoot);
+      nextPickedFolder = customRoot;
+      await page.locator('#btn-browse-sites-dir').click();
+      await expect(page.locator('#settings-sites-dir')).toHaveValue(customRoot);
       await page.locator('#btn-save-sites-dir').click();
       await expect(page.locator('#sites-settings-modal')).not.toBeVisible();
 
-      // 2. Open New Project modal from the Start Screen's "Choose folder & location…" button: pre-filled with customRoot
+      // 2. Open New Project modal from Start Screen: pre-filled with customRoot, and "Choose…" lets user pick a one-off folder
       await page.locator('[data-action="open-new-project-modal"]').click();
       await expect(page.locator('#new-project-modal')).toBeVisible();
       await expect(page.locator('#new-project-location')).toHaveValue(customRoot);
       await page.locator('#new-project-name').fill('Cedar Roasters');
       await expect(page.locator('#new-project-path-preview')).toContainText(path.join(customRoot, 'cedar-roasters'));
+
+      nextPickedFolder = oneOffRoot;
+      await page.locator('#btn-browse-new-project-location').click();
+      await expect(page.locator('#new-project-location')).toHaveValue(oneOffRoot);
+      await expect(page.locator('#new-project-path-preview')).toContainText(path.join(oneOffRoot, 'cedar-roasters'));
       await page.locator('#btn-confirm-new-project').click();
 
-      // 3. Project is created at the custom destination and persisted in config
+      // 3. Project is created at the picked destination and default Sites folder remains customRoot in config
       await expect(page.locator('#ws-name')).toHaveText('Cedar Roasters');
-      expect(fs.existsSync(path.join(customRoot, 'cedar-roasters', 'sitespec.yaml'))).toBe(true);
+      expect(fs.existsSync(path.join(oneOffRoot, 'cedar-roasters', 'sitespec.yaml'))).toBe(true);
       const savedCfg = JSON.parse(fs.readFileSync(configFile, 'utf8'));
       expect(savedCfg.sitesDir).toBe(customRoot);
-      expect(savedCfg.recentProjects).toContain(path.join(customRoot, 'cedar-roasters'));
+      expect(savedCfg.recentProjects).toContain(path.join(oneOffRoot, 'cedar-roasters'));
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpRoot, { recursive: true, force: true });

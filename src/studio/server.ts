@@ -30,6 +30,7 @@ import {
   expandHomePath,
   formatDisplayPath
 } from "./user-config.js";
+import { FolderPickerUnavailableError, pickNativeFolder } from "./folder-picker.js";
 
 export interface StudioServerOptions {
   port?: number;
@@ -47,6 +48,8 @@ export interface StudioServerOptions {
   sitesDir?: string;
   /** Injectable config file path (defaults to ~/.sitespec/config.json; tests use a temp file). */
   configFile?: string;
+  /** Injectable native folder picker (defaults to macOS/Windows/Linux OS dialog; tests pass a fake). */
+  pickFolder?: (initialDir?: string, prompt?: string) => Promise<string | null>;
 }
 
 export function startStudioServer(options: StudioServerOptions = {}): http.Server {
@@ -462,6 +465,38 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           return sendJson(400, { success: false, code: err.code, error: err.message });
         }
         return sendJson(400, { success: false, error: err.message });
+      }
+    }
+
+    if (url.pathname === "/api/studio/settings/pick-folder" && req.method === "POST") {
+      try {
+        const bodyStr = await readBody();
+        const body = bodyStr ? JSON.parse(bodyStr) : {};
+        const rawInit = typeof body.initialDir === "string" && body.initialDir.trim() ? body.initialDir.trim() : getActiveSitesDir();
+        let resolvedInit = getActiveSitesDir();
+        try {
+          resolvedInit = expandHomePath(rawInit);
+        } catch {
+          resolvedInit = getActiveSitesDir();
+        }
+        const prompt = typeof body.prompt === "string" && body.prompt.trim() ? body.prompt.trim().slice(0, 120) : "Choose Sites folder";
+        const picker = options.pickFolder ?? pickNativeFolder;
+        const picked = await picker(resolvedInit, prompt);
+        if (!picked) {
+          return sendJson(200, { success: true, cancelled: true });
+        }
+        const abs = path.resolve(picked);
+        return sendJson(200, {
+          success: true,
+          cancelled: false,
+          path: abs,
+          displayPath: formatDisplayPath(abs)
+        });
+      } catch (err: any) {
+        if (err instanceof FolderPickerUnavailableError) {
+          return sendJson(501, { success: false, code: "PICKER_UNAVAILABLE", error: err.message });
+        }
+        return sendJson(500, { success: false, error: err.message || "Could not open folder chooser." });
       }
     }
 

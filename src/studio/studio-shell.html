@@ -310,7 +310,13 @@
         </div>
         <div class="inspector-field-group">
           <label for="new-project-location">Save location (parent folder)</label>
-          <input type="text" id="new-project-location" placeholder="~/SiteSpec Sites" oninput="newProjectLocationTouched=true; updateNewProjectPathPreview()" onkeydown="if(event.key==='Enter') submitNewProject()">
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <input type="text" id="new-project-location" style="flex: 1; min-width: 0;" placeholder="~/SiteSpec Sites" oninput="newProjectLocationTouched=true; updateNewProjectPathPreview()" onkeydown="if(event.key==='Enter') submitNewProject()">
+            <button id="btn-browse-new-project-location" type="button" class="btn btn-secondary" data-action="browse-new-project-location" data-tooltip="Open native folder picker" onclick="browseForFolder('new-project-location', this, 'new-project')">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+              Choose…
+            </button>
+          </div>
         </div>
         <div id="new-project-path-preview" style="font-size: 0.875rem; color: var(--text-muted); background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; word-break: break-all;"></div>
         <label style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.875rem; color: #e4e4e7; cursor: pointer;">
@@ -338,7 +344,13 @@
       <div id="sites-settings-error" class="new-project-error" role="alert" style="margin-bottom: 0.75rem;"></div>
       <div class="inspector-field-group" style="margin-bottom: 0.75rem;">
         <label for="settings-sites-dir">Default Sites folder</label>
-        <input type="text" id="settings-sites-dir" placeholder="~/SiteSpec Sites" oninput="settingsSitesDirTouched=true" onkeydown="if(event.key==='Enter') saveSitesSettings()">
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="text" id="settings-sites-dir" style="flex: 1; min-width: 0;" placeholder="~/SiteSpec Sites" oninput="settingsSitesDirTouched=true" onkeydown="if(event.key==='Enter') saveSitesSettings()">
+          <button id="btn-browse-sites-dir" type="button" class="btn btn-secondary" data-action="browse-sites-dir" data-tooltip="Open native folder picker" onclick="browseForFolder('settings-sites-dir', this, 'settings')">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
+            Choose…
+          </button>
+        </div>
       </div>
       <p id="settings-sites-meta" style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5; margin-bottom: 1.25rem;"></p>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.65rem; flex-wrap: wrap;">

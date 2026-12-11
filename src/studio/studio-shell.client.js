@@ -238,6 +238,55 @@ function closeSitesSettingsModal() {
   if (modal) modal.style.display = 'none';
 }
 
+async function browseForFolder(inputId, btn, targetKind) {
+  const input = document.getElementById(inputId);
+  const errBox = document.getElementById(targetKind === 'new-project' ? 'new-project-error' : 'sites-settings-error');
+  if (errBox) { errBox.textContent = ''; errBox.classList.remove('active'); }
+
+  const originalHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.textContent = 'Choosing…';
+  }
+  try {
+    const initialDir = input ? input.value.trim() : '';
+    const prompt = targetKind === 'new-project' ? 'Choose parent folder for new project' : 'Choose default Sites folder';
+    const res = await fetch('/api/studio/settings/pick-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initialDir: initialDir || undefined, prompt })
+    });
+    const data = await res.json();
+    if (res.status === 200 && data.success) {
+      if (!data.cancelled && data.path && input) {
+        input.value = data.displayPath || data.path;
+        if (targetKind === 'new-project') {
+          newProjectLocationTouched = true;
+          updateNewProjectPathPreview();
+        } else {
+          settingsSitesDirTouched = true;
+        }
+        input.focus();
+      }
+    } else if (errBox) {
+      errBox.textContent = data.error || 'Could not open folder picker. You can type or paste a folder path directly.';
+      errBox.classList.add('active');
+    }
+  } catch (err) {
+    if (errBox) {
+      errBox.textContent = err.message || 'Could not open folder picker.';
+      errBox.classList.add('active');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.innerHTML = originalHtml;
+    }
+  }
+}
+
 async function saveSitesSettings() {
   const input = document.getElementById('settings-sites-dir');
   const errBox = document.getElementById('sites-settings-error');
