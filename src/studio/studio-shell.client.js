@@ -486,6 +486,12 @@ function goToStartScreen() {
   }
 }
 
+window.setStudioStartScreenMode = function setStudioStartScreenMode(isStart) {
+  if (document && document.body) {
+    document.body.classList.toggle('on-start-screen', Boolean(isStart));
+  }
+};
+
 function openProjectTab(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('project-switcher-menu');

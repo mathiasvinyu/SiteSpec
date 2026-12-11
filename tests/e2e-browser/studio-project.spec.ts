@@ -245,22 +245,26 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await page.locator('[data-action="create"]').click();
       await expect(page.locator('#tab-project .pj-header h2')).toHaveText('Northwind Freight');
 
-      // 1. Brief: add audience and goal
+      // 1. Brief: expand collapsible add-audience and add-goal forms
+      await page.locator('[data-action="toggle-add-audience"]').click();
       await page.locator('[data-field="newAudienceName"]').fill('Fleet Managers');
       await page.locator('[data-field="newAudienceNeeds"]').fill('Guaranteed transit times, Clear pricing');
       await page.locator('[data-action="add-audience"]').click();
       await expect(page.locator('.pj-notice')).toContainText('Audience "Fleet Managers" added');
 
+      await page.locator('[data-action="toggle-add-goal"]').click();
       await page.locator('[data-field="newGoalName"]').fill('Request freight quote');
       await page.locator('[data-action="add-goal"]').click();
       await expect(page.locator('.pj-notice')).toContainText('Goal "Request freight quote" added');
 
-      // 2. Research: add manual source and finding
+      // 2. Research: expand collapsible add-source and add-finding forms
       await page.locator('[data-stage="research"]').click();
+      await page.locator('[data-action="toggle-add-source"]').click();
       await page.locator('[data-field="newSourceTitle"]').fill('Fleet Manager Interviews');
       await page.locator('[data-action="add-source"]').click();
       await expect(page.locator('.pj-notice')).toContainText('Research source added');
 
+      await page.locator('[data-action="toggle-add-finding"]').click();
       await page.locator('[data-field="newFindingStatement"]').fill('Fleet managers verify SLA windows before calling.');
       await page.locator('[data-action="add-finding"]').click();
       await expect(page.locator('.pj-notice')).toContainText('Research finding added');
@@ -331,9 +335,8 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     try {
       await page.goto(studio.url);
 
-      // 1. Top-level + New Project button is immediately visible (not buried in dropdown)
-      const newProjBtn = page.locator('#btn-new-project');
-      await expect(newProjBtn).toBeVisible();
+      // 1. Header stays uncluttered (no duplicate New Project button next to Project switcher); Dev Tools stays closed
+      await expect(page.locator('#btn-new-project')).toHaveCount(0);
       await expect(page.locator('#dev-tools-menu')).not.toBeVisible();
 
       // 2. Open Dev Tools dropdown cleanly
@@ -341,8 +344,9 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await expect(page.locator('#dev-tools-menu')).toBeVisible();
       await expect(page.locator('#btn-cms-admin')).toBeVisible();
 
-      // 3. Create a brand-new sibling project from the top-level button
-      await newProjBtn.click();
+      // 3. Create a brand-new sibling project via the Project Switcher's New Project action
+      await page.locator('.workspace-indicator').click();
+      await page.locator('#btn-switcher-new-project').click();
       await expect(page.locator('#new-project-modal')).toBeVisible();
       await page.locator('#new-project-name').fill('Harbor Bakery');
       await expect(page.locator('#new-project-folder')).toHaveValue('harbor-bakery');
@@ -630,10 +634,11 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await page.goto(`http://127.0.0.1:${port}/?view=project`);
       await expect(page.locator('[data-stage="structure"]')).toBeVisible();
 
-      // Open Structure stage, configure BYOK session key directly in the Structure assistant card
+      // Open Structure stage, expand optional BYOK assistant bar, and configure session key
       await page.locator('[data-stage="structure"]').click();
       const structCard = page.locator('[data-section="structure-assistant"]');
       await expect(structCard).toBeVisible();
+      await structCard.locator('[data-action="toggle-assistant"]').click();
       await structCard.locator('[data-field="apiKey"]').fill('sk-ant-playwright-session-key-12345');
       await structCard.locator('[data-action="save-key"]').click();
       await expect(structCard.locator('[data-usage="true"]')).toContainText('Key set for this session');
@@ -729,8 +734,8 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await page.locator('#btn-save-sites-dir').click();
       await expect(page.locator('#sites-settings-modal')).not.toBeVisible();
 
-      // 2. Open + New Project modal: Location is pre-filled with customRoot and shows live destination preview
-      await page.locator('#btn-new-project').click();
+      // 2. Open New Project modal from the Start Screen's "Choose folder & location…" button: pre-filled with customRoot
+      await page.locator('[data-action="open-new-project-modal"]').click();
       await expect(page.locator('#new-project-modal')).toBeVisible();
       await expect(page.locator('#new-project-location')).toHaveValue(customRoot);
       await page.locator('#new-project-name').fill('Cedar Roasters');
@@ -959,8 +964,10 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
 
     try {
-      // 1. Default landing URL "/" always lands on Start a new project + Recent projects underneath
+      // 1. Default landing URL "/" always lands on calm Start Screen (workspace tabs hidden) + Recent projects underneath
       await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('body')).toHaveClass(/on-start-screen/);
+      await expect(page.locator('.header-tabs')).toBeHidden();
       await expect(page.locator('[data-section="start-create"] h2')).toHaveText('Start a new project');
       const recentSection = page.locator('[data-section="recent-projects"]');
       await expect(recentSection).toBeVisible();
@@ -968,10 +975,17 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       await expect(recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Alpha Roasters' })).toBeVisible();
       await expect(recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Beta Studio' })).toBeVisible();
 
-      // 2. Clicking a recent project opens it directly in the 7-stage workflow
+      // 2. Clicking a recent project opens it directly in the 7-stage workflow, revealing merged header tabs, collapsible stage checks, and human card titles
       await recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Beta Studio' }).click();
       await expect(page.locator('.pj-header h2')).toHaveText('Beta Studio');
       await expect(page.locator('#ws-name')).toHaveText('Beta Studio');
+      await expect(page.locator('body')).not.toHaveClass(/on-start-screen/);
+      await expect(page.locator('.header-tabs')).toBeVisible();
+      await expect(page.locator('.pj-checks')).toHaveCount(0);
+      await page.locator('[data-action="toggle-stage-checks"]').click();
+      await expect(page.locator('.pj-checks')).toBeVisible();
+      await expect(page.locator('[data-audience-id] strong').first()).toHaveText('Audience #1');
+      await expect(page.locator('[data-audience-id] .pj-id-chip').first()).toBeVisible();
 
       // 3. Clicking the top-left SiteSpec logo returns cleanly to the Start Screen
       await page.locator('header .logo').click();

@@ -286,6 +286,7 @@ describe("the research assistant on screen", () => {
     const s = await openScreen(dir);
     await s.ready();
     await s.click(s.stage("research"));
+    await s.click(s.action("toggle-assistant"));
 
     s.type(s.field("apiKey"), KEY);
     await s.click(s.action("save-key"));
@@ -688,11 +689,13 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     await s.click(s.action("save-brief-profile"));
     expect(spec().site.tagline).toBe("Industrial logistics with guaranteed transit windows");
 
+    await s.click(s.action("toggle-add-audience"));
     s.type(s.field("newAudienceName"), "Operations Directors");
     s.type(s.field("newAudienceNeeds"), "Predictable lead times, SLA guarantees");
     await s.click(s.action("add-audience"));
     expect(spec().site.audiences.some((a: any) => a.name === "Operations Directors")).toBe(true);
 
+    await s.click(s.action("toggle-add-goal"));
     s.type(s.field("newGoalName"), "Download SLA specification");
     await s.click(s.action("add-goal"));
     expect(spec().site.goals.some((g: any) => g.name === "Download SLA specification")).toBe(true);
@@ -700,12 +703,14 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     // 2. Research stage: add manual source & finding
     await s.click(s.stage("research"));
     expect(s.q((e) => e.attrs["data-section"] === "research-sources")).toBeTruthy();
+    await s.click(s.action("toggle-add-source"));
     s.type(s.field("newSourceTitle"), "Q4 Customer Calls");
     s.type(s.field("newSourceNotes"), "Interviewed 8 fleet buyers on contract criteria.");
     await s.click(s.action("add-source"));
     const addedSrc = spec().research.sources.find((x: any) => x.title === "Q4 Customer Calls");
     expect(addedSrc).toBeTruthy();
 
+    await s.click(s.action("toggle-add-finding"));
     s.type(s.field("newFindingStatement"), "Buyers compare SLA penalties before requesting a quote.");
     s.type(s.field("newFindingImplication"), "Dedicate a Services page detailing SLA guarantees.");
     await s.click(s.q((e) => e.attrs["data-new-finding-source"] === addedSrc.id)!);
@@ -969,9 +974,10 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     const s = await openScreen(dir);
     await s.ready();
 
-    // Navigate directly to Structure and set session BYOK key right there
+    // Navigate directly to Structure, expand optional BYOK assistant bar, and set session key
     await s.click(s.stage("structure"));
     expect(s.q((e) => e.attrs["data-section"] === "structure-assistant")).toBeTruthy();
+    await s.click(s.action("toggle-assistant"));
     s.type(s.field("apiKey"), KEY);
     await s.click(s.action("save-key"));
     expect(s.text()).toMatch(/Key set for this session/);

@@ -88,6 +88,9 @@
     recentProjects: isStudioBrowserShell ? win.__SITESPEC_INITIAL_PROJECTS__.slice() : [],
     selected: null,
     userPicked: false,
+    stageChecksOpen: {},
+    openAddForms: {},
+    openAssistants: {},
     error: null,
     notice: '',
     busy: false,
@@ -222,6 +225,13 @@
 
   function todoHint(val) {
     return String(val || '').replace(/^TODO:?\s*/i, '').trim();
+  }
+
+  function friendlyTitle(raw, fallback, maxLen) {
+    var clean = String(raw || '').trim();
+    if (!clean || isTodoText(clean)) return fallback;
+    if (maxLen && clean.length > maxLen) return clean.slice(0, maxLen - 1).trimEnd() + '\u2026';
+    return clean;
   }
 
   function clearTodoOnFocus(setVal) {
@@ -530,6 +540,7 @@
       if (res && res.status === 200) {
         state.drafts.newAudienceName = '';
         state.drafts.newAudienceNeeds = '';
+        state.openAddForms.audience = false;
         state.notice = 'Audience "' + name + '" added.';
         render();
       }
@@ -577,6 +588,7 @@
     edit([{ op: 'upsert', path: ['site', 'goals'], value: { id: id, name: name, priority: state.drafts.newGoalPriority || 'secondary', targetPageId: targetPageId } }]).then(function (res) {
       if (res && res.status === 200) {
         state.drafts.newGoalName = '';
+        state.openAddForms.goal = false;
         state.notice = 'Goal "' + name + '" added.';
         render();
       }
@@ -635,6 +647,7 @@
         state.drafts.newSourceDate = '';
         state.drafts.newSourceParticipants = '';
         state.drafts.newSourceNotes = '';
+        state.openAddForms.source = false;
         state.notice = 'Research source added.';
         render();
       }
@@ -702,6 +715,7 @@
         state.drafts.newFindingImplication = '';
         state.drafts.newFindingSourceIds = [];
         state.drafts.newFindingAudienceIds = [];
+        state.openAddForms.finding = false;
         state.notice = 'Research finding added.';
         render();
       }
@@ -931,6 +945,9 @@
     state.showStartScreen = false;
     state.selected = null;
     state.userPicked = false;
+    state.stageChecksOpen = {};
+    state.openAddForms = {};
+    state.openAssistants = {};
     state.error = null;
     state.notice = '';
     state.selectedSection = null;
@@ -1032,7 +1049,11 @@
     var shell = el('div', { className: 'pj-shell' });
     root.appendChild(shell);
 
-    if (state.noProject || state.showStartScreen) { shell.appendChild(renderCreate()); return; }
+    var showingStart = Boolean(state.noProject || state.showStartScreen);
+    if (typeof win.setStudioStartScreenMode === 'function') {
+      win.setStudioStartScreenMode(showingStart);
+    }
+    if (showingStart) { shell.appendChild(renderCreate()); return; }
     if (!state.project) { shell.appendChild(el('div', { className: 'pj-empty', text: state.error ? state.error.message : 'Loading the project\u2026' })); return; }
 
     shell.appendChild(renderRail());
@@ -1507,14 +1528,15 @@
       el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-brief-profile' }, text: 'Save brief profile', disabled: state.busy, on: { click: saveBriefProfile } })
     ]);
 
-    var audRows = (r.audiences || []).map(function (aud) {
+    var audRows = (r.audiences || []).map(function (aud, idx) {
       var d = state.audienceDrafts[aud.id] || {};
       var curName = 'name' in d ? d.name : aud.name;
       var curNeeds = 'needs' in d ? d.needs : (aud.needs || []).join(', ');
       return el('div', { className: 'pj-subcard', attrs: { 'data-audience-id': aud.id } }, [
         el('div', { className: 'pj-live-head' }, [
-          el('strong', { text: aud.id }),
-          el('span', { className: 'pj-muted', text: aud.pageIds.length ? 'Served by ' + aud.pageIds.length + ' page(s)' : 'Not served by any page yet' })
+          el('strong', { text: friendlyTitle(curName, 'Audience #' + (idx + 1), 64) }),
+          el('span', { className: 'pj-muted', text: aud.pageIds.length ? 'Served by ' + aud.pageIds.length + ' page(s)' : 'Not served by any page yet' }),
+          el('code', { className: 'pj-id-chip', text: aud.id })
         ]),
         el('input', {
           className: 'pj-input',
@@ -1546,29 +1568,40 @@
       ]);
     });
 
+    var addAudienceBlock = state.openAddForms.audience
+      ? el('div', { className: 'pj-subcard', attrs: { 'data-add-form': 'audience' } }, [
+          el('strong', { text: 'New audience' }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Audience name (e.g. Operations managers)', 'data-field': 'newAudienceName' }, value: state.drafts.newAudienceName, on: { input: function (e) { state.drafts.newAudienceName = e.target.value; } } }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Key needs, separated by commas', 'data-field': 'newAudienceNeeds' }, value: state.drafts.newAudienceNeeds, on: { input: function (e) { state.drafts.newAudienceNeeds = e.target.value; } } }),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-audience' }, text: '+ Add audience', disabled: state.busy, on: { click: addAudience } }),
+            el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'cancel-add-audience' }, text: 'Cancel', on: { click: function () { state.openAddForms.audience = false; render(); } } })
+          ])
+        ])
+      : el('button', {
+          className: 'pj-btn pj-add-trigger',
+          attrs: { type: 'button', 'data-action': 'toggle-add-audience' },
+          text: '+ Add audience',
+          on: { click: function () { state.openAddForms.audience = true; render(); } }
+        });
+
     var audiencesCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-audiences' } }, [
       el('h3', { text: 'Target audiences' }),
       el('p', { className: 'pj-muted', text: 'List the real groups of people visiting this site and what they need to accomplish.' })
-    ].concat(audRows).concat([
-      el('div', { className: 'pj-subcard' }, [
-        el('strong', { text: 'Add audience' }),
-        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Audience name (e.g. Operations managers)', 'data-field': 'newAudienceName' }, value: state.drafts.newAudienceName, on: { input: function (e) { state.drafts.newAudienceName = e.target.value; } } }),
-        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Key needs, separated by commas', 'data-field': 'newAudienceNeeds' }, value: state.drafts.newAudienceNeeds, on: { input: function (e) { state.drafts.newAudienceNeeds = e.target.value; } } }),
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-audience' }, text: '+ Add audience', disabled: state.busy, on: { click: addAudience } })
-      ])
-    ]));
+    ].concat(audRows).concat([addAudienceBlock]));
 
     var pageOpts = (r.pages || []).map(function (p) { return [p.id, (p.title || p.id) + ' (' + p.path + ')']; });
     var priorityOpts = [['primary', 'Primary'], ['secondary', 'Secondary']];
-    var goalRows = (r.goals || []).map(function (goal) {
+    var goalRows = (r.goals || []).map(function (goal, idx) {
       var d = state.goalDrafts[goal.id] || {};
       var curName = 'name' in d ? d.name : goal.name;
       var curPriority = 'priority' in d ? d.priority : goal.priority;
       var curTarget = 'targetPageId' in d ? d.targetPageId : (goal.targetPageId || (pageOpts[0] && pageOpts[0][0]) || '');
       return el('div', { className: 'pj-subcard', attrs: { 'data-goal-id': goal.id } }, [
         el('div', { className: 'pj-live-head' }, [
-          el('strong', { text: goal.id }),
-          el('span', { className: 'pj-muted', text: goal.supportingPageIds.length ? 'Supported by ' + goal.supportingPageIds.length + ' page(s)' : 'No supporting page yet' })
+          el('strong', { text: friendlyTitle(curName, 'Goal #' + (idx + 1), 64) }),
+          el('span', { className: 'pj-muted', text: goal.supportingPageIds.length ? 'Supported by ' + goal.supportingPageIds.length + ' page(s)' : 'No supporting page yet' }),
+          el('code', { className: 'pj-id-chip', text: goal.id })
         ]),
         el('input', {
           className: 'pj-input',
@@ -1594,20 +1627,30 @@
     });
 
     var newGoalTarget = state.drafts.newGoalTargetPage || (pageOpts[0] && pageOpts[0][0]) || '';
+    var addGoalBlock = state.openAddForms.goal
+      ? el('div', { className: 'pj-subcard', attrs: { 'data-add-form': 'goal' } }, [
+          el('strong', { text: 'New goal' }),
+          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Goal name (e.g. Request a technical consultation)', 'data-field': 'newGoalName' }, value: state.drafts.newGoalName, on: { input: function (e) { state.drafts.newGoalName = e.target.value; } } }),
+          el('div', { className: 'pj-tok-grid' }, [
+            makeSelect(priorityOpts, state.drafts.newGoalPriority, { 'data-field': 'newGoalPriority' }, function (e) { state.drafts.newGoalPriority = e.target.value; }),
+            makeSelect(pageOpts, newGoalTarget, { 'data-field': 'newGoalTargetPage' }, function (e) { state.drafts.newGoalTargetPage = e.target.value; })
+          ]),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-goal' }, text: '+ Add goal', disabled: state.busy, on: { click: addGoal } }),
+            el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'cancel-add-goal' }, text: 'Cancel', on: { click: function () { state.openAddForms.goal = false; render(); } } })
+          ])
+        ])
+      : el('button', {
+          className: 'pj-btn pj-add-trigger',
+          attrs: { type: 'button', 'data-action': 'toggle-add-goal' },
+          text: '+ Add goal',
+          on: { click: function () { state.openAddForms.goal = true; render(); } }
+        });
+
     var goalsCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'brief-goals' } }, [
       el('h3', { text: 'Site goals' }),
       el('p', { className: 'pj-muted', text: 'Define the concrete outcomes this site must drive and the pages where visitors convert.' })
-    ].concat(goalRows).concat([
-      el('div', { className: 'pj-subcard' }, [
-        el('strong', { text: 'Add goal' }),
-        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Goal name (e.g. Request a technical consultation)', 'data-field': 'newGoalName' }, value: state.drafts.newGoalName, on: { input: function (e) { state.drafts.newGoalName = e.target.value; } } }),
-        el('div', { className: 'pj-tok-grid' }, [
-          makeSelect(priorityOpts, state.drafts.newGoalPriority, { 'data-field': 'newGoalPriority' }, function (e) { state.drafts.newGoalPriority = e.target.value; }),
-          makeSelect(pageOpts, newGoalTarget, { 'data-field': 'newGoalTargetPage' }, function (e) { state.drafts.newGoalTargetPage = e.target.value; })
-        ]),
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-goal' }, text: '+ Add goal', disabled: state.busy, on: { click: addGoal } })
-      ])
-    ]));
+    ].concat(goalRows).concat([addGoalBlock]));
 
     return [profileCard, audiencesCard, goalsCard];
   }
@@ -1621,7 +1664,7 @@
     var findings = r.findings || [];
     var audiences = r.audiences || [];
 
-    var srcRows = sources.map(function (src) {
+    var srcRows = sources.map(function (src, idx) {
       var d = state.sourceDrafts[src.id] || {};
       var curTitle = 'title' in d ? d.title : src.title;
       var curType = 'type' in d ? d.type : src.type;
@@ -1629,7 +1672,11 @@
       var curParticipants = 'participants' in d ? d.participants : (src.participants || '');
       var curNotes = 'notes' in d ? d.notes : (src.notes || '');
       return el('div', { className: 'pj-subcard', attrs: { 'data-source-id': src.id } }, [
-        el('strong', { text: src.id }),
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: friendlyTitle(curTitle, 'Source #' + (idx + 1), 64) }),
+          el('span', {}),
+          el('code', { className: 'pj-id-chip', text: src.id })
+        ]),
         el('div', { className: 'pj-tok-grid' }, [
           el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-source-title': src.id }, value: curTitle, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).title = e.target.value; }, keydown: onEnterKey(function () { saveSource(src); }) } }),
           makeSelect(SOURCE_TYPES, curType, { 'data-source-type': src.id }, function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).type = e.target.value; }),
@@ -1645,23 +1692,33 @@
       ]);
     });
 
+    var addSourceBlock = state.openAddForms.source
+      ? el('div', { className: 'pj-subcard', attrs: { 'data-add-form': 'source' } }, [
+          el('strong', { text: 'New research source' }),
+          el('div', { className: 'pj-tok-grid' }, [
+            el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-field': 'newSourceTitle' }, value: state.drafts.newSourceTitle, on: { input: function (e) { state.drafts.newSourceTitle = e.target.value; } } }),
+            makeSelect(SOURCE_TYPES, state.drafts.newSourceType, { 'data-field': 'newSourceType' }, function (e) { state.drafts.newSourceType = e.target.value; }),
+            el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD (optional)', 'data-field': 'newSourceDate' }, value: state.drafts.newSourceDate, on: { input: function (e) { state.drafts.newSourceDate = e.target.value; } } })
+          ]),
+          el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Summary notes (optional)', 'data-field': 'newSourceNotes' }, value: state.drafts.newSourceNotes, on: { input: function (e) { state.drafts.newSourceNotes = e.target.value; } } }),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-source' }, text: '+ Add source', disabled: state.busy, on: { click: addSource } }),
+            el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'cancel-add-source' }, text: 'Cancel', on: { click: function () { state.openAddForms.source = false; render(); } } })
+          ])
+        ])
+      : el('button', {
+          className: 'pj-btn pj-add-trigger',
+          attrs: { type: 'button', 'data-action': 'toggle-add-source' },
+          text: '+ Add research source',
+          on: { click: function () { state.openAddForms.source = true; render(); } }
+        });
+
     var sourcesCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'research-sources' } }, [
       el('h3', { text: 'Research sources' }),
       el('p', { className: 'pj-muted', text: 'Record where your evidence came from—interviews, workshops, surveys, analytics, or competitor scans.' })
-    ].concat(srcRows).concat([
-      el('div', { className: 'pj-subcard' }, [
-        el('strong', { text: 'Add research source' }),
-        el('div', { className: 'pj-tok-grid' }, [
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Source title', 'data-field': 'newSourceTitle' }, value: state.drafts.newSourceTitle, on: { input: function (e) { state.drafts.newSourceTitle = e.target.value; } } }),
-          makeSelect(SOURCE_TYPES, state.drafts.newSourceType, { 'data-field': 'newSourceType' }, function (e) { state.drafts.newSourceType = e.target.value; }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'YYYY-MM-DD (optional)', 'data-field': 'newSourceDate' }, value: state.drafts.newSourceDate, on: { input: function (e) { state.drafts.newSourceDate = e.target.value; } } })
-        ]),
-        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Summary notes (optional)', 'data-field': 'newSourceNotes' }, value: state.drafts.newSourceNotes, on: { input: function (e) { state.drafts.newSourceNotes = e.target.value; } } }),
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-source' }, text: '+ Add source', disabled: state.busy, on: { click: addSource } })
-      ])
-    ]));
+    ].concat(srcRows).concat([addSourceBlock]));
 
-    var findingRows = findings.map(function (f) {
+    var findingRows = findings.map(function (f, idx) {
       var d = state.findingDrafts[f.id] || {};
       var curStmt = 'statement' in d ? d.statement : f.statement;
       var curConf = 'confidence' in d ? d.confidence : f.confidence;
@@ -1670,8 +1727,9 @@
       var curAudIds = 'audienceIds' in d ? d.audienceIds : (f.audienceIds || []);
       return el('div', { className: 'pj-subcard', attrs: { 'data-finding-id': f.id } }, [
         el('div', { className: 'pj-live-head' }, [
-          el('strong', { text: f.id }),
-          el('span', { className: 'pj-muted', text: f.citedByPageIds.length ? 'Cited on ' + f.citedByPageIds.length + ' page(s)' : 'Not cited on any page yet' })
+          el('strong', { text: friendlyTitle(curStmt, 'Finding #' + (idx + 1), 68) }),
+          el('span', { className: 'pj-muted', text: f.citedByPageIds.length ? 'Cited on ' + f.citedByPageIds.length + ' page(s)' : 'Not cited on any page yet' }),
+          el('code', { className: 'pj-id-chip', text: f.id })
         ]),
         el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Observed finding', 'data-finding-statement': f.id }, value: curStmt, on: { focus: clearTodoOnFocus(function (v) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = v; }), input: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; }, change: function (e) { (state.findingDrafts[f.id] = state.findingDrafts[f.id] || {}).statement = e.target.value; } } }),
         el('div', { className: 'pj-tok-grid' }, [
@@ -1704,40 +1762,50 @@
       ]);
     });
 
+    var addFindingBlock = state.openAddForms.finding
+      ? el('div', { className: 'pj-subcard', attrs: { 'data-add-form': 'finding' } }, [
+          el('strong', { text: 'New finding' }),
+          el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'What did the research show?', 'data-field': 'newFindingStatement' }, value: state.drafts.newFindingStatement, on: { input: function (e) { state.drafts.newFindingStatement = e.target.value; } } }),
+          el('div', { className: 'pj-tok-grid' }, [
+            makeSelect(CONFIDENCE_LEVELS, state.drafts.newFindingConfidence, { 'data-field': 'newFindingConfidence' }, function (e) { state.drafts.newFindingConfidence = e.target.value; }),
+            el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'What does this mean for the site?', 'data-field': 'newFindingImplication' }, value: state.drafts.newFindingImplication, on: { input: function (e) { state.drafts.newFindingImplication = e.target.value; } } })
+          ]),
+          el('div', { className: 'pj-field-label', text: 'Sources' }),
+          el('div', { className: 'pj-row' }, sources.map(function (src) {
+            var active = state.drafts.newFindingSourceIds.indexOf(src.id) !== -1;
+            return el('button', {
+              className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+              attrs: { 'aria-pressed': String(active), 'data-new-finding-source': src.id },
+              text: (active ? '\u2713 ' : '+ ') + src.title,
+              on: { click: function () { state.drafts.newFindingSourceIds = toggleInArray(state.drafts.newFindingSourceIds, src.id); render(); } }
+            });
+          })),
+          el('div', { className: 'pj-field-label', text: 'Audiences' }),
+          el('div', { className: 'pj-row' }, audiences.map(function (aud) {
+            var active = state.drafts.newFindingAudienceIds.indexOf(aud.id) !== -1;
+            return el('button', {
+              className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
+              attrs: { 'aria-pressed': String(active), 'data-new-finding-audience': aud.id },
+              text: (active ? '\u2713 ' : '+ ') + aud.name,
+              on: { click: function () { state.drafts.newFindingAudienceIds = toggleInArray(state.drafts.newFindingAudienceIds, aud.id); render(); } }
+            });
+          })),
+          el('div', { className: 'pj-row' }, [
+            el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-finding' }, text: '+ Add finding', disabled: state.busy, on: { click: addFinding } }),
+            el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'cancel-add-finding' }, text: 'Cancel', on: { click: function () { state.openAddForms.finding = false; render(); } } })
+          ])
+        ])
+      : el('button', {
+          className: 'pj-btn pj-add-trigger',
+          attrs: { type: 'button', 'data-action': 'toggle-add-finding' },
+          text: '+ Add finding manually',
+          on: { click: function () { state.openAddForms.finding = true; render(); } }
+        });
+
     var findingsCard = el('div', { className: 'pj-card', attrs: { 'data-section': 'research-findings' } }, [
       el('h3', { text: 'Research findings' }),
       el('p', { className: 'pj-muted', text: 'Author observed facts manually or accept quote-verified proposals from the assistant below. Every finding can be cited in Structure.' })
-    ].concat(findingRows).concat([
-      el('div', { className: 'pj-subcard' }, [
-        el('strong', { text: 'Add finding manually' }),
-        el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'What did the research show?', 'data-field': 'newFindingStatement' }, value: state.drafts.newFindingStatement, on: { input: function (e) { state.drafts.newFindingStatement = e.target.value; } } }),
-        el('div', { className: 'pj-tok-grid' }, [
-          makeSelect(CONFIDENCE_LEVELS, state.drafts.newFindingConfidence, { 'data-field': 'newFindingConfidence' }, function (e) { state.drafts.newFindingConfidence = e.target.value; }),
-          el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'What does this mean for the site?', 'data-field': 'newFindingImplication' }, value: state.drafts.newFindingImplication, on: { input: function (e) { state.drafts.newFindingImplication = e.target.value; } } })
-        ]),
-        el('div', { className: 'pj-field-label', text: 'Sources' }),
-        el('div', { className: 'pj-row' }, sources.map(function (src) {
-          var active = state.drafts.newFindingSourceIds.indexOf(src.id) !== -1;
-          return el('button', {
-            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
-            attrs: { 'aria-pressed': String(active), 'data-new-finding-source': src.id },
-            text: (active ? '\u2713 ' : '+ ') + src.title,
-            on: { click: function () { state.drafts.newFindingSourceIds = toggleInArray(state.drafts.newFindingSourceIds, src.id); render(); } }
-          });
-        })),
-        el('div', { className: 'pj-field-label', text: 'Audiences' }),
-        el('div', { className: 'pj-row' }, audiences.map(function (aud) {
-          var active = state.drafts.newFindingAudienceIds.indexOf(aud.id) !== -1;
-          return el('button', {
-            className: 'pj-chip' + (active ? ' pj-chip-on' : ''),
-            attrs: { 'aria-pressed': String(active), 'data-new-finding-audience': aud.id },
-            text: (active ? '\u2713 ' : '+ ') + aud.name,
-            on: { click: function () { state.drafts.newFindingAudienceIds = toggleInArray(state.drafts.newFindingAudienceIds, aud.id); render(); } }
-          });
-        })),
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'add-finding' }, text: '+ Add finding', disabled: state.busy, on: { click: addFinding } })
-      ])
-    ]));
+    ].concat(findingRows).concat([addFindingBlock]));
 
     return [sourcesCard, findingsCard];
   }
@@ -2634,13 +2702,27 @@
     var s = stages.filter(function (x) { return x.id === state.selected; })[0] || stages[0];
     var stepNum = stages.indexOf(s) + 1;
     var guide = STAGE_GUIDE[s.id] || s.summary;
-    return el('div', { className: 'pj-card pj-stage-banner', attrs: { 'data-detail': s.id } }, [
+    var passed = s.checks.filter(function (c) { return c.pass; }).length;
+    var checksOpen = Boolean(state.stageChecksOpen[s.id]);
+    var kids = [
       el('div', { className: 'pj-live-head' }, [
         el('span', { className: 'pj-pill pj-pill-draft', text: 'Stage ' + stepNum + ' of ' + stages.length }),
-        el('h3', { text: s.title })
+        el('h3', { text: s.title }),
+        el('button', {
+          className: 'pj-checks-toggle' + (passed === s.checks.length ? ' pj-checks-toggle-ok' : ''),
+          attrs: {
+            type: 'button',
+            'data-action': 'toggle-stage-checks',
+            'aria-expanded': String(checksOpen)
+          },
+          text: passed + '/' + s.checks.length + ' checks ' + (checksOpen ? '\u25B4' : '\u25BE'),
+          on: { click: function () { state.stageChecksOpen[s.id] = !checksOpen; render(); } }
+        })
       ]),
-      el('p', { className: 'pj-guide', text: guide }),
-      el('ul', { className: 'pj-checks' }, s.checks.map(function (c) {
+      el('p', { className: 'pj-guide', text: guide })
+    ];
+    if (checksOpen) {
+      kids.push(el('ul', { className: 'pj-checks' }, s.checks.map(function (c) {
         var stageComplete = s.status === 'done';
         var itemClass = c.pass ? (stageComplete ? 'pj-ok' : 'pj-sub-ok') : 'pj-open';
         var prefix = c.pass ? (stageComplete ? '\u2713 ' : '\u2022 ') : '\u25CB ';
@@ -2648,8 +2730,9 @@
           el('span', { text: prefix + c.label }),
           c.detail ? el('span', { className: 'pj-muted', text: '  ' + c.detail }) : null
         ]);
-      }))
-    ]);
+      })));
+    }
+    return el('div', { className: 'pj-card pj-stage-banner', attrs: { 'data-detail': s.id } }, kids);
   }
 
   function renderPublish() {
@@ -2687,8 +2770,34 @@
 
   function renderStructureAssistant() {
     var a = state.assistant;
+    var configured = Boolean(a && a.key && a.key.configured);
+    var hasActivity = configured || Boolean(state.structureIaProposal) || state.structureProposals.length > 0 || state.structureDiscarded > 0;
+    var isOpen = state.openAssistants.structure !== undefined ? state.openAssistants.structure : hasActivity;
+    if (!isOpen) {
+      return el('div', { className: 'pj-card pj-ai-bar', attrs: { 'data-section': 'structure-assistant' } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: '\u2728 Structure assistant' }),
+          el('span', { className: 'pj-muted', text: 'Optional BYOK AI \u2014 propose sitemap pages & sections from your Brief and Research' }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'structure', 'aria-expanded': 'false' },
+            text: 'Expand \u25BE',
+            on: { click: function () { state.openAssistants.structure = true; render(); } }
+          })
+        ])
+      ]);
+    }
     var kids = [
-      el('h3', { text: 'Structure assistant (optional BYOK AI)' }),
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: '\u2728 Structure assistant (optional BYOK AI)' }),
+        el('span', {}),
+        el('button', {
+          className: 'pj-btn',
+          attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'structure', 'aria-expanded': 'true' },
+          text: 'Collapse \u25B4',
+          on: { click: function () { state.openAssistants.structure = false; render(); } }
+        })
+      ]),
       el('p', { className: 'pj-muted', text: 'Generate sitemap page and canonical section proposals grounded in your Brief and Research findings. Every proposal is validated and requires your approval before touching sitespec.yaml.' })
     ];
     renderAssistantKeyControls(kids);
@@ -2806,10 +2915,33 @@
 
   function renderBuildCopyAssistant(loc) {
     var a = state.assistant;
+    var configured = Boolean(a && a.key && a.key.configured);
+    var propActive = Boolean(state.buildProposal && state.buildProposal.sectionId === loc.sectionId);
+    var isOpen = state.openAssistants.build !== undefined ? state.openAssistants.build : (configured || propActive || state.buildDiscarded > 0);
+    if (!isOpen) {
+      return el('div', { className: 'pj-subcard pj-ai-bar', attrs: { 'data-section': 'build-assistant' } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: '\u2728 Copy assistant' }),
+          el('span', { className: 'pj-muted', text: 'Optional BYOK AI \u2014 draft copy grounded in Brief & Research' }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'build', 'aria-expanded': 'false' },
+            text: 'Expand \u25BE',
+            on: { click: function () { state.openAssistants.build = true; render(); } }
+          })
+        ])
+      ]);
+    }
     var kids = [
       el('div', { className: 'pj-live-head' }, [
-        el('strong', { text: 'Copy assistant (optional BYOK AI)' }),
-        el('span', { className: 'pj-muted', text: 'Grounded in Brief, Brand Voice & Research' })
+        el('strong', { text: '\u2728 Copy assistant (optional BYOK AI)' }),
+        el('span', { className: 'pj-muted', text: 'Grounded in Brief, Brand Voice & Research' }),
+        el('button', {
+          className: 'pj-btn',
+          attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'build', 'aria-expanded': 'true' },
+          text: 'Collapse \u25B4',
+          on: { click: function () { state.openAssistants.build = false; render(); } }
+        })
       ])
     ];
     renderAssistantKeyControls(kids);
@@ -2935,7 +3067,35 @@
 
   function renderAssistant() {
     var a = state.assistant;
-    var kids = [el('h3', { text: 'Research assistant' })];
+    var configured = Boolean(a && a.key && a.key.configured);
+    var hasActivity = configured || state.notes.length > 0 || state.proposals.length > 0 || state.discarded > 0;
+    var isOpen = state.openAssistants.research !== undefined ? state.openAssistants.research : hasActivity;
+    if (!isOpen) {
+      return el('div', { className: 'pj-card pj-ai-bar', attrs: { 'data-section': 'assistant' } }, [
+        el('div', { className: 'pj-live-head' }, [
+          el('strong', { text: '\u2728 Research assistant' }),
+          el('span', { className: 'pj-muted', text: 'Optional BYOK AI \u2014 paste interview notes to extract quote-verified findings' }),
+          el('button', {
+            className: 'pj-btn',
+            attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'research', 'aria-expanded': 'false' },
+            text: 'Expand \u25BE',
+            on: { click: function () { state.openAssistants.research = true; render(); } }
+          })
+        ])
+      ]);
+    }
+    var kids = [
+      el('div', { className: 'pj-live-head' }, [
+        el('h3', { text: '\u2728 Research assistant' }),
+        el('span', {}),
+        el('button', {
+          className: 'pj-btn',
+          attrs: { type: 'button', 'data-action': 'toggle-assistant', 'data-assistant-kind': 'research', 'aria-expanded': 'true' },
+          text: 'Collapse \u25B4',
+          on: { click: function () { state.openAssistants.research = false; render(); } }
+        })
+      ])
+    ];
     kids.push(el('p', { className: 'pj-muted', text: 'Paste interview notes or a workshop transcript. The assistant proposes findings, and each one comes with a quote that really is in your notes. Nothing is added to the project until you accept it.' }));
     renderAssistantKeyControls(kids);
 
@@ -2989,7 +3149,7 @@
 
   var CSS = [
     '.pj-shell{display:flex;flex:0 0 auto;gap:1.5rem;min-height:100%;height:auto;align-items:flex-start;padding:1.5rem 1.75rem 5rem;overflow:visible;color:var(--text,#fafafa);font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:1rem;font-weight:400;line-height:1.55;max-width:1360px;width:100%;margin:0 auto}',
-    '.pj-rail{display:flex;flex-direction:column;gap:.45rem;min-width:260px;width:260px;flex-shrink:0;position:sticky;top:1.25rem;align-self:flex-start;max-height:calc(100vh - 9.5rem);overflow-y:auto;padding-bottom:.5rem}',
+    '.pj-rail{display:flex;flex-direction:column;gap:.45rem;min-width:260px;width:260px;flex-shrink:0;position:sticky;top:1.25rem;align-self:flex-start;max-height:calc(100vh - 6.5rem);overflow-y:auto;padding-bottom:.5rem}',
     '.pj-rail-footer{margin-top:.5rem;padding-top:.75rem;border-top:1px solid var(--border,#27272a);display:flex;flex-direction:column;gap:.45rem}',
     '.pj-rail-reset{width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.54rem .85rem;border-radius:9px;border:1px solid rgba(239,68,68,.28);background:rgba(239,68,68,.06);color:#fca5a5;cursor:pointer;font-family:inherit;font-size:.875rem;font-weight:600;transition:color .15s ease,border-color .15s ease,background .15s ease}',
     '.pj-rail-reset:hover:not([disabled]){color:#fecaca;border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.15)}',
@@ -3037,6 +3197,13 @@
     '.pj-primary:hover:not([disabled]){background:var(--primary-hover,#4f46e5);border-color:var(--primary-hover,#4f46e5)}',
     '.pj-btn-danger-ghost{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#fca5a5}',
     '.pj-btn-danger-ghost:hover:not([disabled]){border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.16);color:#fecaca}',
+    '.pj-checks-toggle{margin-left:auto;padding:.3rem .75rem;border-radius:999px;border:1px solid var(--border,#27272a);background:rgba(255,255,255,.04);color:#e4e4e7;cursor:pointer;font-family:inherit;font-size:.8125rem;font-weight:700;transition:border-color .15s ease,background .15s ease}',
+    '.pj-checks-toggle:hover{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.14);color:#fff}',
+    '.pj-checks-toggle-ok{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.12);color:#86efac}',
+    '.pj-id-chip{font-size:.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-muted,#9a9aa6);background:rgba(255,255,255,.04);border:1px solid var(--border,#27272a);border-radius:6px;padding:.14rem .45rem;white-space:nowrap}',
+    '.pj-add-trigger{border-style:dashed;background:rgba(255,255,255,.02);color:#e4e4e7}',
+    '.pj-add-trigger:hover:not([disabled]){border-color:var(--primary,#6366f1);background:rgba(99,102,241,.1);color:#fff}',
+    '.pj-ai-bar{padding:.9rem 1.15rem;background:rgba(99,102,241,.04);border-color:rgba(99,102,241,.28)}',
     '.pj-chip{padding:.36rem .8rem;border-radius:999px;border:1px solid var(--border,#27272a);background:transparent;color:inherit;cursor:pointer;font-size:.875rem;font-weight:600;transition:all .15s ease}',
     '.pj-chip:hover:not([disabled]){border-color:var(--primary,#6366f1)}',
     '.pj-chip-on{background:rgba(99,102,241,.22);border-color:var(--primary,#6366f1);color:#c7d2fe;font-weight:700}',
