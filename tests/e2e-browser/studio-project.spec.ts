@@ -120,24 +120,31 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
 
       await headlineField.fill('Updated hero headline from Playwright click-to-edit');
 
-      // 1. Dismissing the approval-revocation confirm dialog leaves the spec approved and unchanged
-      const [firstDialog] = await Promise.all([
-        page.waitForEvent('dialog'),
-        editor.locator('[data-action="save-section"]').click()
-      ]);
-      expect(firstDialog.message()).toContain('approved');
-      await firstDialog.dismiss();
+      // Ensure zero browser-native alert/confirm dialogs are triggered
+      let nativeDialogFired = false;
+      page.on('dialog', (d) => {
+        nativeDialogFired = true;
+        void d.dismiss();
+      });
+
+      // 1. Cancelling the design-system approval-revocation dialog leaves the spec approved and unchanged
+      await editor.locator('[data-action="save-section"]').click();
+      const confirmModal = page.locator('#studio-confirm-modal');
+      await expect(confirmModal).toBeVisible();
+      await expect(confirmModal.locator('[role="alertdialog"]')).toBeVisible();
+      await expect(page.locator('#studio-confirm-message')).toContainText('approved');
+      await page.locator('#btn-studio-confirm-cancel').click();
+      await expect(confirmModal).not.toBeVisible();
       await expect(editor.locator('[data-action="save-section"]')).toBeEnabled();
       await expect(page.locator('[data-lifecycle="approved"]')).toBeVisible();
       expect(fs.readFileSync(path.join(tmpDir, 'sitespec.yaml'), 'utf8')).not.toContain('Updated hero headline from Playwright click-to-edit');
 
-      // 2. Accepting the confirm dialog saves the edit and withdraws approval to Draft
-      const [secondDialog] = await Promise.all([
-        page.waitForEvent('dialog'),
-        editor.locator('[data-action="save-section"]').click()
-      ]);
-      expect(secondDialog.message()).toContain('approved');
-      await secondDialog.accept();
+      // 2. Confirming via the design-system dialog saves the edit and withdraws approval to Draft
+      await editor.locator('[data-action="save-section"]').click();
+      await expect(confirmModal).toBeVisible();
+      await page.locator('#btn-studio-confirm-ok').click();
+      await expect(confirmModal).not.toBeVisible();
+      expect(nativeDialogFired).toBe(false);
 
       await expect(page.locator('[data-lifecycle="draft"]')).toHaveText('Draft');
       const updatedSpec = YAML.parse(fs.readFileSync(path.join(tmpDir, 'sitespec.yaml'), 'utf8'));
@@ -736,6 +743,131 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       const savedCfg = JSON.parse(fs.readFileSync(configFile, 'utf8'));
       expect(savedCfg.sitesDir).toBe(customRoot);
       expect(savedCfg.recentProjects).toContain(path.join(customRoot, 'cedar-roasters'));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('verifies sticky sidebar, start-screen exit, typography hierarchy, accessible viewport icons, spin feedback, and bottom padding', async ({ page }) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-uxpolish-'));
+    const projDir = path.join(tmpRoot, 'nordic-bake');
+    initializeSiteSpec({ name: 'Nordic Bake', outDir: projDir });
+
+    const port = 4191;
+    const server = startStudioServer({
+      port,
+      workspaceDir: projDir,
+      sitesDir: tmpRoot,
+      configFile: path.join(tmpRoot, 'config.json')
+    });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
+
+    try {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('.pj-rail')).toBeVisible();
+
+      // 1. Sticky sidebar remains in view when #tab-project scrolls down
+      const railPosBefore = await page.locator('.pj-rail').evaluate((el) => ({
+        position: getComputedStyle(el).position,
+        top: el.getBoundingClientRect().top
+      }));
+      expect(railPosBefore.position).toBe('sticky');
+
+      await page.locator('#tab-project').evaluate((el) => { el.scrollTop = 600; });
+      const railAfterScroll = await page.locator('.pj-rail').evaluate((el) => el.getBoundingClientRect().top);
+      expect(railAfterScroll).toBeGreaterThanOrEqual(80);
+      expect(railAfterScroll).toBeLessThan(240);
+
+      // 1b. Stage-aware Next step card updates as you jump across stages + sidebar shortcut jumps back
+      await expect(page.locator('.pj-next .pj-next-label')).toContainText('Brief');
+      await expect(page.locator('.pj-next .pj-next-message')).toContainText('audiences');
+
+      await page.locator('[data-stage="research"]').click();
+      await expect(page.locator('.pj-next .pj-next-label')).toContainText('Research');
+      await expect(page.locator('.pj-next .pj-next-message')).not.toContainText('audiences');
+      await expect(page.locator('[data-action="rail-jump-next"]')).toContainText('Next open: Brief');
+
+      await page.locator('[data-stage="design"]').click();
+      await expect(page.locator('.pj-next[data-kind="stage-done"]')).toBeVisible();
+      await expect(page.locator('.pj-next .pj-next-label')).toContainText('Design checks pass');
+      await page.locator('[data-action="jump-next-stage"]').click();
+      await expect(page.locator('.pj-next .pj-next-label')).toContainText('Brief');
+
+      // 2. Section headings & field labels are large and bold, with generous bottom padding
+      const metrics = await page.evaluate(() => {
+        const cardH3 = document.querySelector('.pj-card h3');
+        const label = document.querySelector('.pj-field-label');
+        const shell = document.querySelector('.pj-shell');
+        return {
+          h3Size: cardH3 ? parseFloat(getComputedStyle(cardH3).fontSize) : 0,
+          h3Weight: cardH3 ? Number(getComputedStyle(cardH3).fontWeight) : 0,
+          labelSize: label ? parseFloat(getComputedStyle(label).fontSize) : 0,
+          labelWeight: label ? Number(getComputedStyle(label).fontWeight) : 0,
+          shellPadBottom: shell ? parseFloat(getComputedStyle(shell).paddingBottom) : 0
+        };
+      });
+      expect(metrics.h3Size).toBeGreaterThanOrEqual(22);
+      expect(metrics.h3Weight).toBeGreaterThanOrEqual(700);
+      expect(metrics.labelSize).toBeGreaterThanOrEqual(16);
+      expect(metrics.labelWeight).toBeGreaterThanOrEqual(700);
+      expect(metrics.shellPadBottom).toBeGreaterThanOrEqual(64);
+
+      // 3. Exit to default start screen and return cleanly to active project
+      await page.locator('[data-action="exit-to-start"]').click();
+      await expect(page.locator('.pj-create h2')).toHaveText('Start a new project');
+      await expect(page.locator('[data-action="resume-project"]')).toContainText('Nordic Bake');
+      await page.locator('[data-action="resume-project"]').click();
+      await expect(page.locator('.pj-rail')).toBeVisible();
+
+      // 4. Live Hub & Preview: accessible Desktop/Tablet/Mobile icons, centered Propose Refinement bar, and refresh spin
+      await page.locator('.tab-btn[data-tab="preview"]').click();
+      const group = page.locator('.viewport-controls[role="group"]');
+      await expect(group).toBeVisible();
+      const desktopBtn = group.locator('[data-viewport="desktop"]');
+      const tabletBtn = group.locator('[data-viewport="tablet"]');
+      const mobileBtn = group.locator('[data-viewport="mobile"]');
+      await expect(desktopBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(tabletBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(mobileBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(tabletBtn.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+
+      await tabletBtn.click();
+      await expect(tabletBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(desktopBtn).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('#preview-wrapper')).toHaveCSS('max-width', '768px');
+
+      await mobileBtn.click();
+      await expect(mobileBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#preview-wrapper')).toHaveCSS('max-width', '375px');
+
+      // Design-system tooltip portal appears on hover and no interactive element uses native title=""
+      const nativeTitleCount = await page.evaluate(() => document.querySelectorAll('button[title], a[title], div[title]').length);
+      expect(nativeTitleCount).toBe(0);
+      await tabletBtn.hover();
+      await expect(page.locator('#studio-tooltip')).toHaveClass(/visible/);
+      await expect(page.locator('#studio-tooltip')).toHaveText('Tablet viewport (768px)');
+
+      // Propose Refinement bar is centered and constrained (not full 1280px browser width)
+      const refineBox = await page.locator('.refine-bar-inner').boundingBox();
+      expect(refineBox).toBeTruthy();
+      expect(refineBox!.width).toBeLessThanOrEqual(785);
+      expect(refineBox!.x).toBeGreaterThan(150);
+
+      // Clicking Refresh triggers spin animation + aria-busy
+      await page.locator('#btn-refresh-preview').click();
+      await expect(page.locator('#btn-refresh-preview')).toHaveClass(/is-spinning/);
+      await expect(page.locator('#btn-refresh-preview')).toHaveAttribute('aria-busy', 'true');
+      await expect(page.locator('#btn-refresh-preview')).not.toHaveClass(/is-spinning/, { timeout: 3000 });
+
+      // 5. CMS Sync & Release screens have generous bottom padding and spin feedback on action buttons
+      await page.locator('.tab-btn[data-tab="deploy"]').click();
+      const deployPadBottom = await page.locator('#tab-deploy').evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom));
+      expect(deployPadBottom).toBeGreaterThanOrEqual(64);
+      await page.locator('#btn-preflight-audit').click();
+      await expect(page.locator('#btn-preflight-audit')).toHaveClass(/is-spinning/);
+      await expect(page.locator('#btn-preflight-audit')).not.toHaveClass(/is-spinning/, { timeout: 5000 });
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpRoot, { recursive: true, force: true });

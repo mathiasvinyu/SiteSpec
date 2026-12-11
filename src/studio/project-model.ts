@@ -59,6 +59,8 @@ export interface Stage {
   status: "done" | "in-progress" | "todo";
   summary: string;
   checks: StageCheck[];
+  /** The first unfinished action scoped specifically to this stage, if any. */
+  next?: NextAction;
 }
 
 export interface BriefView {
@@ -417,32 +419,55 @@ export function buildProjectModel(specFile: string): ProjectModel {
   const firstOpen = finished.findIndex((f) => !f);
   const currentIdx = firstOpen === -1 ? defs.length - 1 : firstOpen;
 
-  const stages: Stage[] = defs.map(([id, title, summary, checks], i) => {
-    // A stage is only marked done (green tick) once its checks pass AND all earlier stages are done,
-    // so a brand-new project starts cleanly at 0 of 7 with no premature green ticks on Design.
-    const allPriorDone = firstOpen === -1 || i < firstOpen;
-    return {
-      id,
-      title,
-      summary,
-      checks,
-      status: finished[i] && allPriorDone ? "done" : i === currentIdx ? "in-progress" : "todo"
-    };
-  });
-
-  const currentStage = stages[currentIdx];
-  const found = firstOpen === -1 ? undefined : currentStage.checks.find((c) => !c.pass)?.action;
   const valueAt = (editPath: Array<string | number>): string | undefined => {
     let v: any = spec;
     for (const seg of editPath) v = v?.[seg];
     return typeof v === "string" ? v : undefined;
   };
+  const enrichAction = (action: NextAction | undefined): NextAction | undefined => {
+    if (!action) return undefined;
+    if (!action.path) return action;
+    const editPath = parseJsonPath(action.path);
+    return {
+      ...action,
+      editPath,
+      ...(action.kind === "edit" ? { currentValue: valueAt(editPath) } : {})
+    };
+  };
+
+  const stages: Stage[] = defs.map(([id, title, summary, checks], i) => {
+    // A stage is only marked done (green tick) once its checks pass AND all earlier stages are done,
+    // so a brand-new project starts cleanly at 0 of 7 with no premature green ticks on Design.
+    const allPriorDone = firstOpen === -1 || i < firstOpen;
+    const firstFailAction = checks.find((c) => !c.pass && c.action)?.action;
+    let stageNext: NextAction | undefined;
+    if (id === "publish") {
+      if (firstOpen === -1) {
+        stageNext = { stage: "publish", kind: "generate", message: "Everything is approved. Generate the site." };
+      } else if (!approved) {
+        stageNext = { stage: "review", kind: "fix", message: "Complete earlier stages and sign off in Review & approve to unlock production publish." };
+      } else {
+        stageNext = enrichAction(firstFailAction);
+      }
+    } else {
+      stageNext = enrichAction(firstFailAction);
+    }
+    return {
+      id,
+      title,
+      summary,
+      checks,
+      status: finished[i] && allPriorDone ? "done" : i === currentIdx ? "in-progress" : "todo",
+      next: stageNext
+    };
+  });
+
+  const currentStage = stages[currentIdx];
+  const found = firstOpen === -1 ? undefined : currentStage.checks.find((c) => !c.pass)?.action;
   const nextAction: NextAction | undefined =
     firstOpen === -1
       ? { stage: "publish", kind: "generate", message: "Everything is approved. Generate the site." }
-      : found && found.path
-        ? { ...found, editPath: parseJsonPath(found.path), ...(found.kind === "edit" ? { currentValue: valueAt(parseJsonPath(found.path)) } : {}) }
-        : found;
+      : enrichAction(found);
 
   const pageIdsByAudience = new Map(report.audiences.map((a) => [a.id, a.pageIds]));
   const supportByGoal = new Map(report.goals.map((g) => [g.id, g.supportingPageIds]));

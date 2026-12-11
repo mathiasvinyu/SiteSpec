@@ -80,6 +80,46 @@ describe("Three-Stage Validation Pipeline Rules (VAL-SYN, VAL-REF, VAL-CON)", ()
     expect(syn005.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("VAL-SYN-005: allows bracketed English prose like [date] while still rejecting real CMS shortcodes", () => {
+    const spec = loadValidFixture();
+    spec.research = {
+      sources: [
+        {
+          id: "src-comp",
+          type: "competitorReview",
+          title: "Competitor scan",
+          notes: 'Show "roasted [date]" on every bag [optional] [sic] and keep [source: interviews] clear.'
+        }
+      ],
+      findings: [
+        {
+          id: "finding-fresh",
+          statement: "Freshness is the top purchase trigger",
+          sourceIds: ["src-comp"],
+          confidence: "high"
+        }
+      ]
+    };
+
+    const allowed = validateSiteSpec(spec);
+    expect(allowed.errors.filter((e) => e.code === "VAL-SYN-005")).toEqual([]);
+
+    for (const shortcode of [
+      'Embed [gallery ids="1,2,3"] here',
+      'Use [contact-form-7 id="42" title="Contact"]',
+      "Wrapped [/vc_row] block",
+      "Raw [et_pb_section] layout",
+      "Store [woocommerce_cart]"
+    ]) {
+      spec.research.sources[0].notes = shortcode;
+      const rejected = validateSiteSpec(spec);
+      expect(
+        rejected.errors.some((e) => e.code === "VAL-SYN-005" && e.message.includes("CMS shortcode")),
+        `expected shortcode to be rejected: ${shortcode}`
+      ).toBe(true);
+    }
+  });
+
   it("VAL-REF-001 & VAL-REF-002 & VAL-REF-003: detects duplicate IDs, dangling cross-references, and invalid fieldMappings", () => {
     const spec = loadValidFixture();
     // Duplicate page ID

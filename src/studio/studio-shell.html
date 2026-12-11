@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SiteSpec Studio & Project Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/studio/studio-shell.css">
 </head>
 <body>
@@ -13,7 +16,7 @@
         <span class="flex items-center gap-2"><svg class="icon h-5 w-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>SiteSpec</span>
         <span class="badge">Studio Hub</span>
       </div>
-      <div class="workspace-indicator" onclick="toggleProjectMenu(event)" title="Click to switch active project">
+      <div class="workspace-indicator" onclick="toggleProjectMenu(event)" data-tooltip="Click to switch active project">
         <span>Project:</span>
         <strong id="ws-name">{{PROJECT_NAME}}</strong>
         <svg class="icon h-3.5 w-3.5 text-muted ml-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -22,8 +25,8 @@
           <div class="project-switcher-header">
             <span class="project-switcher-title">Switch Project</span>
             <div style="display: flex; gap: 0.35rem; align-items: center;">
-              <button id="btn-sites-settings" class="btn btn-secondary" data-action="open-sites-settings" style="padding: 0.25rem 0.55rem; font-size: 0.875rem;" onclick="openSitesSettingsModal(event)" title="Configure default Sites folder" aria-label="Configure default Sites folder"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></button>
-              <button class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.875rem;" onclick="refreshProjects(event)" title="Refresh project list" aria-label="Refresh project list"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg></button>
+              <button id="btn-sites-settings" class="btn btn-secondary" data-action="open-sites-settings" style="padding: 0.25rem 0.55rem; font-size: 0.875rem;" onclick="openSitesSettingsModal(event)" data-tooltip="Configure default Sites folder" aria-label="Configure default Sites folder"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></button>
+              <button id="btn-refresh-projects" class="btn btn-secondary" style="padding: 0.25rem 0.55rem; font-size: 0.875rem;" onclick="refreshProjects(event, this)" data-tooltip="Refresh project list" aria-label="Refresh project list"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg></button>
             </div>
           </div>
           <div id="project-list" class="project-list">
@@ -99,22 +102,34 @@
       <div class="hub-layout">
         <div class="hub-toolbar">
           <div class="preview-actions">
-            <div class="viewport-controls">
-              <button class="viewport-btn active" onclick="setViewport(1280, this)">Desktop (1280px)</button>
-              <button class="viewport-btn" onclick="setViewport(768, this)">Tablet (768px)</button>
-              <button class="viewport-btn" onclick="setViewport(375, this)">Mobile (375px)</button>
+            <div class="viewport-controls" role="group" aria-label="Preview viewport size">
+              <button class="viewport-btn active" data-viewport="desktop" aria-pressed="true" aria-label="Desktop viewport (1280 pixels)" data-tooltip="Desktop viewport (1280px)" onclick="setViewport(1280, this)">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></svg>
+                <span>Desktop</span>
+                <span class="viewport-dim">1280px</span>
+              </button>
+              <button class="viewport-btn" data-viewport="tablet" aria-pressed="false" aria-label="Tablet viewport (768 pixels)" data-tooltip="Tablet viewport (768px)" onclick="setViewport(768, this)">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2" /><line x1="12" x2="12.01" y1="18" y2="18" /></svg>
+                <span>Tablet</span>
+                <span class="viewport-dim">768px</span>
+              </button>
+              <button class="viewport-btn" data-viewport="mobile" aria-pressed="false" aria-label="Mobile viewport (375 pixels)" data-tooltip="Mobile viewport (375px)" onclick="setViewport(375, this)">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg>
+                <span>Mobile</span>
+                <span class="viewport-dim">375px</span>
+              </button>
             </div>
-            <button class="btn btn-secondary" onclick="reloadPreview()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Refresh</button>
-            <button class="btn btn-secondary" onclick="toggleTokensDrawer()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>Design System</button>
+            <button id="btn-refresh-preview" class="btn btn-secondary" onclick="reloadPreview(this)" aria-label="Refresh live preview"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Refresh</button>
+            <button class="btn btn-secondary" onclick="toggleTokensDrawer()"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>Design System</button>
           </div>
-          <div>
-            <a href="http://localhost:4321/" target="_blank" class="btn btn-secondary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>Open in Browser</a>
+          <div class="hub-toolbar-right">
+            <a href="http://localhost:4321/" target="_blank" rel="noopener" class="btn btn-secondary"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>Open in Browser</a>
           </div>
         </div>
 
         <div class="preview-frame-container">
           <div id="preview-wrapper" class="preview-frame-wrapper">
-            <iframe id="preview-iframe" src="about:blank"></iframe>
+            <iframe id="preview-iframe" title="SiteSpec live site preview" src="about:blank"></iframe>
             <div id="preview-offline" class="offline-placeholder">
               <h3>Web server is stopped</h3>
               <p>Click "Start Servers" above to boot Astro and Payload CMS simultaneously.</p>
@@ -125,8 +140,8 @@
           <!-- Feature 034: In-Context Inspector Drawer -->
           <div id="inspector-drawer" class="inspector-drawer">
             <div class="inspector-header">
-              <h4 id="inspector-title" class="flex items-center gap-2"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>Component Inspector</h4>
-              <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.875rem;" onclick="closeInspector()" aria-label="Close"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+              <h4 id="inspector-title" class="flex items-center gap-2"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>Component Inspector</h4>
+              <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 0.875rem;" onclick="closeInspector()" aria-label="Close"><svg class="icon h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
             </div>
             <div class="inspector-body">
               <div id="inspector-breadcrumbs" class="inspector-breadcrumbs">pages.home</div>
@@ -143,27 +158,29 @@
 
         <!-- Refine Prompt Bar -->
         <div class="refine-bar">
-          <input type="text" id="refine-input" class="refine-input" placeholder="Describe a structured refinement proposal for your specification..." onkeydown="if(event.key==='Enter') submitRefine()">
-          <button class="btn btn-primary" onclick="submitRefine()">Propose Refinement</button>
+          <div class="refine-bar-inner">
+            <input type="text" id="refine-input" class="refine-input" aria-label="Describe a refinement proposal" placeholder="Describe a structured refinement proposal for your specification..." onkeydown="if(event.key==='Enter') submitRefine()">
+            <button class="btn btn-primary" onclick="submitRefine()">Propose Refinement</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- TAB 2: CMS Sync & Drift -->
-    <div id="tab-cms-sync" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
-      <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; gap: 1.5rem;">
+    <div id="tab-cms-sync" class="tab-content studio-screen-scroll">
+      <div class="studio-screen-inner">
+        <div class="studio-screen-header">
           <div style="min-width: 0; flex: 1;">
-            <h2 style="margin: 0; font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: #ffffff; display: flex; align-items: center; gap: 0.55rem;">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Headless CMS Sync &amp; Drift Detection
+            <h2 class="studio-screen-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Headless CMS Sync &amp; Drift Detection
             </h2>
-            <p style="margin: 0.35rem 0 0 0; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55;">
+            <p style="margin: 0.4rem 0 0 0; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55;">
               Maps structured content collections (<code>contentModel.contentTypes</code>, such as testimonials or articles) between <code>sitespec.yaml</code> and your headless CMS (Payload / WordPress ACF). Strategic Brief, Research, Design tokens, and static page sections live in <code>sitespec.yaml</code>.
             </p>
           </div>
-          <div style="display: flex; gap: 0.75rem; align-items: center; flex-shrink: 0;">
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
             <span id="cms-drift-pill" class="status-pill status-stopped">Checking...</span>
-            <button class="btn btn-primary" onclick="runCmsDriftCheck()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>Check CMS Drift</button>
+            <button id="btn-cms-drift" class="btn btn-primary" onclick="runCmsDriftCheck(this)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Check CMS Drift</button>
           </div>
         </div>
 
@@ -174,27 +191,27 @@
     </div>
 
     <!-- TAB 3: Release Bundle & Edge Config -->
-    <div id="tab-deploy" class="tab-content" style="position: relative; overflow-y: auto; padding: 2rem;">
-      <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; gap: 1.5rem;">
+    <div id="tab-deploy" class="tab-content studio-screen-scroll">
+      <div class="studio-screen-inner">
+        <div class="studio-screen-header">
           <div style="min-width: 0; flex: 1;">
-            <h2 style="margin: 0; font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: #ffffff; display: flex; align-items: center; gap: 0.55rem;">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></svg>Release Bundle &amp; Edge Config
+            <h2 class="studio-screen-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></svg>Release Bundle &amp; Edge Config
             </h2>
-            <p style="margin: 0.35rem 0 0 0; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55;">
+            <p style="margin: 0.4rem 0 0 0; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55;">
               Verify WCAG AA contrast, SEO, schema validity, and approval sign-off, then build the Astro project and edge provider configs locally.
             </p>
           </div>
-          <div style="display: flex; gap: 0.75rem; align-items: center; flex-shrink: 0;">
-            <button class="btn btn-secondary" onclick="runPreflightAudit()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>Run Pre-Flight Audit</button>
-            <button id="btn-deploy-action" class="btn btn-primary" onclick="triggerProductionDeploy()" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></svg>Prepare Release Bundle</button>
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-shrink: 0; flex-wrap: wrap;">
+            <button id="btn-preflight-audit" class="btn btn-secondary" onclick="runPreflightAudit(this)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>Run Pre-Flight Audit</button>
+            <button id="btn-deploy-action" class="btn btn-primary" onclick="triggerProductionDeploy()" disabled><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></svg>Prepare Release Bundle</button>
           </div>
         </div>
 
         <!-- Preflight Audit Checklist Card -->
-        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; display: flex; align-items: center; gap: 0.5rem;"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>Pre-Flight Quality &amp; Accessibility Gate</h3>
+        <div class="glass-panel" style="padding: 1.4rem; display: flex; flex-direction: column; gap: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <h3 class="studio-section-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>Pre-Flight Quality &amp; Accessibility Gate</h3>
             <span id="audit-summary-pill" class="status-pill status-stopped">Audit Required</span>
           </div>
           <div id="audit-checklist-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
@@ -203,11 +220,11 @@
         </div>
 
         <!-- Deployment Config & Terminal -->
-        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
-          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; display: flex; align-items: center; gap: 0.5rem;"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>Edge Target Configuration</h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="glass-panel" style="padding: 1.4rem; display: flex; flex-direction: column; gap: 1rem;">
+          <h3 class="studio-section-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg>Edge Target Configuration</h3>
+          <div class="studio-two-col">
             <div class="inspector-field-group">
-              <label>Target Edge Provider</label>
+              <label for="deploy-provider-select">Target Edge Provider</label>
               <select id="deploy-provider-select">
                 <option value="cloudflare">Cloudflare Pages (wrangler.toml)</option>
                 <option value="vercel">Vercel Edge (vercel.json)</option>
@@ -216,19 +233,19 @@
               </select>
             </div>
             <div class="inspector-field-group">
-              <label>Custom Domain (Optional)</label>
+              <label for="deploy-domain-input">Custom Domain (Optional)</label>
               <input type="text" id="deploy-domain-input" placeholder="e.g. mycorp.pages.dev">
             </div>
           </div>
           <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-            <label style="font-size: 0.875rem; font-weight: 500; color: #cbd5e1;">Deployment Console</label>
+            <label style="font-size: 1rem; font-weight: 700; color: #f4f4f5;">Deployment Console</label>
             <pre id="deploy-terminal-logs" style="background: #060911; border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; color: #4ade80; font-family: monospace; font-size: 0.875rem; min-height: 100px; max-height: 180px; overflow-y: auto; margin: 0;">Ready for deployment.</pre>
           </div>
         </div>
 
         <!-- Recent Releases History -->
-        <div class="glass-panel" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
-          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; display: flex; align-items: center; gap: 0.5rem;"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></svg>Recent Release History</h3>
+        <div class="glass-panel" style="padding: 1.4rem; display: flex; flex-direction: column; gap: 1rem;">
+          <h3 class="studio-section-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></svg>Recent Release History</h3>
           <div id="deploy-history-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
             <p style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.55;">No recorded releases yet.</p>
           </div>
@@ -239,36 +256,36 @@
   </main>
 
   <!-- Design Tokens Drawer -->
-  <div id="tokens-drawer" class="glass-panel" style="display: none; position: fixed; top: 70px; right: 20px; width: 340px; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; z-index: 100; box-shadow: 0 20px 40px rgba(0,0,0,0.5); padding: 1.5rem; flex-direction: column; gap: 1rem;">
+  <div id="tokens-drawer" class="glass-panel tokens-drawer" role="dialog" aria-label="Design Tokens" style="display: none;">
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
-      <h3 style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; margin: 0; display: flex; align-items: center; gap: 0.5rem;"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>Design Tokens</h3>
-      <button style="background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex;" onclick="toggleTokensDrawer()" aria-label="Close"><svg class="icon h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+      <h3 style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; margin: 0; display: flex; align-items: center; gap: 0.5rem;"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>Design Tokens</h3>
+      <button class="btn btn-secondary" style="padding: 0.25rem 0.55rem;" onclick="toggleTokensDrawer()" aria-label="Close"><svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
     </div>
-    <div style="display: flex; flex-direction: column; gap: 1rem; font-size: 0.9375rem;">
-      <div>
-        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Primary Brand Color</label>
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="inspector-field-group">
+        <label for="tok-color-primary-val">Primary Brand Color</label>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
-          <input type="color" id="tok-color-primary" style="border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; background: transparent;">
-          <input type="text" id="tok-color-primary-val" class="refine-input" style="height: 38px; font-size: 0.9375rem;" onchange="syncColorInput('tok-color-primary', this.value)">
+          <input type="color" id="tok-color-primary" aria-label="Primary Brand Color picker" style="border: 1px solid var(--border); width: 38px; height: 38px; border-radius: 6px; cursor: pointer; background: var(--bg); padding: 2px;">
+          <input type="text" id="tok-color-primary-val" style="flex: 1;" onchange="syncColorInput('tok-color-primary', this.value)">
         </div>
       </div>
-      <div>
-        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Secondary Accent Color</label>
+      <div class="inspector-field-group">
+        <label for="tok-color-secondary-val">Secondary Accent Color</label>
         <div style="display: flex; gap: 0.5rem; align-items: center;">
-          <input type="color" id="tok-color-secondary" style="border: none; width: 36px; height: 36px; border-radius: 6px; cursor: pointer; background: transparent;">
-          <input type="text" id="tok-color-secondary-val" class="refine-input" style="height: 38px; font-size: 0.9375rem;" onchange="syncColorInput('tok-color-secondary', this.value)">
+          <input type="color" id="tok-color-secondary" aria-label="Secondary Accent Color picker" style="border: 1px solid var(--border); width: 38px; height: 38px; border-radius: 6px; cursor: pointer; background: var(--bg); padding: 2px;">
+          <input type="text" id="tok-color-secondary-val" style="flex: 1;" onchange="syncColorInput('tok-color-secondary', this.value)">
         </div>
       </div>
-      <div>
-        <label style="display: block; color: var(--text-muted); margin-bottom: 0.35rem;">Border Radius</label>
-        <select id="tok-radius" class="refine-input" style="height: 38px; font-size: 0.9375rem; width: 100%;">
+      <div class="inspector-field-group">
+        <label for="tok-radius">Border Radius</label>
+        <select id="tok-radius" style="width: 100%;">
           <option value="4px">Subtle (4px)</option>
           <option value="8px">Standard (8px)</option>
           <option value="12px">Rounded (12px)</option>
           <option value="16px">Pill / Elevated (16px)</option>
         </select>
       </div>
-      <button class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;" onclick="saveTokens()"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg>Apply &amp; Save to Spec</button>
+      <button class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 0.25rem;" onclick="saveTokens()"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" /></svg>Apply &amp; Save to Spec</button>
     </div>
   </div>
 
@@ -281,7 +298,7 @@
   <div id="new-project-modal" class="modal-overlay" onclick="if(event.target===this) closeNewProjectModal()">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="new-project-modal-title">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 id="new-project-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: #fff;">Start a new project</h3>
+        <h3 id="new-project-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: #fff;">Start a new project</h3>
         <button class="btn btn-secondary" style="padding: 0.25rem 0.6rem;" onclick="closeNewProjectModal()" aria-label="Close"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
       </div>
       <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem; line-height: 1.55;">
@@ -318,7 +335,7 @@
   <div id="sites-settings-modal" class="modal-overlay" onclick="if(event.target===this) closeSitesSettingsModal()">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sites-settings-modal-title">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 id="sites-settings-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: #fff;">Sites folder location</h3>
+        <h3 id="sites-settings-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: #fff;">Sites folder location</h3>
         <button class="btn btn-secondary" style="padding: 0.25rem 0.6rem;" onclick="closeSitesSettingsModal()" aria-label="Close"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
       </div>
       <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem; line-height: 1.55;">
@@ -344,13 +361,13 @@
   <div id="manage-project-modal" class="modal-overlay" onclick="if(event.target===this) closeManageProjectModal()">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="manage-project-modal-title">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <h3 id="manage-project-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: #fff;">Manage current project</h3>
+        <h3 id="manage-project-modal-title" style="margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: #fff;">Manage current project</h3>
         <button class="btn btn-secondary" style="padding: 0.25rem 0.6rem;" onclick="closeManageProjectModal()" aria-label="Close"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
       </div>
       <div id="manage-project-error" class="new-project-error" role="alert" style="margin-bottom: 0.75rem;"></div>
 
       <div style="border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; background: rgba(99,102,241,0.06);">
-        <div style="font-size: 1.0625rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">Archive project (Recommended)</div>
+        <div style="font-size: 1.0625rem; font-weight: 600; color: #fff; margin-bottom: 0.35rem;">Archive project (Recommended)</div>
         <p style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.55; margin-bottom: 0.75rem;">
           Hides <strong id="manage-project-name-archive"></strong> from Studio by moving its folder to <code>.sitespec-archive/</code>. You can recover it later if needed.
         </p>
@@ -358,7 +375,7 @@
       </div>
 
       <div style="border: 1px solid #7f1d1d; border-radius: 10px; padding: 1rem; background: rgba(127,29,29,0.18);">
-        <div style="font-size: 1.0625rem; font-weight: 700; color: #fca5a5; margin-bottom: 0.35rem;">Permanently delete project</div>
+        <div style="font-size: 1.0625rem; font-weight: 600; color: #fca5a5; margin-bottom: 0.35rem;">Permanently delete project</div>
         <p style="color: #fecaca; font-size: 0.875rem; line-height: 1.55; margin-bottom: 0.7rem;">
           Deletes the project folder and its <code>sitespec.yaml</code> from disk. This cannot be undone. Type <strong id="manage-project-name-delete"></strong> to confirm:
         </p>
@@ -371,23 +388,46 @@
   </div>
 
   <!-- Proposal Modal -->
-  <div id="proposal-modal" class="modal-overlay">
-    <div class="modal-box">
-      <h3 id="prop-title" style="font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: #fff; margin-bottom: 0.5rem;">Specification Proposal</h3>
-      <p id="prop-rationale" style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.55; margin-bottom: 1rem;"></p>
-      <div style="background: var(--surface-light); padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
-        <div style="font-weight: 600; font-size: 0.875rem; color: #e4e4e7; margin-bottom: 0.5rem;">Impacted Entities:</div>
+  <div id="proposal-modal" class="modal-overlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="prop-title">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 id="prop-title" style="margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; color: #fff;">Specification Proposal</h3>
+        <button class="btn btn-secondary" style="padding: 0.25rem 0.6rem;" onclick="closeModal()" aria-label="Close"><svg class="icon h-3.5 w-3.5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+      </div>
+      <p id="prop-rationale" style="color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55; margin-bottom: 1rem;"></p>
+      <div style="background: var(--surface-light); border: 1px solid var(--border); padding: 1rem; border-radius: var(--radius-sm); margin-bottom: 1.25rem;">
+        <div style="font-weight: 700; font-size: 0.875rem; color: #f4f4f5; margin-bottom: 0.45rem;">Impacted Entities</div>
         <div id="prop-entities" style="font-size: 0.9375rem; color: #93c5fd;"></div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
         <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-        <button id="btn-apply-prop" class="btn btn-primary" onclick="applyProposal()">Approve & Apply</button>
+        <button id="btn-apply-prop" class="btn btn-primary" onclick="applyProposal()">Approve &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Design-System Confirmation Dialog (replaces browser-native window.confirm) -->
+  <div id="studio-confirm-modal" class="modal-overlay confirm-modal-overlay" onclick="if(event.target===this) resolveStudioConfirm(false)">
+    <div class="modal-box confirm-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="studio-confirm-title" aria-describedby="studio-confirm-message">
+      <div class="confirm-header">
+        <div id="studio-confirm-icon" class="confirm-icon-badge tone-warning" aria-hidden="true"></div>
+        <div style="flex: 1; min-width: 0;">
+          <h3 id="studio-confirm-title" class="confirm-title">Confirm action</h3>
+          <p id="studio-confirm-message" class="confirm-message"></p>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button id="btn-studio-confirm-cancel" type="button" class="btn btn-secondary" onclick="resolveStudioConfirm(false)">Cancel</button>
+        <button id="btn-studio-confirm-ok" type="button" class="btn btn-primary" onclick="resolveStudioConfirm(true)">Continue</button>
       </div>
     </div>
   </div>
 
   <!-- Global Studio Toast Container -->
-  <div id="studio-toast-root" class="studio-toast-container"></div>
+  <div id="studio-toast-root" class="studio-toast-container" role="region" aria-live="polite" aria-label="Studio notifications"></div>
+
+  <!-- Global Design-System Tooltip Portal -->
+  <div id="studio-tooltip" class="studio-tooltip" role="tooltip" aria-hidden="true"></div>
 
   <script>
     window.__SITESPEC_INITIAL_STATUS__ = {{INITIAL_STATUS_JSON}};

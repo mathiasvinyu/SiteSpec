@@ -11,7 +11,13 @@ const PROHIBITED_DIRECTIVE_REGEX =
 const PROHIBITED_GRAPHQL_REGEX = /^\s*(query|mutation|fragment)\s+[A-Za-z0-9_]*\s*(\(|{|\bon\b)/m;
 const PROHIBITED_PHP_REGEX = /<\?(php|=)/i;
 const RAW_HTML_TAG_REGEX = /<\/?[a-zA-Z!][a-zA-Z0-9-]*(?:\s+[^>]*)?>/;
-const CMS_SHORTCODE_REGEX = /\[\/?[a-zA-Z_][a-zA-Z0-9_-]*(?:\s+[^\]]+)?\](?!\()/;
+// Match genuine WordPress/page-builder shortcodes without flagging ordinary English
+// bracketed notes like "roasted [date]", "[optional]", or "[sic]":
+//  1. Closing shortcode tags: [/gallery], [/vc_row]
+//  2. Shortcode tags with key=value attributes: [gallery ids="1,2"], [contact-form-7 id="42"]
+//  3. Bare known CMS/builder shortcode tags: [vc_row], [et_pb_section], [woocommerce_cart]
+const CMS_SHORTCODE_REGEX =
+  /\[\/[a-zA-Z_][a-zA-Z0-9_-]*\]|\[[a-zA-Z_][a-zA-Z0-9_-]*(?:\s+[a-zA-Z_][a-zA-Z0-9_-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s\]]+))+\s*\/?\](?!\()|\[(?:vc_[a-zA-Z0-9_-]+|et_pb_[a-zA-Z0-9_-]+|wp_[a-zA-Z0-9_-]+|woocommerce_[a-zA-Z0-9_-]+|elementor-[a-zA-Z0-9_-]+|contact-form-7|gravityform|gravityforms|wpforms|acf)\s*\/?\](?!\()/i;
 
 function formatJsonPath(pathSegments: Array<string | number>): string {
   let result = "$";

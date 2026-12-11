@@ -2,6 +2,43 @@ let currentStatus = window.__SITESPEC_INITIAL_STATUS__ || {};
 let activeProposedSpec = null;
 let availableProjects = window.__SITESPEC_INITIAL_PROJECTS__ || [];
 
+async function withSpin(btn, fn, minMs = 450) {
+  const target = btn || null;
+  const started = Date.now();
+  if (target) {
+    target.classList.add('is-spinning');
+    target.setAttribute('aria-busy', 'true');
+  }
+  try {
+    return await fn();
+  } finally {
+    if (target) {
+      const remain = Math.max(0, minMs - (Date.now() - started));
+      const stop = () => {
+        target.classList.remove('is-spinning');
+        target.removeAttribute('aria-busy');
+      };
+      if (remain > 0) setTimeout(stop, remain);
+      else stop();
+    }
+  }
+}
+
+window.syncStudioWorkspace = function syncStudioWorkspace(data) {
+  if (!data) return;
+  if (data.status) currentStatus = data.status;
+  if (data.settings) studioSettings = data.settings;
+  if (data.projectName) {
+    const wsEl = document.getElementById('ws-name');
+    if (wsEl) wsEl.textContent = data.projectName;
+  }
+  if (Array.isArray(data.projects)) {
+    availableProjects = data.projects;
+    renderProjectList();
+  }
+  updateUI();
+};
+
 // Project Switcher Functions
 function toggleProjectMenu(event) {
   if (event) event.stopPropagation();
@@ -378,19 +415,22 @@ function renderProjectList() {
   }).join('');
 }
 
-async function refreshProjects(event) {
+async function refreshProjects(event, btn) {
   if (event) event.stopPropagation();
-  try {
-    const res = await fetch('/api/studio/projects');
-    const data = await res.json();
-    if (data.success && data.projects) {
-      availableProjects = data.projects;
-      renderProjectList();
-      showStudioToast('Project list refreshed', 'info', 'Projects');
+  const targetBtn = btn || document.getElementById('btn-refresh-projects');
+  return withSpin(targetBtn, async () => {
+    try {
+      const res = await fetch('/api/studio/projects');
+      const data = await res.json();
+      if (data.success && data.projects) {
+        availableProjects = data.projects;
+        renderProjectList();
+        showStudioToast('Project list refreshed', 'info', 'Projects');
+      }
+    } catch (e) {
+      showStudioToast('Failed to scan projects: ' + e.message, 'error', 'Error');
     }
-  } catch (e) {
-    showStudioToast('Failed to scan projects: ' + e.message, 'error', 'Error');
-  }
+  });
 }
 
 async function switchProject(dir) {
@@ -444,23 +484,37 @@ function showStudioToast(message, type = 'info', title = '') {
   if (!root) return;
   const toast = document.createElement('div');
   toast.className = 'studio-toast toast-' + type;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
 
   const icons = {
-    success: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg>',
-    error: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>',
-    warning: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',
-    info: '<svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>'
+    success: '<svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" /></svg>',
+    error: '<svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>',
+    warning: '<svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',
+    info: '<svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>'
   };
-  const icon = icons[type] || icons.info;
-  const titleMarkup = title ? '<div class="studio-toast-title">' + title + '</div>' : '';
 
-  toast.innerHTML =
-    '<div style="line-height: 1; padding-top: 2px;">' + icon + '</div>' +
-    '<div class="studio-toast-content">' +
-      titleMarkup +
-      '<div class="studio-toast-body">' + message + '</div>' +
-    '</div>' +
-    '<button class="studio-toast-close" aria-label="Close"><svg class="icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>';
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'studio-toast-icon';
+  iconWrap.innerHTML = icons[type] || icons.info;
+
+  const contentWrap = document.createElement('div');
+  contentWrap.className = 'studio-toast-content';
+  if (title) {
+    const titleEl = document.createElement('div');
+    titleEl.className = 'studio-toast-title';
+    titleEl.textContent = String(title);
+    contentWrap.appendChild(titleEl);
+  }
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'studio-toast-body';
+  bodyEl.textContent = String(message);
+  contentWrap.appendChild(bodyEl);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'studio-toast-close';
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Close notification');
+  closeBtn.innerHTML = '<svg class="icon h-4 w-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>';
 
   const dismiss = () => {
     toast.style.opacity = '0';
@@ -468,7 +522,10 @@ function showStudioToast(message, type = 'info', title = '') {
     setTimeout(() => toast.remove(), 200);
   };
 
-  toast.querySelector('.studio-toast-close').onclick = dismiss;
+  closeBtn.onclick = dismiss;
+  toast.appendChild(iconWrap);
+  toast.appendChild(contentWrap);
+  toast.appendChild(closeBtn);
   root.appendChild(toast);
   setTimeout(dismiss, 4500);
 }
@@ -477,6 +534,140 @@ function showStudioToast(message, type = 'info', title = '') {
 window.alert = function (message) {
   showStudioToast(String(message), 'info', 'Studio Notification');
 };
+
+// Design-System Confirmation Dialog (replaces browser-native window.confirm)
+let pendingConfirmResolver = null;
+let confirmPreviousFocus = null;
+
+function resolveStudioConfirm(result) {
+  const modal = document.getElementById('studio-confirm-modal');
+  if (modal) modal.style.display = 'none';
+  const resolver = pendingConfirmResolver;
+  pendingConfirmResolver = null;
+  if (confirmPreviousFocus && typeof confirmPreviousFocus.focus === 'function') {
+    try { confirmPreviousFocus.focus(); } catch { /* ignore */ }
+  }
+  confirmPreviousFocus = null;
+  if (resolver) resolver(Boolean(result));
+}
+
+function showStudioConfirm(options) {
+  const opts = typeof options === 'string' ? { message: options } : (options || {});
+  const modal = document.getElementById('studio-confirm-modal');
+  const titleEl = document.getElementById('studio-confirm-title');
+  const msgEl = document.getElementById('studio-confirm-message');
+  const iconEl = document.getElementById('studio-confirm-icon');
+  const okBtn = document.getElementById('btn-studio-confirm-ok');
+  const cancelBtn = document.getElementById('btn-studio-confirm-cancel');
+  if (!modal || !titleEl || !msgEl || !okBtn || !cancelBtn) {
+    return Promise.resolve(false);
+  }
+
+  if (pendingConfirmResolver) resolveStudioConfirm(false);
+  confirmPreviousFocus = document.activeElement;
+
+  const tone = opts.tone || 'warning';
+  const icons = {
+    warning: '<svg class="icon h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>',
+    danger: '<svg class="icon h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></svg>',
+    info: '<svg class="icon h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>'
+  };
+
+  titleEl.textContent = opts.title || 'Confirm action';
+  msgEl.textContent = opts.message || '';
+  if (iconEl) {
+    iconEl.className = 'confirm-icon-badge tone-' + tone;
+    iconEl.innerHTML = icons[tone] || icons.warning;
+  }
+  cancelBtn.textContent = opts.cancelLabel || 'Cancel';
+  okBtn.textContent = opts.confirmLabel || 'Continue';
+  okBtn.className = 'btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-primary');
+
+  modal.style.display = 'flex';
+  setTimeout(() => okBtn.focus(), 15);
+
+  return new Promise((resolve) => {
+    pendingConfirmResolver = resolve;
+  });
+}
+
+window.showStudioConfirm = showStudioConfirm;
+window.resolveStudioConfirm = resolveStudioConfirm;
+
+// Global Escape key handling for modals, drawers, and tooltip portal
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  hideStudioTooltip();
+  if (pendingConfirmResolver) {
+    resolveStudioConfirm(false);
+    return;
+  }
+  const newModal = document.getElementById('new-project-modal');
+  if (newModal && newModal.style.display === 'flex') { closeNewProjectModal(); return; }
+  const sitesModal = document.getElementById('sites-settings-modal');
+  if (sitesModal && sitesModal.style.display === 'flex') { closeSitesSettingsModal(); return; }
+  const manageModal = document.getElementById('manage-project-modal');
+  if (manageModal && manageModal.style.display === 'flex') { closeManageProjectModal(); return; }
+  const propModal = document.getElementById('proposal-modal');
+  if (propModal && propModal.style.display === 'flex') { closeModal(); return; }
+  const tokDrawer = document.getElementById('tokens-drawer');
+  if (tokDrawer && tokDrawer.style.display === 'flex') { toggleTokensDrawer(); return; }
+  const projMenu = document.getElementById('project-switcher-menu');
+  if (projMenu) projMenu.classList.remove('active');
+  closeDevToolsMenu();
+});
+
+// Design-System Tooltip Portal (replaces native browser title tooltips)
+let activeTooltipTarget = null;
+
+function hideStudioTooltip() {
+  const tip = document.getElementById('studio-tooltip');
+  if (!tip) return;
+  tip.classList.remove('visible');
+  tip.setAttribute('aria-hidden', 'true');
+  activeTooltipTarget = null;
+}
+
+function showStudioTooltip(target) {
+  const tip = document.getElementById('studio-tooltip');
+  if (!tip || !target) return;
+  const text = target.getAttribute('data-tooltip');
+  if (!text) return;
+  activeTooltipTarget = target;
+  tip.textContent = text;
+  tip.setAttribute('aria-hidden', 'false');
+  tip.classList.add('visible');
+
+  const rect = target.getBoundingClientRect();
+  const tipRect = tip.getBoundingClientRect();
+  const margin = 8;
+  let left = rect.left + (rect.width - tipRect.width) / 2;
+  left = Math.max(margin, Math.min(window.innerWidth - tipRect.width - margin, left));
+  let top = rect.bottom + margin;
+  if (top + tipRect.height + margin > window.innerHeight) {
+    top = Math.max(margin, rect.top - tipRect.height - margin);
+  }
+  tip.style.left = Math.round(left) + 'px';
+  tip.style.top = Math.round(top) + 'px';
+}
+
+document.addEventListener('mouseover', (e) => {
+  const host = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+  if (host) showStudioTooltip(host);
+  else if (activeTooltipTarget) hideStudioTooltip();
+});
+document.addEventListener('mouseout', (e) => {
+  if (!activeTooltipTarget) return;
+  const related = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tooltip]') : null;
+  if (related !== activeTooltipTarget) hideStudioTooltip();
+});
+document.addEventListener('focusin', (e) => {
+  const host = e.target && e.target.closest ? e.target.closest('[data-tooltip]') : null;
+  if (host) showStudioTooltip(host);
+});
+document.addEventListener('focusout', () => hideStudioTooltip());
+document.addEventListener('mousedown', () => hideStudioTooltip());
+window.addEventListener('scroll', () => hideStudioTooltip(), true);
 
 function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === name));
@@ -487,66 +678,69 @@ function switchTab(name) {
 }
 
 // Feature 037: Deployment & Pre-Flight Logic
-async function runPreflightAudit() {
+async function runPreflightAudit(btn) {
   const container = document.getElementById('audit-checklist-container');
   const pill = document.getElementById('audit-summary-pill');
   const deployBtn = document.getElementById('btn-deploy-action');
   if (!container) return;
 
-  container.innerHTML = '<p style="color: #94a3b8; font-size: 0.9375rem;">Running accessibility & quality audit...</p>';
-  pill.className = 'status-pill status-starting';
-  pill.textContent = 'Auditing...';
+  const targetBtn = btn || document.getElementById('btn-preflight-audit');
+  return withSpin(targetBtn, async () => {
+    container.innerHTML = '<p style="color: #94a3b8; font-size: 0.9375rem;">Running accessibility & quality audit...</p>';
+    pill.className = 'status-pill status-starting';
+    pill.textContent = 'Auditing...';
 
-  try {
-    const res = await fetch('/api/studio/deploy/preflight', { method: 'POST' });
-    const data = await res.json();
+    try {
+      const res = await fetch('/api/studio/deploy/preflight', { method: 'POST' });
+      const data = await res.json();
 
-    if (data.success && data.report) {
-      const rep = data.report;
-      container.innerHTML = '';
+      if (data.success && data.report) {
+        const rep = data.report;
+        container.innerHTML = '';
 
-      rep.checks.forEach(check => {
-        const item = document.createElement('div');
-        item.style.display = 'flex';
-        item.style.justifyContent = 'space-between';
-        item.style.alignItems = 'center';
-        item.style.padding = '0.6rem 0.8rem';
-        item.style.background = '#1e293b';
-        item.style.borderRadius = '4px';
-        item.style.borderLeft = check.passed ? '4px solid #10b981' : '4px solid #ef4444';
+        rep.checks.forEach(check => {
+          const item = document.createElement('div');
+          item.style.display = 'flex';
+          item.style.justifyContent = 'space-between';
+          item.style.alignItems = 'center';
+          item.style.padding = '0.6rem 0.8rem';
+          item.style.background = '#1e293b';
+          item.style.borderRadius = '4px';
+          item.style.borderLeft = check.passed ? '4px solid #10b981' : '4px solid #ef4444';
 
-        const info = document.createElement('div');
-        info.innerHTML = '<strong style="color: #fff; font-size: 0.9375rem;">' + (check.passed ? '✓ ' : '✗ ') + check.name + '</strong>' +
-          '<div style="color: #cbd5e1; font-size: 0.875rem; margin-top: 0.2rem;">' + check.details + '</div>';
-        item.appendChild(info);
+          const info = document.createElement('div');
+          info.innerHTML = '<strong style="color: #fff; font-size: 0.9375rem;">' + (check.passed ? '✓ ' : '✗ ') + check.name + '</strong>' +
+            '<div style="color: #cbd5e1; font-size: 0.875rem; margin-top: 0.2rem;">' + check.details + '</div>';
+          item.appendChild(info);
 
-        const badge = document.createElement('span');
-        badge.className = 'status-pill ' + (check.passed ? 'status-running' : 'status-error');
-        badge.textContent = check.passed ? 'PASSED' : 'BLOCKED';
-        item.appendChild(badge);
+          const badge = document.createElement('span');
+          badge.className = 'status-pill ' + (check.passed ? 'status-running' : 'status-error');
+          badge.textContent = check.passed ? 'PASSED' : 'BLOCKED';
+          item.appendChild(badge);
 
-        container.appendChild(item);
-      });
+          container.appendChild(item);
+        });
 
-      if (rep.canDeploy) {
-        pill.className = 'status-pill status-running';
-        pill.textContent = '✓ Ready to Package';
-        if (deployBtn) {
-          deployBtn.disabled = false;
-          deployBtn.style.opacity = '1';
-        }
-      } else {
-        pill.className = 'status-pill status-error';
-        pill.textContent = '✗ ' + rep.failedChecks + ' Release Blockers';
-        if (deployBtn) {
-          deployBtn.disabled = true;
-          deployBtn.style.opacity = '0.5';
+        if (rep.canDeploy) {
+          pill.className = 'status-pill status-running';
+          pill.textContent = '✓ Ready to Package';
+          if (deployBtn) {
+            deployBtn.disabled = false;
+            deployBtn.style.opacity = '1';
+          }
+        } else {
+          pill.className = 'status-pill status-error';
+          pill.textContent = '✗ ' + rep.failedChecks + ' Release Blockers';
+          if (deployBtn) {
+            deployBtn.disabled = true;
+            deployBtn.style.opacity = '0.5';
+          }
         }
       }
+    } catch (err) {
+      showStudioToast('Audit error: ' + err.message, 'error', 'Error');
     }
-  } catch (err) {
-    showStudioToast('Audit error: ' + err.message, 'error', 'Error');
-  }
+  });
 }
 
 async function triggerProductionDeploy() {
@@ -652,7 +846,14 @@ async function postStudioEdit(endpoint, payload) {
   };
   const first = await send(false);
   if (first.status === 409 && first.data && first.data.code === 'APPROVAL_WOULD_BE_REVOKED') {
-    if (window.confirm('This specification is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?')) {
+    const confirmed = await showStudioConfirm({
+      title: 'Withdraw specification approval?',
+      message: 'This specification is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?',
+      confirmLabel: 'Withdraw & Continue',
+      cancelLabel: 'Keep Approved',
+      tone: 'warning'
+    });
+    if (confirmed) {
       return send(true);
     }
     return { status: 409, data: { success: false, cancelled: true } };
@@ -661,40 +862,43 @@ async function postStudioEdit(endpoint, payload) {
 }
 
 // Feature 035: CMS Drift Checking & Reconciliation Logic
-async function runCmsDriftCheck() {
+async function runCmsDriftCheck(btn) {
   const container = document.getElementById('cms-sync-container');
   const pill = document.getElementById('cms-drift-pill');
   if (!container) return;
 
-  container.innerHTML = '<p style="color: #94a3b8;">Scanning CMS schema definitions and comparing with sitespec.yaml...</p>';
-  pill.className = 'status-pill status-starting';
-  pill.textContent = 'Scanning...';
+  const targetBtn = btn || document.getElementById('btn-cms-drift');
+  return withSpin(targetBtn, async () => {
+    container.innerHTML = '<p style="color: #94a3b8;">Scanning CMS schema definitions and comparing with sitespec.yaml...</p>';
+    pill.className = 'status-pill status-starting';
+    pill.textContent = 'Scanning...';
 
-  try {
-    const res = await fetch('/api/studio/cms/drift', { method: 'POST' });
-    const report = await res.json();
+    try {
+      const res = await fetch('/api/studio/cms/drift', { method: 'POST' });
+      const report = await res.json();
 
-    if (!report.success) {
+      if (!report.success) {
+        pill.className = 'status-pill status-error';
+        pill.textContent = 'Error';
+        container.innerHTML = '<p style="color: #ef4444;">' + (report.error || 'Failed to inspect CMS schema') + '</p>';
+        return;
+      }
+
+      if (report.overallStatus === 'in_sync') {
+        pill.className = 'status-pill status-running';
+        pill.textContent = 'In Sync (0 drift)';
+      } else {
+        pill.className = 'status-pill status-error';
+        pill.textContent = report.totalDriftedFields + ' Drifted Fields';
+      }
+
+      renderCmsDriftReport(report);
+    } catch (err) {
       pill.className = 'status-pill status-error';
-      pill.textContent = 'Error';
-      container.innerHTML = '<p style="color: #ef4444;">' + (report.error || 'Failed to inspect CMS schema') + '</p>';
-      return;
+      pill.textContent = 'Offline';
+      container.innerHTML = '<p style="color: #ef4444;">Error connecting to CMS: ' + err.message + '</p>';
     }
-
-    if (report.overallStatus === 'in_sync') {
-      pill.className = 'status-pill status-running';
-      pill.textContent = 'In Sync (0 drift)';
-    } else {
-      pill.className = 'status-pill status-error';
-      pill.textContent = report.totalDriftedFields + ' Drifted Fields';
-    }
-
-    renderCmsDriftReport(report);
-  } catch (err) {
-    pill.className = 'status-pill status-error';
-    pill.textContent = 'Offline';
-    container.innerHTML = '<p style="color: #ef4444;">Error connecting to CMS: ' + err.message + '</p>';
-  }
+  });
 }
 
 function renderCmsDriftReport(report) {
@@ -795,9 +999,13 @@ async function reconcileSingleField(collectionSlug, field) {
 }
 
 function setViewport(width, btn) {
-  document.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('preview-wrapper').style.maxWidth = width + 'px';
+  document.querySelectorAll('.viewport-btn').forEach(b => {
+    const isSelected = b === btn;
+    b.classList.toggle('active', isSelected);
+    b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+  });
+  const wrapper = document.getElementById('preview-wrapper');
+  if (wrapper) wrapper.style.maxWidth = width + 'px';
 }
 
 let activeSelectedNodeState = null;
@@ -976,11 +1184,25 @@ function closeInspector() {
   activeSelectedNodeState = null;
 }
 
-function reloadPreview() {
+function reloadPreview(btn) {
   const iframe = document.getElementById('preview-iframe');
-  if (currentStatus.web.state === 'running') {
-    iframe.src = 'http://localhost:' + currentStatus.web.port + '/';
-  }
+  const targetBtn = btn || document.getElementById('btn-refresh-preview');
+  return withSpin(targetBtn, () => new Promise(resolve => {
+    if (iframe && currentStatus.web && currentStatus.web.state === 'running') {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        iframe.removeEventListener('load', done);
+        resolve();
+      };
+      iframe.addEventListener('load', done, { once: true });
+      setTimeout(done, 1800);
+      iframe.src = 'http://localhost:' + currentStatus.web.port + '/';
+    } else {
+      resolve();
+    }
+  }), 550);
 }
 
 function toggleLogs() {

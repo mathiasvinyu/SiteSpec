@@ -81,6 +81,7 @@
   var state = {
     project: null,
     noProject: false,
+    showStartScreen: false,
     selected: null,
     userPicked: false,
     error: null,
@@ -286,6 +287,7 @@
   function setProject(p) {
     state.project = p;
     state.noProject = false;
+    state.showStartScreen = false;
     if (!state.userPicked || !p.stages.some(function (s) { return s.id === state.selected; })) state.selected = p.current;
   }
 
@@ -297,6 +299,13 @@
     return promise.then(function (v) { state.busy = false; render(); return v; }, function (e) { state.busy = false; state.error = { message: String((e && e.message) || e), problems: [] }; render(); });
   }
 
+  function askConfirm(opts) {
+    if (typeof win.showStudioConfirm === 'function') {
+      return win.showStudioConfirm(opts);
+    }
+    return Promise.resolve(Boolean(win.confirm(opts.message)));
+  }
+
   /** Sends any spec-mutating Studio action; handles approval-revocation confirmation and ETag conflicts identically to edit(). */
   function postAction(url, payload, successNotice) {
     var send = function (confirmed) {
@@ -305,8 +314,15 @@
     };
     return busy(send(false).then(function (res) {
       if (res.status === 409 && res.json.code === 'APPROVAL_WOULD_BE_REVOKED') {
-        if (win.confirm('This project is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?')) return send(true);
-        return null;
+        return askConfirm({
+          title: 'Withdraw project approval?',
+          message: 'This project is approved. Editing it withdraws the approval, because the sign-off covered different content. Continue?',
+          confirmLabel: 'Withdraw & Continue',
+          cancelLabel: 'Keep Approved',
+          tone: 'warning'
+        }).then(function (ok) {
+          return ok ? send(true) : null;
+        });
       }
       return res;
     }).then(function (res) {
@@ -431,13 +447,20 @@
   }
 
   function removeSection(pageId, sectionId) {
-    if (!win.confirm('Remove section "' + sectionId + '" from this page?')) return;
-    return edit([{ op: 'remove', path: ['pages', { id: pageId }, 'sections'], id: sectionId }]).then(function (res) {
-      if (res && res.status === 200) {
-        if (state.selectedSection && state.selectedSection.sectionId === sectionId) state.selectedSection = null;
-        state.notice = 'Section removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove section?',
+      message: 'Remove section "' + sectionId + '" from this page?',
+      confirmLabel: 'Remove section',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return edit([{ op: 'remove', path: ['pages', { id: pageId }, 'sections'], id: sectionId }]).then(function (res) {
+        if (res && res.status === 200) {
+          if (state.selectedSection && state.selectedSection.sectionId === sectionId) state.selectedSection = null;
+          state.notice = 'Section removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -525,12 +548,19 @@
   }
 
   function removeAudience(aud) {
-    if (!win.confirm('Remove audience "' + aud.name + '"?')) return;
-    edit([{ op: 'remove', path: ['site', 'audiences'], id: aud.id }]).then(function (res) {
-      if (res && res.status === 200) {
-        state.notice = 'Audience removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove audience?',
+      message: 'Remove audience "' + aud.name + '"?',
+      confirmLabel: 'Remove audience',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return edit([{ op: 'remove', path: ['site', 'audiences'], id: aud.id }]).then(function (res) {
+        if (res && res.status === 200) {
+          state.notice = 'Audience removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -566,12 +596,19 @@
   }
 
   function removeGoal(goal) {
-    if (!win.confirm('Remove goal "' + goal.name + '"?')) return;
-    edit([{ op: 'remove', path: ['site', 'goals'], id: goal.id }]).then(function (res) {
-      if (res && res.status === 200) {
-        state.notice = 'Goal removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove goal?',
+      message: 'Remove goal "' + goal.name + '"?',
+      confirmLabel: 'Remove goal',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return edit([{ op: 'remove', path: ['site', 'goals'], id: goal.id }]).then(function (res) {
+        if (res && res.status === 200) {
+          state.notice = 'Goal removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -623,12 +660,19 @@
   }
 
   function removeSource(src) {
-    if (!win.confirm('Remove research source "' + src.title + '"?')) return;
-    edit([{ op: 'remove', path: ['research', 'sources'], id: src.id }]).then(function (res) {
-      if (res && res.status === 200) {
-        state.notice = 'Research source removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove research source?',
+      message: 'Remove research source "' + src.title + '"?',
+      confirmLabel: 'Remove source',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return edit([{ op: 'remove', path: ['research', 'sources'], id: src.id }]).then(function (res) {
+        if (res && res.status === 200) {
+          state.notice = 'Research source removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -682,12 +726,19 @@
   }
 
   function removeFinding(f) {
-    if (!win.confirm('Remove research finding "' + f.id + '"?')) return;
-    edit([{ op: 'remove', path: ['research', 'findings'], id: f.id }]).then(function (res) {
-      if (res && res.status === 200) {
-        state.notice = 'Research finding removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove research finding?',
+      message: 'Remove research finding "' + f.id + '"?',
+      confirmLabel: 'Remove finding',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return edit([{ op: 'remove', path: ['research', 'findings'], id: f.id }]).then(function (res) {
+        if (res && res.status === 200) {
+          state.notice = 'Research finding removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -756,13 +807,20 @@
   }
 
   function removePageById(page) {
-    if (!win.confirm('Remove page "' + page.title + '" (' + page.path + ') and its navigation links?')) return;
-    postAction('/api/studio/project/pages/remove', { pageId: page.id }).then(function (res) {
-      if (res && res.status === 200) {
-        if (state.selectedSection && state.selectedSection.pageId === page.id) state.selectedSection = null;
-        state.notice = 'Page "' + page.title + '" removed.';
-        render();
-      }
+    return askConfirm({
+      title: 'Remove page?',
+      message: 'Remove page "' + page.title + '" (' + page.path + ') and its navigation links?',
+      confirmLabel: 'Remove page',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return postAction('/api/studio/project/pages/remove', { pageId: page.id }).then(function (res) {
+        if (res && res.status === 200) {
+          if (state.selectedSection && state.selectedSection.pageId === page.id) state.selectedSection = null;
+          state.notice = 'Page "' + page.title + '" removed.';
+          render();
+        }
+      });
     });
   }
 
@@ -868,6 +926,7 @@
 
   /** Clears stale drafts, open section editors, and preview handles when switching or creating a project workspace. */
   function resetAndRefresh() {
+    state.showStartScreen = false;
     state.selected = null;
     state.userPicked = false;
     state.error = null;
@@ -911,9 +970,11 @@
     var seq = ++assistantSeq;
     return Promise.all([api('GET', '/api/studio/assistant/status'), api('GET', '/api/studio/assistant/notes')]).then(function (r) {
       if (seq !== assistantSeq) return;
+      var prevA = JSON.stringify(state.assistant);
+      var prevN = JSON.stringify(state.notes);
       if (r[0].status === 200) state.assistant = r[0].json;
       if (r[1].status === 200) state.notes = r[1].json.notes;
-      render();
+      if (JSON.stringify(state.assistant) !== prevA || JSON.stringify(state.notes) !== prevN) render();
     });
   }
 
@@ -925,7 +986,7 @@
     var shell = el('div', { className: 'pj-shell' });
     root.appendChild(shell);
 
-    if (state.noProject) { shell.appendChild(renderCreate()); return; }
+    if (state.noProject || state.showStartScreen) { shell.appendChild(renderCreate()); return; }
     if (!state.project) { shell.appendChild(el('div', { className: 'pj-empty', text: state.error ? state.error.message : 'Loading the project\u2026' })); return; }
 
     shell.appendChild(renderRail());
@@ -938,7 +999,8 @@
     var sectionEditor = renderSectionEditor();
     if (sectionEditor) main.appendChild(sectionEditor);
     else if (state.sectionNotFound) main.appendChild(el('div', { className: 'pj-hint', attrs: { 'data-section-not-found': 'true' }, text: 'That part of the page is not a section this project can edit yet.' }));
-    if (state.project.next) main.appendChild(renderNext());
+    var nextCard = renderNext();
+    if (nextCard) main.appendChild(nextCard);
     main.appendChild(renderStage());
     if (state.selected === 'brief') renderBriefEditors().forEach(function (card) { main.appendChild(card); });
     if (state.selected === 'research') {
@@ -985,25 +1047,81 @@
   }
 
   function renderCreate() {
+    var hasActiveProject = Boolean(state.project && !state.noProject);
+    var actions = [
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
+        var name = state.drafts.name.trim();
+        if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
+        if (hasActiveProject) {
+          busy(api('POST', '/api/studio/projects/create', { name: name }).then(function (res) {
+            if (res.status === 201 && res.json && res.json.success) {
+              state.drafts.name = '';
+              state.showStartScreen = false;
+              if (typeof win.syncStudioWorkspace === 'function') win.syncStudioWorkspace(res.json);
+              return resetAndRefresh();
+            }
+            fail(res);
+          }));
+        } else {
+          busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) {
+            if (res.status === 201) {
+              state.drafts.name = '';
+              setProject(res.json.project);
+              return loadAssistant();
+            }
+            fail(res);
+          }));
+        }
+      } } })
+    ];
+    if (hasActiveProject) {
+      actions.push(el('button', {
+        className: 'pj-btn',
+        attrs: { 'data-action': 'resume-project' },
+        text: '\u2190 Return to ' + (state.project.siteName || 'current project'),
+        disabled: state.busy,
+        on: { click: function () { state.showStartScreen = false; state.error = null; render(); } }
+      }));
+    }
     return el('div', { className: 'pj-create-wrap' }, [
       el('div', { className: 'pj-create' }, [
         el('h2', { text: 'Start a new project' }),
         el('p', { text: 'A new project starts from the research-first template: audiences, goals and research come first, and the pages answer to them.' }),
-        el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Project or client name', 'data-field': 'name' }, value: state.drafts.name, on: { input: function (e) { state.drafts.name = e.target.value; } } }),
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
-          var name = state.drafts.name.trim();
-          if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
-          busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) { if (res.status === 201) { setProject(res.json.project); return loadAssistant(); } fail(res); }));
-        } } })
+        el('label', { className: 'pj-field-label pj-create-label', attrs: { for: 'pj-start-project-name' }, text: 'Project or client name' }),
+        el('input', {
+          className: 'pj-input',
+          attrs: { id: 'pj-start-project-name', type: 'text', placeholder: 'e.g. Harbor Bistro', 'data-field': 'name' },
+          value: state.drafts.name,
+          on: { input: function (e) { state.drafts.name = e.target.value; } }
+        }),
+        el('div', { className: 'pj-create-actions' }, actions)
       ].concat(state.error ? [renderError()] : []))
     ]);
+  }
+
+  function findStage(stageId) {
+    var stages = (state.project && state.project.stages) || [];
+    for (var i = 0; i < stages.length; i++) {
+      if (stages[i].id === stageId) return stages[i];
+    }
+    return null;
+  }
+
+  function jumpToStage(stageId) {
+    if (!stageId) return;
+    state.selected = stageId;
+    state.userPicked = true;
+    render();
+    if (stageId === 'research' || stageId === 'structure' || stageId === 'build') loadAssistant();
   }
 
   function renderRail() {
     var p = state.project;
     var doneCount = p.stages.filter(function (s) { return s.status === 'done'; }).length;
     var pct = p.stages.length ? Math.round((doneCount / p.stages.length) * 100) : 0;
-    var progressCard = el('div', { className: 'pj-progress', attrs: { 'data-progress': 'true' } }, [
+    var globalNext = p.next;
+    var nextOpenStage = globalNext && globalNext.stage && globalNext.stage !== state.selected ? findStage(globalNext.stage) : null;
+    var progressKids = [
       el('div', { className: 'pj-progress-head' }, [
         el('span', { className: 'pj-progress-label', text: 'Workflow progress' }),
         el('strong', { text: doneCount + ' of ' + p.stages.length })
@@ -1011,7 +1129,16 @@
       el('div', { className: 'pj-progress-bar' }, [
         el('div', { className: 'pj-progress-fill', attrs: { style: 'width:' + pct + '%' } })
       ])
-    ]);
+    ];
+    if (nextOpenStage) {
+      progressKids.push(el('button', {
+        className: 'pj-rail-next',
+        attrs: { type: 'button', 'data-action': 'rail-jump-next', 'data-target-stage': nextOpenStage.id },
+        text: 'Next open: ' + nextOpenStage.title + ' \u2192',
+        on: { click: function () { jumpToStage(nextOpenStage.id); } }
+      }));
+    }
+    var progressCard = el('div', { className: 'pj-progress', attrs: { 'data-progress': 'true' } }, progressKids);
     var stageButtons = p.stages.map(function (s, idx) {
       var passed = s.checks.filter(function (c) { return c.pass; }).length;
       return el('button', {
@@ -1025,7 +1152,15 @@
         el('span', { className: 'pj-count', text: passed + '/' + s.checks.length })
       ]);
     });
-    return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, [progressCard].concat(stageButtons));
+    var exitWrap = el('div', { className: 'pj-rail-footer' }, [
+      el('button', {
+        className: 'pj-rail-exit',
+        attrs: { type: 'button', 'data-action': 'exit-to-start', 'aria-label': 'Exit to default start screen' },
+        text: '\u2190 Exit to start screen',
+        on: { click: function () { state.showStartScreen = true; state.error = null; state.notice = ''; render(); } }
+      })
+    ]);
+    return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, [progressCard].concat(stageButtons).concat([exitWrap]));
   }
 
   function renderStageFooter() {
@@ -2204,8 +2339,37 @@
   }
 
   function renderNext() {
-    var n = state.project.next;
-    var kids = [el('div', { className: 'pj-next-label', text: 'Next step' }), el('div', { className: 'pj-next-message', text: n.message })];
+    var activeStage = findStage(state.selected) || (state.project.stages && state.project.stages[0]);
+    if (!activeStage) return null;
+    var n = activeStage.next || null;
+    var globalNext = state.project.next || null;
+    var globalStage = globalNext && globalNext.stage ? findStage(globalNext.stage) : null;
+    var hasOtherBlocker = Boolean(globalNext && globalStage && globalStage.id !== activeStage.id);
+
+    if (!n) {
+      var doneKids = [
+        el('div', { className: 'pj-next-label pj-next-label-done', text: '\u2713 ' + activeStage.title + ' checks pass' })
+      ];
+      if (hasOtherBlocker) {
+        doneKids.push(el('div', { className: 'pj-next-message', text: 'Next open stage: ' + globalStage.title + ' \u2014 ' + globalNext.message }));
+        doneKids.push(el('div', { className: 'pj-row' }, [
+          el('button', {
+            className: 'pj-btn pj-primary',
+            attrs: { 'data-action': 'jump-next-stage', 'data-target-stage': globalStage.id },
+            text: 'Jump to ' + globalStage.title + ' \u2192',
+            on: { click: function () { jumpToStage(globalStage.id); } }
+          })
+        ]));
+      } else {
+        doneKids.push(el('div', { className: 'pj-next-message', text: 'All checks for ' + activeStage.title + ' are complete.' }));
+      }
+      return el('div', { className: 'pj-next pj-next-done', attrs: { 'data-kind': 'stage-done', 'data-next-stage': activeStage.id } }, doneKids);
+    }
+
+    var kids = [
+      el('div', { className: 'pj-next-label', text: 'Next step \u00B7 ' + activeStage.title }),
+      el('div', { className: 'pj-next-message', text: n.message })
+    ];
     if (n.path) {
       kids.push(el('div', { className: 'pj-next-loc' }, [
         el('span', { className: 'pj-muted', text: humanizeJsonPath(n.path) }),
@@ -2249,7 +2413,18 @@
         }
       });
       kids.push(nextInput);
-      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: saveNextEdit } }));
+      var editRow = [
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: saveNextEdit } })
+      ];
+      if (hasOtherBlocker) {
+        editRow.push(el('button', {
+          className: 'pj-btn',
+          attrs: { 'data-action': 'jump-next-stage', 'data-target-stage': globalStage.id },
+          text: '\u2190 Earlier open stage: ' + globalStage.title,
+          on: { click: function () { jumpToStage(globalStage.id); } }
+        }));
+      }
+      kids.push(el('div', { className: 'pj-row' }, editRow));
     } else if (n.kind === 'approve') {
       kids.push(el('input', { className: 'pj-input', attrs: { type: 'text', placeholder: 'Who is signing off? Name and role', 'data-field': 'approvedBy' }, value: state.drafts.approvedBy, on: { input: function (e) { state.drafts.approvedBy = e.target.value; } } }));
       kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'approve' }, text: 'Record sign-off', disabled: state.busy, on: { click: function () {
@@ -2258,16 +2433,36 @@
         }));
       } } }));
     } else if (n.kind === 'generate') {
-      kids.push(el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'go-publish' }, text: 'Go to Publish', on: { click: function () { state.selected = 'publish'; state.userPicked = true; render(); } } }));
-    } else {
       kids.push(el('button', {
-        className: 'pj-btn',
-        attrs: { 'data-action': 'go-next-stage' },
-        text: 'Open ' + n.stage + ' stage',
-        on: { click: function () { state.selected = n.stage; state.userPicked = true; render(); } }
+        className: 'pj-btn pj-primary',
+        attrs: { 'data-action': 'go-publish' },
+        text: activeStage.id === 'publish' ? 'Ready to publish below' : 'Go to Publish \u2192',
+        on: { click: function () { jumpToStage('publish'); } }
       }));
+    } else {
+      var targetStageObj = findStage(n.stage);
+      var actionRow = [];
+      if (n.stage && n.stage !== activeStage.id) {
+        actionRow.push(el('button', {
+          className: 'pj-btn pj-primary',
+          attrs: { 'data-action': 'go-next-stage', 'data-target-stage': n.stage },
+          text: 'Open ' + (targetStageObj ? targetStageObj.title : n.stage) + ' \u2192',
+          on: { click: function () { jumpToStage(n.stage); } }
+        }));
+      } else {
+        kids.push(el('div', { className: 'pj-muted', text: 'Complete this step using the ' + activeStage.title + ' editors below.' }));
+      }
+      if (hasOtherBlocker && globalStage.id !== n.stage) {
+        actionRow.push(el('button', {
+          className: 'pj-btn',
+          attrs: { 'data-action': 'jump-next-stage', 'data-target-stage': globalStage.id },
+          text: '\u2190 Earlier open stage: ' + globalStage.title,
+          on: { click: function () { jumpToStage(globalStage.id); } }
+        }));
+      }
+      if (actionRow.length > 0) kids.push(el('div', { className: 'pj-row' }, actionRow));
     }
-    return el('div', { className: 'pj-next', attrs: { 'data-kind': n.kind } }, kids);
+    return el('div', { className: 'pj-next', attrs: { 'data-kind': n.kind, 'data-next-stage': activeStage.id } }, kids);
   }
 
   function renderStage() {
@@ -2629,71 +2824,80 @@
   }
 
   var CSS = [
-    '.pj-shell{display:flex;gap:1.35rem;height:100%;padding:1.5rem 1.75rem;overflow:auto;color:var(--text,#fafafa);font-size:1rem;line-height:1.55;max-width:1360px;width:100%;margin:0 auto}',
-    '.pj-rail{display:flex;flex-direction:column;gap:.45rem;min-width:255px;width:255px;flex-shrink:0}',
-    '.pj-progress{padding:.8rem .9rem;border:1px solid var(--border,#27272a);border-radius:10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:.45rem;margin-bottom:.3rem}',
-    '.pj-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:.875rem}',
-    '.pj-progress-label{color:var(--text-muted,#9a9aa6);font-weight:600}',
+    '.pj-shell{display:flex;flex:0 0 auto;gap:1.5rem;min-height:100%;height:auto;align-items:flex-start;padding:1.5rem 1.75rem 5rem;overflow:visible;color:var(--text,#fafafa);font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:1rem;font-weight:400;line-height:1.55;max-width:1360px;width:100%;margin:0 auto}',
+    '.pj-rail{display:flex;flex-direction:column;gap:.45rem;min-width:260px;width:260px;flex-shrink:0;position:sticky;top:1.25rem;align-self:flex-start;max-height:calc(100vh - 9.5rem);overflow-y:auto;padding-bottom:.5rem}',
+    '.pj-rail-footer{margin-top:.5rem;padding-top:.75rem;border-top:1px solid var(--border,#27272a)}',
+    '.pj-rail-exit{width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.58rem .85rem;border-radius:9px;border:1px solid var(--border,#27272a);background:rgba(255,255,255,.025);color:var(--text-muted,#a1a1aa);cursor:pointer;font-family:inherit;font-size:.9375rem;font-weight:600;transition:color .15s ease,border-color .15s ease,background .15s ease}',
+    '.pj-rail-exit:hover{color:#fff;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}',
+    '.pj-rail-exit:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
+    '.pj-progress{padding:.85rem .95rem;border:1px solid var(--border,#27272a);border-radius:10px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:.45rem;margin-bottom:.3rem}',
+    '.pj-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:.9375rem;font-weight:600}',
+    '.pj-progress-label{color:var(--text-muted,#a1a1aa);font-weight:600}',
     '.pj-progress-bar{height:6px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}',
     '.pj-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary,#6366f1),var(--success,#22c55e));transition:width .25s ease}',
-    '.pj-stage{display:flex;align-items:center;gap:.5rem;padding:.65rem .85rem;border:1px solid var(--border,#27272a);border-radius:9px;background:var(--surface,#121214);color:inherit;cursor:pointer;text-align:left;font-family:inherit;font-size:.9375rem;line-height:1.35;transition:border-color .15s ease,background .15s ease}',
+    '.pj-rail-next{margin-top:.3rem;width:100%;padding:.42rem .65rem;border-radius:7px;border:1px solid rgba(99,102,241,.4);background:rgba(99,102,241,.12);color:#c7d2fe;font-family:inherit;font-size:.8125rem;font-weight:600;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease}',
+    '.pj-rail-next:hover{background:rgba(99,102,241,.22);border-color:rgba(99,102,241,.7);color:#fff}',
+    '.pj-rail-next:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
+    '.pj-stage{display:flex;align-items:center;gap:.5rem;padding:.68rem .85rem;border:1px solid var(--border,#27272a);border-radius:9px;background:var(--surface,#121214);color:inherit;cursor:pointer;text-align:left;font-family:inherit;font-size:.9375rem;font-weight:500;line-height:1.35;transition:border-color .15s ease,background .15s ease}',
     '.pj-stage:hover{border-color:rgba(99,102,241,.55);background:#18181c}',
     '.pj-stage.pj-selected{border-color:var(--primary,#6366f1);background:rgba(99,102,241,.14)}',
-    '.pj-stage.pj-done .pj-icon{color:var(--success,#22c55e)}.pj-stage.pj-in-progress .pj-icon{color:var(--primary,#6366f1)}.pj-stage.pj-todo{opacity:.78}',
-    '.pj-stage-num{color:var(--text-muted,#9a9aa6);font-size:.8125rem;font-weight:700;min-width:1.15rem}',
-    '.pj-stage-title{flex:1;font-weight:600}.pj-count{color:var(--text-muted,#9a9aa6);font-size:.8125rem;font-weight:500}',
-    '.pj-main{flex:1;display:flex;flex-direction:column;gap:1.15rem;min-width:0;padding-bottom:1.75rem}',
-    '.pj-header{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-bottom:.25rem}.pj-header h2{margin-right:.4rem;font-size:1.875rem;font-weight:800;line-height:1.18;letter-spacing:-.03em;color:#fff}',
-    '.pj-pill{padding:.22rem .68rem;border-radius:999px;font-size:.75rem;font-weight:700;letter-spacing:.01em}',
+    '.pj-stage.pj-selected .pj-stage-title{font-weight:700;color:#fff}',
+    '.pj-stage.pj-done .pj-icon{color:var(--success,#22c55e)}.pj-stage.pj-in-progress .pj-icon{color:var(--primary,#6366f1)}.pj-stage.pj-todo{opacity:.82}',
+    '.pj-stage-num{color:var(--text-muted,#9a9aa6);font-size:.8125rem;font-weight:600;min-width:1.15rem}',
+    '.pj-stage-title{flex:1;font-weight:600}.pj-count{color:var(--text-muted,#9a9aa6);font-size:.8125rem;font-weight:600}',
+    '.pj-main{flex:1;display:flex;flex-direction:column;gap:1.25rem;min-width:0;padding-bottom:4.5rem}',
+    '.pj-header{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding-bottom:.3rem}.pj-header h2{margin:0 .4rem 0 0;font-size:2.125rem;font-weight:800;line-height:1.15;letter-spacing:-.03em;color:#fff}',
+    '.pj-pill{padding:.24rem .72rem;border-radius:999px;font-size:.8125rem;font-weight:700;letter-spacing:.01em}',
     '.pj-pill-ok{background:#064e3b;color:#6ee7b7}.pj-pill-draft{background:#1e293b;color:#cbd5e1}.pj-pill-warn{background:#451a03;color:#fcd34d}',
-    '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#27272a);border-radius:12px;background:var(--surface,#121214);padding:1.25rem 1.4rem;display:flex;flex-direction:column;gap:.75rem}',
-    '.pj-card h3{font-size:1.25rem;line-height:1.3;font-weight:700;letter-spacing:-.015em;color:#fff;margin:0}',
-    '.pj-create h2{font-size:1.875rem;line-height:1.2;font-weight:800;letter-spacing:-.03em;color:#fff;margin:0}',
-    '.pj-create p{font-size:.9375rem;line-height:1.6;color:var(--text-muted,#9a9aa6)}',
-    '.pj-stage-banner{background:linear-gradient(180deg,rgba(99,102,241,.09),rgba(18,18,20,.96))}',
-    '.pj-stage-banner h3{font-size:1.5rem;line-height:1.25;font-weight:800;letter-spacing:-.025em;color:#fff}',
-    '.pj-guide{color:#d4d4d8;font-size:1rem;line-height:1.6;max-width:72ch}',
-    '.pj-subcard{border:1px solid var(--border,#27272a);border-radius:10px;background:rgba(255,255,255,.025);padding:1rem;display:flex;flex-direction:column;gap:.6rem}',
-    '.pj-subcard>.pj-live-head strong{font-size:1.0625rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
-    '.pj-next{border-color:rgba(99,102,241,.65);background:rgba(99,102,241,.07)}.pj-next-label{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--primary,#6366f1)}.pj-next-message{font-weight:700;font-size:1.125rem;line-height:1.35;color:#fff}',
+    '.pj-card,.pj-next,.pj-create{border:1px solid var(--border,#27272a);border-radius:12px;background:var(--surface,#121214);padding:1.35rem 1.5rem;display:flex;flex-direction:column;gap:.8rem}',
+    '.pj-card h3{font-size:1.4375rem;line-height:1.25;font-weight:700;letter-spacing:-.02em;color:#fff;margin:0}',
+    '.pj-create h2{font-size:2.125rem;line-height:1.15;font-weight:800;letter-spacing:-.03em;color:#fff;margin:0}',
+    '.pj-create p{font-size:1rem;font-weight:400;line-height:1.6;color:var(--text-muted,#a1a1aa)}',
+    '.pj-stage-banner{background:linear-gradient(180deg,rgba(99,102,241,.1),rgba(18,18,20,.96))}',
+    '.pj-stage-banner h3{font-size:1.75rem;line-height:1.2;font-weight:800;letter-spacing:-.025em;color:#fff}',
+    '.pj-guide{color:#d4d4d8;font-size:1rem;font-weight:500;line-height:1.6;max-width:72ch}',
+    '.pj-subcard{border:1px solid var(--border,#27272a);border-radius:10px;background:rgba(255,255,255,.025);padding:1.05rem;display:flex;flex-direction:column;gap:.65rem}',
+    '.pj-subcard>.pj-live-head strong{font-size:1.1875rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
+    '.pj-next{border-color:rgba(99,102,241,.65);background:rgba(99,102,241,.07)}.pj-next-done{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.07)}.pj-next-label{font-size:.8125rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--primary,#6366f1)}.pj-next-label-done{color:#4ade80}.pj-next-message{font-weight:700;font-size:1.1875rem;line-height:1.35;color:#fff}',
     '.pj-next-loc{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}',
-    '.pj-path{font-size:.75rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-muted,#9a9aa6);opacity:.85}.pj-muted,.pj-hint{color:var(--text-muted,#9a9aa6);font-size:.875rem;font-weight:400;line-height:1.55}',
-    '.pj-input{width:100%;padding:.52rem .68rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit;transition:border-color .15s ease}',
+    '.pj-path{font-size:.8125rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-muted,#9a9aa6);opacity:.85}.pj-muted,.pj-hint{color:var(--text-muted,#a1a1aa);font-size:.9375rem;font-weight:400;line-height:1.55}',
+    '.pj-input{width:100%;padding:.56rem .75rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit;transition:border-color .15s ease}',
     '.pj-input:focus-visible,.pj-btn:focus-visible,.pj-chip:focus-visible,.pj-stage:focus-visible{outline:2px solid var(--primary,#3b82f6);outline-offset:2px}',
-    '.pj-btn{padding:.48rem .95rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--surface-light,#1e293b);color:inherit;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;align-self:flex-start;transition:background .15s ease,border-color .15s ease}',
+    '.pj-btn{padding:.52rem 1rem;border-radius:7px;border:1px solid var(--border,#27272a);background:var(--surface-light,#18181c);color:inherit;cursor:pointer;font:inherit;font-weight:600;text-decoration:none;align-self:flex-start;transition:background .15s ease,border-color .15s ease}',
     '.pj-btn:hover:not([disabled]){background:#26354d;border-color:#3b4d6e}',
-    '.pj-btn[disabled]{opacity:.48;cursor:not-allowed}.pj-primary{background:var(--primary,#3b82f6);border-color:var(--primary,#3b82f6);color:#fff}',
-    '.pj-primary:hover:not([disabled]){background:var(--primary-hover,#2563eb);border-color:var(--primary-hover,#2563eb)}',
-    '.pj-chip{padding:.34rem .76rem;border-radius:999px;border:1px solid var(--border,#22304d);background:transparent;color:inherit;cursor:pointer;font-size:.875rem;transition:all .15s ease}',
-    '.pj-chip:hover:not([disabled]){border-color:var(--primary,#3b82f6)}',
-    '.pj-chip-on{background:rgba(59,130,246,.22);border-color:var(--primary,#3b82f6);color:#bfdbfe}',
+    '.pj-btn[disabled]{opacity:.48;cursor:not-allowed}.pj-primary{background:var(--primary,#6366f1);border-color:var(--primary,#6366f1);color:#fff;font-weight:600}',
+    '.pj-primary:hover:not([disabled]){background:var(--primary-hover,#4f46e5);border-color:var(--primary-hover,#4f46e5)}',
+    '.pj-chip{padding:.36rem .8rem;border-radius:999px;border:1px solid var(--border,#27272a);background:transparent;color:inherit;cursor:pointer;font-size:.875rem;font-weight:600;transition:all .15s ease}',
+    '.pj-chip:hover:not([disabled]){border-color:var(--primary,#6366f1)}',
+    '.pj-chip-on{background:rgba(99,102,241,.22);border-color:var(--primary,#6366f1);color:#c7d2fe;font-weight:700}',
     '.pj-color-row{display:flex;align-items:center;gap:.45rem}',
     '.pj-color-swatch{width:38px;height:36px;padding:2px;border:1px solid var(--border,#22304d);border-radius:7px;background:var(--bg,#0b0f19);cursor:pointer;flex-shrink:0}',
-    '.pj-stage-footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding-top:.5rem;border-top:1px solid var(--border,#22304d)}',
-    '.pj-metric{border:1px solid var(--border,#22304d);border-radius:9px;padding:.75rem;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:.25rem}',
-    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.35rem}.pj-ok{color:var(--success,#10b981)}.pj-sub-ok{color:#94a3b8}.pj-open{color:#fca5a5}',
-    '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:9px;padding:.75rem}.pj-problem{font-family:monospace;font-size:.875rem;margin-top:.25rem}',
-    '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:9px;padding:.65rem .85rem}',
-    '.pj-proposal{border:1px solid var(--border,#27272a);border-radius:10px;padding:.95rem;display:flex;flex-direction:column;gap:.45rem}',
-    '.pj-proposal-statement{font-size:1.0625rem;font-weight:700;color:#fff;line-height:1.4}.pj-quote{border-left:3px solid var(--primary,#6366f1);padding-left:.8rem;color:#d4d4d8;font-size:.9375rem;font-style:italic;line-height:1.55}',
-    '.pj-notes-form{display:flex;flex-direction:column;gap:.55rem}.pj-empty{margin:auto;color:var(--text-muted,#9a9aa6)}',
+    '.pj-stage-footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding-top:.75rem;border-top:1px solid var(--border,#22304d)}',
+    '.pj-metric{border:1px solid var(--border,#22304d);border-radius:9px;padding:.85rem;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:.25rem}',
+    '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.4rem}.pj-ok{color:var(--success,#10b981)}.pj-sub-ok{color:#94a3b8}.pj-open{color:#fca5a5}',
+    '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:9px;padding:.8rem}.pj-problem{font-family:monospace;font-size:.875rem;margin-top:.25rem}',
+    '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:9px;padding:.7rem .9rem}',
+    '.pj-proposal{border:1px solid var(--border,#27272a);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}',
+    '.pj-proposal-statement{font-size:1.1875rem;font-weight:700;color:#fff;line-height:1.4}.pj-quote{border-left:3px solid var(--primary,#6366f1);padding-left:.8rem;color:#d4d4d8;font-size:.9375rem;font-weight:400;font-style:italic;line-height:1.55}',
+    '.pj-notes-form{display:flex;flex-direction:column;gap:.6rem}.pj-empty{margin:auto;color:var(--text-muted,#9a9aa6)}',
     '.pj-live-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.pj-live-head h3{margin:0;margin-right:.2rem}.pj-live-head span{flex:1}',
-    '.pj-live-frame{width:100%;height:480px;border:1px solid var(--border,#27272a);border-radius:9px;background:#fff}',
-    '.pj-field-label{font-size:.875rem;font-weight:600;color:#e4e4e7;line-height:1.35;margin-top:.35rem;letter-spacing:.005em}',
+    '.pj-live-frame{width:100%;height:clamp(320px,55vh,560px);border:1px solid var(--border,#27272a);border-radius:10px;background:#fff}',
+    '.pj-field-label{font-size:1rem;font-weight:700;color:#f4f4f5;line-height:1.4;margin-top:.45rem;letter-spacing:0}',
     '.pj-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.pj-row>.pj-input{width:auto;min-width:190px;flex:1}',
-    '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.85rem}',
-    '.pj-tok-field{display:flex;flex-direction:column;gap:.3rem}',
-    '.pj-page-group{border-top:1px solid var(--border,#27272a);padding-top:.85rem;display:flex;flex-direction:column;gap:.5rem}',
-    '.pj-page-head{font-size:1.0625rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
-    '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.5rem .65rem;border-radius:7px;background:rgba(255,255,255,.035)}',
-    '.pj-create-wrap{flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:2rem}',
-    '.pj-create{max-width:460px;width:100%;text-align:center;box-shadow:var(--shadow-md,0 8px 24px -8px rgba(0,0,0,.55))}',
-    '.pj-create .pj-input,.pj-create .pj-btn{align-self:center;width:100%}',
-    '.pj-create .pj-btn{width:auto}',
+    '.pj-tok-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.95rem}',
+    '.pj-tok-field{display:flex;flex-direction:column;gap:.35rem}',
+    '.pj-page-group{border-top:1px solid var(--border,#27272a);padding-top:.95rem;display:flex;flex-direction:column;gap:.55rem}',
+    '.pj-page-head{font-size:1.1875rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
+    '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:7px;background:rgba(255,255,255,.035)}',
+    '.pj-create-wrap{flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:2rem 1.5rem 5rem}',
+    '.pj-create{max-width:500px;width:100%;text-align:left;box-shadow:var(--shadow-md,0 8px 24px -8px rgba(0,0,0,.55))}',
+    '.pj-create-label{margin-top:.1rem}',
+    '.pj-create-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-top:.25rem}',
     '.pj-input-prompt{border-style:dashed;background:rgba(255,255,255,.015)}',
     '.pj-input-prompt::placeholder{color:var(--text-muted,#9a9aa6);opacity:.85;font-style:italic}',
     '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '@media (max-width: 960px){.pj-shell{flex-direction:column}.pj-rail{width:100%;min-width:0}}'
+    '@media (max-width: 960px){.pj-shell{flex-direction:column;padding:1.1rem 1rem 4rem}.pj-rail{position:static;top:auto;max-height:none;width:100%;min-width:0;overflow:visible}.pj-main{padding-bottom:3.5rem}}',
+    '@media (max-width: 640px){.pj-header h2,.pj-create h2{font-size:1.625rem}.pj-stage-banner h3{font-size:1.375rem}.pj-card h3{font-size:1.25rem}.pj-card,.pj-next,.pj-create{padding:1.05rem}.pj-tok-grid{grid-template-columns:1fr}}'
   ].join('\n');
 
   win.SiteSpecProject = { init: load, refresh: load, resetAndRefresh: resetAndRefresh, edit: edit, selectSection: selectSection, state: state };
