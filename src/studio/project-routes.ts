@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
-import { SpecEditor, type EditOp, type PathSegment } from "../blueprint/spec-editor.js";
-import { initializeSiteSpec } from "../cli/init-command.js";
+import YAML from "yaml";
+import { etagOf, SpecEditor, type EditOp, type PathSegment } from "../blueprint/spec-editor.js";
+import { buildStarterSiteSpecYaml, initializeSiteSpec } from "../cli/init-command.js";
 import { evaluateGenerationGate } from "../cli/generation-gate.js";
 import { runGenerateCommand } from "../cli/generate-command.js";
 import type { PreviewManager } from "./preview-manager.js";
@@ -140,6 +141,33 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
       const found = id ? locateSection(specFile, id) : undefined;
       if (!found) return sendJson(404, { success: false, code: "NO_SECTION", error: `No section with id "${id}" in this specification.` }), true;
       return sendJson(200, { success: true, section: found }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/reset" && req.method === "POST") {
+      if (body.confirmReset !== true) {
+        return sendJson(400, { success: false, code: "CONFIRMATION_REQUIRED", error: "Confirm the reset before overwriting sitespec.yaml." }), true;
+      }
+      const raw = fs.readFileSync(specFile, "utf8");
+      if (typeof body.ifMatch === "string" && body.ifMatch !== etagOf(raw)) {
+        return sendJson(409, { success: false, code: "CONFLICT", error: "The specification changed somewhere else. Reload and try again." }), true;
+      }
+      const parsed = (YAML.parse(raw) ?? {}) as Record<string, any>;
+      const isApproved = parsed?.metadata?.status === "approved";
+      if (isApproved && body.confirmRevokeApproval !== true) {
+        return sendJson(409, { success: false, code: "APPROVAL_WOULD_BE_REVOKED", error: "This project is approved. Resetting it withdraws approval and restores the blank 7-stage starter." }), true;
+      }
+      const existingName = String(parsed?.site?.name ?? "").trim();
+      const requestedName = typeof body.name === "string" ? body.name.trim() : "";
+      const projectName = requestedName || existingName || path.basename(workspace) || "My Site";
+      const freshYaml = buildStarterSiteSpecYaml(projectName);
+      const tmpFile = `${specFile}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpFile, freshYaml, "utf8");
+      fs.renameSync(tmpFile, specFile);
+      const notesPath = path.join(workspace, ".sitespec", "notes");
+      if (fs.existsSync(notesPath)) {
+        fs.rmSync(notesPath, { recursive: true, force: true });
+      }
+      return sendJson(200, { success: true, reset: true, projectName, project: buildProjectModel(specFile) }), true;
     }
 
     if (url.pathname === "/api/studio/project/edit" && req.method === "POST") {

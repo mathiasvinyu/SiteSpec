@@ -873,4 +873,72 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  test('resets an in-progress project back to Stage 1 (Brief) via design-system confirmation dialog', async ({ page }) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-reset-'));
+    const projDir = path.join(tmpRoot, 'harbor-roasters');
+    initializeSiteSpec({ name: 'Harbor Roasters', outDir: projDir });
+
+    // Seed a saved research note file so we verify reset cleans .sitespec/notes too
+    const notesDir = path.join(projDir, '.sitespec', 'notes');
+    fs.mkdirSync(notesDir, { recursive: true });
+    fs.writeFileSync(path.join(notesDir, 'src-old.txt'), 'Old interview transcript', 'utf8');
+
+    const port = 4192;
+    const server = startStudioServer({
+      port,
+      workspaceDir: projDir,
+      sitesDir: tmpRoot,
+      configFile: path.join(tmpRoot, 'config.json')
+    });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
+
+    try {
+      await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('.pj-header h2')).toHaveText('Harbor Roasters');
+
+      // Make a real Brief edit, test Clear vs Delete on Audience card, and jump to Stage 5 (Build)
+      await page.locator('[data-brief-field="tagline"]').fill('Small-batch coastal coffee');
+      await page.locator('[data-action="save-brief-profile"]').click();
+      await expect(page.locator('.pj-notice')).toContainText('Brief profile saved');
+
+      const firstAud = page.locator('[data-audience-id]').first();
+      await firstAud.locator('[data-audience-name]').fill('Home brewers');
+      await firstAud.locator('[data-audience-needs]').fill('Fresh beans, fast delivery');
+      await expect(firstAud.locator('[data-action="remove-audience"]')).toHaveText('Delete');
+      await firstAud.locator('[data-action="clear-audience"]').click();
+      await expect(firstAud.locator('[data-audience-name]')).toHaveValue('');
+      await expect(firstAud.locator('[data-audience-needs]')).toHaveValue('');
+      await expect(firstAud).toBeVisible();
+
+      await page.locator('[data-stage="build"]').click();
+      await expect(page.locator('.pj-stage.pj-selected')).toHaveAttribute('data-stage', 'build');
+
+      // 1. Clicking Reset opens our design-system alertdialog; cancelling preserves our edit
+      await page.locator('[data-action="reset-project"]').click();
+      const confirmModal = page.locator('#studio-confirm-modal');
+      await expect(confirmModal).toBeVisible();
+      await expect(page.locator('#studio-confirm-title')).toHaveText('Reset all 7 stages?');
+      await page.locator('#btn-studio-confirm-cancel').click();
+      await expect(confirmModal).not.toBeVisible();
+      expect(fs.readFileSync(path.join(projDir, 'sitespec.yaml'), 'utf8')).toContain('Small-batch coastal coffee');
+
+      // 2. Confirming resets sitespec.yaml back to Stage 1 (Brief), preserves site name, and clears old notes
+      await page.locator('[data-action="reset-project"]').click();
+      await expect(confirmModal).toBeVisible();
+      await page.locator('#btn-studio-confirm-ok').click();
+      await expect(confirmModal).not.toBeVisible();
+
+      await expect(page.locator('.pj-stage.pj-selected')).toHaveAttribute('data-stage', 'brief');
+      await expect(page.locator('.pj-header h2')).toHaveText('Harbor Roasters');
+      await expect(page.locator('.pj-notice')).toContainText('Reset "Harbor Roasters" back to Stage 1 (Brief).');
+      const resetSpec = YAML.parse(fs.readFileSync(path.join(projDir, 'sitespec.yaml'), 'utf8'));
+      expect(resetSpec.site.name).toBe('Harbor Roasters');
+      expect(resetSpec.site.tagline).toContain('TODO');
+      expect(fs.existsSync(notesDir)).toBe(false);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

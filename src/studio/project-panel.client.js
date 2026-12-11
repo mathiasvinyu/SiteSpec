@@ -549,15 +549,15 @@
 
   function removeAudience(aud) {
     return askConfirm({
-      title: 'Remove audience?',
-      message: 'Remove audience "' + aud.name + '"?',
-      confirmLabel: 'Remove audience',
+      title: 'Delete audience?',
+      message: 'Delete audience "' + aud.name + '" from this project?',
+      confirmLabel: 'Delete audience',
       tone: 'danger'
     }).then(function (ok) {
       if (!ok) return;
       return edit([{ op: 'remove', path: ['site', 'audiences'], id: aud.id }]).then(function (res) {
         if (res && res.status === 200) {
-          state.notice = 'Audience removed.';
+          state.notice = 'Audience deleted.';
           render();
         }
       });
@@ -597,15 +597,15 @@
 
   function removeGoal(goal) {
     return askConfirm({
-      title: 'Remove goal?',
-      message: 'Remove goal "' + goal.name + '"?',
-      confirmLabel: 'Remove goal',
+      title: 'Delete goal?',
+      message: 'Delete goal "' + goal.name + '" from this project?',
+      confirmLabel: 'Delete goal',
       tone: 'danger'
     }).then(function (ok) {
       if (!ok) return;
       return edit([{ op: 'remove', path: ['site', 'goals'], id: goal.id }]).then(function (res) {
         if (res && res.status === 200) {
-          state.notice = 'Goal removed.';
+          state.notice = 'Goal deleted.';
           render();
         }
       });
@@ -661,15 +661,15 @@
 
   function removeSource(src) {
     return askConfirm({
-      title: 'Remove research source?',
-      message: 'Remove research source "' + src.title + '"?',
-      confirmLabel: 'Remove source',
+      title: 'Delete research source?',
+      message: 'Delete research source "' + src.title + '" from this project?',
+      confirmLabel: 'Delete source',
       tone: 'danger'
     }).then(function (ok) {
       if (!ok) return;
       return edit([{ op: 'remove', path: ['research', 'sources'], id: src.id }]).then(function (res) {
         if (res && res.status === 200) {
-          state.notice = 'Research source removed.';
+          state.notice = 'Research source deleted.';
           render();
         }
       });
@@ -727,15 +727,15 @@
 
   function removeFinding(f) {
     return askConfirm({
-      title: 'Remove research finding?',
-      message: 'Remove research finding "' + f.id + '"?',
-      confirmLabel: 'Remove finding',
+      title: 'Delete research finding?',
+      message: 'Delete research finding "' + f.id + '" from this project?',
+      confirmLabel: 'Delete finding',
       tone: 'danger'
     }).then(function (ok) {
       if (!ok) return;
       return edit([{ op: 'remove', path: ['research', 'findings'], id: f.id }]).then(function (res) {
         if (res && res.status === 200) {
-          state.notice = 'Research finding removed.';
+          state.notice = 'Research finding deleted.';
           render();
         }
       });
@@ -924,8 +924,7 @@
     });
   }
 
-  /** Clears stale drafts, open section editors, and preview handles when switching or creating a project workspace. */
-  function resetAndRefresh() {
+  function clearLocalDrafts() {
     state.showStartScreen = false;
     state.selected = null;
     state.userPicked = false;
@@ -935,7 +934,6 @@
     state.sectionDraft = {};
     state.ctaDraft = {};
     state.sectionNotFound = false;
-    state.preview = null;
     state.designDraft = {};
     state.briefDraft = {};
     state.audienceDrafts = {};
@@ -961,7 +959,52 @@
     state.buildDiscarded = 0;
     state.drafts.value = null;
     state.drafts.valueFor = '';
+  }
+
+  /** Clears stale drafts, open section editors, and preview handles when switching or creating a project workspace. */
+  function resetAndRefresh() {
+    clearLocalDrafts();
+    state.preview = null;
     return load();
+  }
+
+  /** Resets the current project's sitespec.yaml back to a fresh 7-stage starter draft starting at Stage 1 (Brief). */
+  function resetProjectWorkflow() {
+    if (!state.project) return Promise.resolve();
+    var siteName = state.project.siteName || 'this project';
+    return askConfirm({
+      title: 'Reset all 7 stages?',
+      message: 'This resets "' + siteName + '" back to a clean starter draft at Stage 1 (Brief), clearing your current Brief, Research, Structure, Design, Build, and approval sign-off in sitespec.yaml. This cannot be undone.',
+      confirmLabel: 'Reset to Stage 1',
+      cancelLabel: 'Keep Current Work',
+      tone: 'danger'
+    }).then(function (ok) {
+      if (!ok) return;
+      return busy(api('POST', '/api/studio/project/reset', {
+        ifMatch: state.project && state.project.etag,
+        confirmReset: true,
+        confirmRevokeApproval: true
+      }).then(function (res) {
+        if (res.status === 200 && res.json && res.json.project) {
+          clearLocalDrafts();
+          setProject(res.json.project);
+          state.selected = 'brief';
+          state.userPicked = false;
+          state.notes = [];
+          state.notice = 'Reset "' + (res.json.projectName || siteName) + '" back to Stage 1 (Brief).';
+          if (typeof win.showStudioToast === 'function') {
+            win.showStudioToast('Reset "' + (res.json.projectName || siteName) + '" to a fresh 7-stage starter.', 'info', 'Project Reset');
+          }
+          if (typeof win.reloadPreview === 'function') win.reloadPreview();
+          return loadAssistant();
+        }
+        if (res.status === 409 && res.json && res.json.code === 'CONFLICT') {
+          state.error = { message: 'The specification changed somewhere else. It has been reloaded; try resetting again.', problems: [] };
+          return load();
+        }
+        fail(res);
+      }));
+    });
   }
 
   var assistantSeq = 0;
@@ -1153,6 +1196,13 @@
       ]);
     });
     var exitWrap = el('div', { className: 'pj-rail-footer' }, [
+      el('button', {
+        className: 'pj-rail-reset',
+        attrs: { type: 'button', 'data-action': 'reset-project', 'data-tooltip': 'Reset all 7 stages back to a fresh starter draft', 'aria-label': 'Reset all 7 stages to start afresh' },
+        text: '\u21BA Reset 7-stage progress',
+        disabled: state.busy,
+        on: { click: function () { resetProjectWorkflow(); } }
+      }),
       el('button', {
         className: 'pj-rail-exit',
         attrs: { type: 'button', 'data-action': 'exit-to-start', 'aria-label': 'Exit to default start screen' },
@@ -1380,7 +1430,8 @@
         }),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-audience', 'data-id': aud.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveAudience(aud); } } }),
-          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-audience', 'data-id': aud.id }, text: 'Remove', disabled: state.busy || r.audiences.length <= 1, on: { click: function () { removeAudience(aud); } } })
+          el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'clear-audience', 'data-id': aud.id, 'data-tooltip': 'Clear the text fields in this audience card' }, text: 'Clear', disabled: state.busy, on: { click: function () { state.audienceDrafts[aud.id] = { name: '', needs: '' }; state.error = null; render(); } } }),
+          el('button', { className: 'pj-btn pj-btn-danger-ghost', attrs: { type: 'button', 'data-action': 'remove-audience', 'data-id': aud.id, 'data-tooltip': r.audiences.length <= 1 ? 'At least one audience is required' : 'Delete this audience card' }, text: 'Delete', disabled: state.busy || r.audiences.length <= 1, on: { click: function () { removeAudience(aud); } } })
         ])
       ]);
     });
@@ -1426,7 +1477,8 @@
         ]),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-goal', 'data-id': goal.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveGoal(goal); } } }),
-          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-goal', 'data-id': goal.id }, text: 'Remove', disabled: state.busy || r.goals.length <= 1, on: { click: function () { removeGoal(goal); } } })
+          el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'clear-goal', 'data-id': goal.id, 'data-tooltip': 'Clear the goal name field' }, text: 'Clear', disabled: state.busy, on: { click: function () { var cur = state.goalDrafts[goal.id] || {}; state.goalDrafts[goal.id] = Object.assign({}, cur, { name: '' }); state.error = null; render(); } } }),
+          el('button', { className: 'pj-btn pj-btn-danger-ghost', attrs: { type: 'button', 'data-action': 'remove-goal', 'data-id': goal.id, 'data-tooltip': r.goals.length <= 1 ? 'At least one goal is required' : 'Delete this goal card' }, text: 'Delete', disabled: state.busy || r.goals.length <= 1, on: { click: function () { removeGoal(goal); } } })
         ])
       ]);
     });
@@ -1477,7 +1529,8 @@
         el('textarea', { className: 'pj-input', attrs: { rows: '2', placeholder: 'Notes from this source', 'data-source-notes': src.id }, value: curNotes, on: { focus: clearTodoOnFocus(function (v) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = v; }), input: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; }, change: function (e) { (state.sourceDrafts[src.id] = state.sourceDrafts[src.id] || {}).notes = e.target.value; } } }),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-source', 'data-id': src.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveSource(src); } } }),
-          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-source', 'data-id': src.id }, text: 'Remove', disabled: state.busy || sources.length <= 1, on: { click: function () { removeSource(src); } } })
+          el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'clear-source', 'data-id': src.id, 'data-tooltip': 'Clear the title, date, participants, and notes fields' }, text: 'Clear', disabled: state.busy, on: { click: function () { state.sourceDrafts[src.id] = { title: '', type: curType, date: '', participants: '', notes: '' }; state.error = null; render(); } } }),
+          el('button', { className: 'pj-btn pj-btn-danger-ghost', attrs: { type: 'button', 'data-action': 'remove-source', 'data-id': src.id, 'data-tooltip': sources.length <= 1 ? 'At least one research source is required' : 'Delete this research source card' }, text: 'Delete', disabled: state.busy || sources.length <= 1, on: { click: function () { removeSource(src); } } })
         ])
       ]);
     });
@@ -1535,7 +1588,8 @@
         })),
         el('div', { className: 'pj-row' }, [
           el('button', { className: 'pj-btn', attrs: { 'data-action': 'save-finding', 'data-id': f.id }, text: 'Save', disabled: state.busy, on: { click: function () { saveFinding(f); } } }),
-          el('button', { className: 'pj-btn', attrs: { 'data-action': 'remove-finding', 'data-id': f.id }, text: 'Remove', disabled: state.busy || findings.length <= 1, on: { click: function () { removeFinding(f); } } })
+          el('button', { className: 'pj-btn', attrs: { type: 'button', 'data-action': 'clear-finding', 'data-id': f.id, 'data-tooltip': 'Clear the finding statement and implication fields' }, text: 'Clear', disabled: state.busy, on: { click: function () { var cur = state.findingDrafts[f.id] || {}; state.findingDrafts[f.id] = Object.assign({}, cur, { statement: '', implication: '' }); state.error = null; render(); } } }),
+          el('button', { className: 'pj-btn pj-btn-danger-ghost', attrs: { type: 'button', 'data-action': 'remove-finding', 'data-id': f.id, 'data-tooltip': findings.length <= 1 ? 'At least one research finding is required' : 'Delete this research finding card' }, text: 'Delete', disabled: state.busy || findings.length <= 1, on: { click: function () { removeFinding(f); } } })
         ])
       ]);
     });
@@ -2826,7 +2880,11 @@
   var CSS = [
     '.pj-shell{display:flex;flex:0 0 auto;gap:1.5rem;min-height:100%;height:auto;align-items:flex-start;padding:1.5rem 1.75rem 5rem;overflow:visible;color:var(--text,#fafafa);font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;font-size:1rem;font-weight:400;line-height:1.55;max-width:1360px;width:100%;margin:0 auto}',
     '.pj-rail{display:flex;flex-direction:column;gap:.45rem;min-width:260px;width:260px;flex-shrink:0;position:sticky;top:1.25rem;align-self:flex-start;max-height:calc(100vh - 9.5rem);overflow-y:auto;padding-bottom:.5rem}',
-    '.pj-rail-footer{margin-top:.5rem;padding-top:.75rem;border-top:1px solid var(--border,#27272a)}',
+    '.pj-rail-footer{margin-top:.5rem;padding-top:.75rem;border-top:1px solid var(--border,#27272a);display:flex;flex-direction:column;gap:.45rem}',
+    '.pj-rail-reset{width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.54rem .85rem;border-radius:9px;border:1px solid rgba(239,68,68,.28);background:rgba(239,68,68,.06);color:#fca5a5;cursor:pointer;font-family:inherit;font-size:.875rem;font-weight:600;transition:color .15s ease,border-color .15s ease,background .15s ease}',
+    '.pj-rail-reset:hover:not([disabled]){color:#fecaca;border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.15)}',
+    '.pj-rail-reset:focus-visible{outline:2px solid var(--danger,#ef4444);outline-offset:2px}',
+    '.pj-rail-reset[disabled]{opacity:.48;cursor:not-allowed}',
     '.pj-rail-exit{width:100%;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.58rem .85rem;border-radius:9px;border:1px solid var(--border,#27272a);background:rgba(255,255,255,.025);color:var(--text-muted,#a1a1aa);cursor:pointer;font-family:inherit;font-size:.9375rem;font-weight:600;transition:color .15s ease,border-color .15s ease,background .15s ease}',
     '.pj-rail-exit:hover{color:#fff;border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}',
     '.pj-rail-exit:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
@@ -2867,6 +2925,8 @@
     '.pj-btn:hover:not([disabled]){background:#26354d;border-color:#3b4d6e}',
     '.pj-btn[disabled]{opacity:.48;cursor:not-allowed}.pj-primary{background:var(--primary,#6366f1);border-color:var(--primary,#6366f1);color:#fff;font-weight:600}',
     '.pj-primary:hover:not([disabled]){background:var(--primary-hover,#4f46e5);border-color:var(--primary-hover,#4f46e5)}',
+    '.pj-btn-danger-ghost{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);color:#fca5a5}',
+    '.pj-btn-danger-ghost:hover:not([disabled]){border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.16);color:#fecaca}',
     '.pj-chip{padding:.36rem .8rem;border-radius:999px;border:1px solid var(--border,#27272a);background:transparent;color:inherit;cursor:pointer;font-size:.875rem;font-weight:600;transition:all .15s ease}',
     '.pj-chip:hover:not([disabled]){border-color:var(--primary,#6366f1)}',
     '.pj-chip-on{background:rgba(99,102,241,.22);border-color:var(--primary,#6366f1);color:#c7d2fe;font-weight:700}',
