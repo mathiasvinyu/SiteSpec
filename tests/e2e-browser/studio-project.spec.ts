@@ -94,7 +94,7 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     const studio = await launchStudio(tmpDir, 4182);
 
     try {
-      await page.goto(studio.url);
+      await page.goto(`${studio.url}/?view=project`);
 
       // Starts approved
       await expect(page.locator('[data-lifecycle="approved"]')).toContainText('Approved by');
@@ -163,7 +163,7 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     const studio = await launchStudio(tmpDir, 4183);
 
     try {
-      await page.goto(studio.url);
+      await page.goto(`${studio.url}/?view=project`);
       await expect(page.locator('[data-lifecycle="approved"]')).toBeVisible();
 
       // 1. Publish stage in Project tab builds the real Astro site
@@ -627,7 +627,7 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
 
     try {
-      await page.goto(`http://127.0.0.1:${port}`);
+      await page.goto(`http://127.0.0.1:${port}/?view=project`);
       await expect(page.locator('[data-stage="structure"]')).toBeVisible();
 
       // Open Structure stage, configure BYOK session key directly in the Structure assistant card
@@ -765,7 +765,7 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
 
     try {
       await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto(`http://127.0.0.1:${port}`);
+      await page.goto(`http://127.0.0.1:${port}/?view=project`);
       await expect(page.locator('.pj-rail')).toBeVisible();
 
       // 1. Sticky sidebar remains in view when #tab-project scrolls down
@@ -894,7 +894,7 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
     await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
 
     try {
-      await page.goto(`http://127.0.0.1:${port}`);
+      await page.goto(`http://127.0.0.1:${port}/?view=project`);
       await expect(page.locator('.pj-header h2')).toHaveText('Harbor Roasters');
 
       // Make a real Brief edit, test Clear vs Delete on Audience card, and jump to Stage 5 (Build)
@@ -936,6 +936,57 @@ test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
       expect(resetSpec.site.name).toBe('Harbor Roasters');
       expect(resetSpec.site.tagline).toContain('TODO');
       expect(fs.existsSync(notesDir)).toBe(false);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('defaults to the Start a new project screen with clickable Recent projects underneath', async ({ page }) => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-startscreen-'));
+    const alphaDir = path.join(tmpRoot, 'alpha-roasters');
+    const betaDir = path.join(tmpRoot, 'beta-studio');
+    initializeSiteSpec({ name: 'Alpha Roasters', outDir: alphaDir });
+    initializeSiteSpec({ name: 'Beta Studio', outDir: betaDir });
+
+    const port = 4193;
+    const server = startStudioServer({
+      port,
+      workspaceDir: alphaDir,
+      sitesDir: tmpRoot,
+      configFile: path.join(tmpRoot, 'config.json')
+    });
+    await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', () => resolve())));
+
+    try {
+      // 1. Default landing URL "/" always lands on Start a new project + Recent projects underneath
+      await page.goto(`http://127.0.0.1:${port}`);
+      await expect(page.locator('[data-section="start-create"] h2')).toHaveText('Start a new project');
+      const recentSection = page.locator('[data-section="recent-projects"]');
+      await expect(recentSection).toBeVisible();
+      await expect(recentSection.locator('[data-action="open-recent-project"]')).toHaveCount(2);
+      await expect(recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Alpha Roasters' })).toBeVisible();
+      await expect(recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Beta Studio' })).toBeVisible();
+
+      // 2. Clicking a recent project opens it directly in the 7-stage workflow
+      await recentSection.locator('[data-action="open-recent-project"]', { hasText: 'Beta Studio' }).click();
+      await expect(page.locator('.pj-header h2')).toHaveText('Beta Studio');
+      await expect(page.locator('#ws-name')).toHaveText('Beta Studio');
+
+      // 3. Clicking the top-left SiteSpec logo returns cleanly to the Start Screen
+      await page.locator('header .logo').click();
+      await expect(page.locator('[data-section="start-create"] h2')).toHaveText('Start a new project');
+      await expect(page.locator('[data-section="recent-projects"]')).toBeVisible();
+
+      // 4. Reloading "/" defaults back to the Start Screen
+      await page.reload();
+      await expect(page.locator('[data-section="start-create"] h2')).toHaveText('Start a new project');
+
+      // 5. Creating a new project right from the Start Screen creates it in Sites Root and opens Stage 1
+      await page.locator('[data-section="start-create"] [data-field="name"]').fill('Gamma Kitchen');
+      await page.locator('[data-section="start-create"] [data-action="create"]').click();
+      await expect(page.locator('.pj-header h2')).toHaveText('Gamma Kitchen');
+      expect(fs.existsSync(path.join(tmpRoot, 'gamma-kitchen', 'sitespec.yaml'))).toBe(true);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpRoot, { recursive: true, force: true });

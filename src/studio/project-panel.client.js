@@ -78,10 +78,14 @@
     publish: 'Generate the approved production site, or build a clearly labelled draft preview at any point.'
   };
 
+  var isStudioBrowserShell = Boolean(win && Array.isArray(win.__SITESPEC_INITIAL_PROJECTS__));
+  var wantsProjectDirect = Boolean(win && win.location && typeof win.location.search === 'string' && /[?&]view=project(&|$)/.test(win.location.search));
+
   var state = {
     project: null,
     noProject: false,
-    showStartScreen: false,
+    showStartScreen: isStudioBrowserShell && !wantsProjectDirect,
+    recentProjects: isStudioBrowserShell ? win.__SITESPEC_INITIAL_PROJECTS__.slice() : [],
     selected: null,
     userPicked: false,
     error: null,
@@ -287,7 +291,6 @@
   function setProject(p) {
     state.project = p;
     state.noProject = false;
-    state.showStartScreen = false;
     if (!state.userPicked || !p.stages.some(function (s) { return s.id === state.selected; })) state.selected = p.current;
   }
 
@@ -1089,56 +1092,163 @@
     }
   }
 
+  function openActive() {
+    if (state.project && !state.noProject) {
+      state.showStartScreen = false;
+      state.error = null;
+      render();
+    } else {
+      resetAndRefresh();
+    }
+  }
+
+  function showStart() {
+    state.showStartScreen = true;
+    state.error = null;
+    state.notice = '';
+    render();
+    refreshRecentProjects();
+  }
+
+  function setRecentProjects(list) {
+    state.recentProjects = Array.isArray(list) ? list.slice() : [];
+    if (state.showStartScreen || state.noProject) render();
+  }
+
+  function refreshRecentProjects() {
+    if (!isStudioBrowserShell) return Promise.resolve();
+    return api('GET', '/api/studio/projects').then(function (res) {
+      if (res.status === 200 && res.json && Array.isArray(res.json.projects)) {
+        state.recentProjects = res.json.projects;
+        if (state.showStartScreen || state.noProject) render();
+      }
+    }).catch(function () { /* non-fatal */ });
+  }
+
   function renderCreate() {
     var hasActiveProject = Boolean(state.project && !state.noProject);
+    var shouldCreateInSubfolder = Boolean(win && win.__SITESPEC_INITIAL_STATUS__ && win.__SITESPEC_INITIAL_STATUS__.createInSubfolder);
+    var submitStartCreate = function () {
+      var name = state.drafts.name.trim();
+      if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
+      if (hasActiveProject || shouldCreateInSubfolder) {
+        busy(api('POST', '/api/studio/projects/create', { name: name }).then(function (res) {
+          if (res.status === 201 && res.json && res.json.success) {
+            state.drafts.name = '';
+            state.showStartScreen = false;
+            if (typeof win.syncStudioWorkspace === 'function') win.syncStudioWorkspace(res.json);
+            return resetAndRefresh();
+          }
+          fail(res);
+        }));
+      } else {
+        busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) {
+          if (res.status === 201) {
+            state.drafts.name = '';
+            state.showStartScreen = false;
+            setProject(res.json.project);
+            refreshRecentProjects();
+            return loadAssistant();
+          }
+          fail(res);
+        }));
+      }
+    };
+
     var actions = [
-      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: function () {
-        var name = state.drafts.name.trim();
-        if (!name) { state.error = { message: 'Give the project a name.', problems: [] }; return render(); }
-        if (hasActiveProject) {
-          busy(api('POST', '/api/studio/projects/create', { name: name }).then(function (res) {
-            if (res.status === 201 && res.json && res.json.success) {
-              state.drafts.name = '';
-              state.showStartScreen = false;
-              if (typeof win.syncStudioWorkspace === 'function') win.syncStudioWorkspace(res.json);
-              return resetAndRefresh();
-            }
-            fail(res);
-          }));
-        } else {
-          busy(api('POST', '/api/studio/project/create', { name: name }).then(function (res) {
-            if (res.status === 201) {
-              state.drafts.name = '';
-              setProject(res.json.project);
-              return loadAssistant();
-            }
-            fail(res);
-          }));
-        }
-      } } })
+      el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'create' }, text: 'Create project', disabled: state.busy, on: { click: submitStartCreate } })
     ];
+    if (typeof win.openNewProjectModal === 'function') {
+      actions.push(el('button', {
+        className: 'pj-btn',
+        attrs: { type: 'button', 'data-action': 'open-new-project-modal', 'data-tooltip': 'Pick a custom folder name or save location' },
+        text: 'Choose folder & location\u2026',
+        disabled: state.busy,
+        on: { click: function (e) { win.openNewProjectModal(e); } }
+      }));
+    }
     if (hasActiveProject) {
       actions.push(el('button', {
         className: 'pj-btn',
-        attrs: { 'data-action': 'resume-project' },
-        text: '\u2190 Return to ' + (state.project.siteName || 'current project'),
+        attrs: { type: 'button', 'data-action': 'resume-project' },
+        text: 'Open ' + (state.project.siteName || 'current project') + ' \u2192',
         disabled: state.busy,
-        on: { click: function () { state.showStartScreen = false; state.error = null; render(); } }
+        on: { click: openActive }
       }));
     }
+
+    var createCard = el('div', { className: 'pj-create', attrs: { 'data-section': 'start-create' } }, [
+      el('h2', { text: 'Start a new project' }),
+      el('p', { text: 'Start from the research-first 7-stage workflow: Brief, Research, Structure, Design, Build, Review, and Publish.' }),
+      el('label', { className: 'pj-field-label pj-create-label', attrs: { for: 'pj-start-project-name' }, text: 'Project or client name' }),
+      el('input', {
+        className: 'pj-input',
+        attrs: { id: 'pj-start-project-name', type: 'text', placeholder: 'e.g. Harbor Bistro', 'data-field': 'name' },
+        value: state.drafts.name,
+        on: {
+          input: function (e) { state.drafts.name = e.target.value; },
+          keydown: onEnterKey(submitStartCreate)
+        }
+      }),
+      el('div', { className: 'pj-create-actions' }, actions)
+    ].concat(state.error ? [renderError()] : []));
+
+    var startChildren = [createCard];
+    if (isStudioBrowserShell || state.recentProjects.length > 0) {
+      var recentList = state.recentProjects || [];
+      var recentHeadKids = [
+        el('h3', { text: 'Recent projects' }),
+        el('span', { className: 'pj-pill pj-pill-draft', text: recentList.length + (recentList.length === 1 ? ' project' : ' projects') })
+      ];
+      if (typeof win.openSitesSettingsModal === 'function') {
+        recentHeadKids.push(el('button', {
+          className: 'pj-recent-settings',
+          attrs: { type: 'button', 'data-action': 'start-sites-settings', 'data-tooltip': 'Configure where new projects are saved' },
+          text: 'Sites folder\u2026',
+          on: { click: function (e) { win.openSitesSettingsModal(e); } }
+        }));
+      }
+
+      var recentBody = recentList.length > 0
+        ? el('div', { className: 'pj-recent-list', attrs: { 'data-recent-list': 'true' } }, recentList.slice(0, 8).map(function (proj) {
+            var metaBadges = [];
+            if (proj.isCurrent) metaBadges.push(el('span', { className: 'pj-pill pj-pill-active', text: 'Active' }));
+            if (proj.lifecycle === 'approved') metaBadges.push(el('span', { className: 'pj-pill pj-pill-ok', text: 'Approved' }));
+            else if (proj.archetype) metaBadges.push(el('span', { className: 'pj-pill pj-pill-draft', text: proj.archetype }));
+            return el('button', {
+              className: 'pj-recent-item' + (proj.isCurrent ? ' pj-recent-current' : ''),
+              attrs: { type: 'button', 'data-action': 'open-recent-project', 'data-project-dir': proj.dir },
+              on: {
+                click: function () {
+                  if (proj.isCurrent && state.project && !state.noProject) {
+                    openActive();
+                  } else if (typeof win.switchProject === 'function') {
+                    win.switchProject(proj.dir);
+                  } else {
+                    openActive();
+                  }
+                }
+              }
+            }, [
+              el('div', { className: 'pj-recent-info' }, [
+                el('div', { className: 'pj-recent-title-row' }, [
+                  el('span', { className: 'pj-recent-name', text: proj.name || 'Unnamed Project' })
+                ].concat(metaBadges)),
+                el('div', { className: 'pj-recent-path', text: proj.displayDir || proj.dir })
+              ]),
+              el('span', { className: 'pj-recent-arrow', attrs: { 'aria-hidden': 'true' }, text: '\u2192' })
+            ]);
+          }))
+        : el('p', { className: 'pj-muted pj-recent-empty', text: 'No recent projects yet. Enter a project name above to get started.' });
+
+      startChildren.push(el('section', { className: 'pj-recent', attrs: { 'data-section': 'recent-projects', 'aria-label': 'Recent projects' } }, [
+        el('div', { className: 'pj-recent-head' }, recentHeadKids),
+        recentBody
+      ]));
+    }
+
     return el('div', { className: 'pj-create-wrap' }, [
-      el('div', { className: 'pj-create' }, [
-        el('h2', { text: 'Start a new project' }),
-        el('p', { text: 'A new project starts from the research-first template: audiences, goals and research come first, and the pages answer to them.' }),
-        el('label', { className: 'pj-field-label pj-create-label', attrs: { for: 'pj-start-project-name' }, text: 'Project or client name' }),
-        el('input', {
-          className: 'pj-input',
-          attrs: { id: 'pj-start-project-name', type: 'text', placeholder: 'e.g. Harbor Bistro', 'data-field': 'name' },
-          value: state.drafts.name,
-          on: { input: function (e) { state.drafts.name = e.target.value; } }
-        }),
-        el('div', { className: 'pj-create-actions' }, actions)
-      ].concat(state.error ? [renderError()] : []))
+      el('div', { className: 'pj-start-col' }, startChildren)
     ]);
   }
 
@@ -1207,7 +1317,7 @@
         className: 'pj-rail-exit',
         attrs: { type: 'button', 'data-action': 'exit-to-start', 'aria-label': 'Exit to default start screen' },
         text: '\u2190 Exit to start screen',
-        on: { click: function () { state.showStartScreen = true; state.error = null; state.notice = ''; render(); } }
+        on: { click: showStart }
       })
     ]);
     return el('nav', { className: 'pj-rail', attrs: { 'aria-label': 'Stages' } }, [progressCard].concat(stageButtons).concat([exitWrap]));
@@ -2949,17 +3059,37 @@
     '.pj-page-group{border-top:1px solid var(--border,#27272a);padding-top:.95rem;display:flex;flex-direction:column;gap:.55rem}',
     '.pj-page-head{font-size:1.1875rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
     '.pj-sec-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:7px;background:rgba(255,255,255,.035)}',
-    '.pj-create-wrap{flex:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:2rem 1.5rem 5rem}',
-    '.pj-create{max-width:500px;width:100%;text-align:left;box-shadow:var(--shadow-md,0 8px 24px -8px rgba(0,0,0,.55))}',
+    '.pj-create-wrap{flex:1;min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding:2.5rem 1.5rem 5.5rem}',
+    '.pj-start-col{max-width:600px;width:100%;display:flex;flex-direction:column;gap:1.5rem}',
+    '.pj-create{width:100%;text-align:left;box-shadow:var(--shadow-md,0 8px 24px -8px rgba(0,0,0,.55))}',
     '.pj-create-label{margin-top:.1rem}',
     '.pj-create-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-top:.25rem}',
+    '.pj-recent{border:1px solid var(--border,#27272a);border-radius:12px;background:var(--surface,#121214);padding:1.25rem 1.4rem;display:flex;flex-direction:column;gap:.85rem}',
+    '.pj-recent-head{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}',
+    '.pj-recent-head h3{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.015em;color:#fff}',
+    '.pj-recent-settings{margin-left:auto;background:transparent;border:none;color:var(--primary,#6366f1);font-family:inherit;font-size:.875rem;font-weight:600;cursor:pointer;padding:.25rem .45rem;border-radius:6px;transition:background .15s ease,color .15s ease}',
+    '.pj-recent-settings:hover{background:rgba(99,102,241,.14);color:#c7d2fe}',
+    '.pj-recent-settings:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
+    '.pj-recent-list{display:flex;flex-direction:column;gap:.45rem}',
+    '.pj-recent-item{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.85rem;padding:.78rem .95rem;border-radius:10px;border:1px solid var(--border,#27272a);background:rgba(255,255,255,.02);color:inherit;text-align:left;cursor:pointer;font-family:inherit;transition:border-color .15s ease,background .15s ease,transform .15s ease}',
+    '.pj-recent-item:hover{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.08)}',
+    '.pj-recent-item:hover .pj-recent-arrow{transform:translateX(3px);color:#fff}',
+    '.pj-recent-item:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
+    '.pj-recent-current{border-color:rgba(99,102,241,.4);background:rgba(99,102,241,.05)}',
+    '.pj-recent-info{min-width:0;display:flex;flex-direction:column;gap:.2rem}',
+    '.pj-recent-title-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}',
+    '.pj-recent-name{font-size:1rem;font-weight:700;color:#fff}',
+    '.pj-recent-path{font-size:.8125rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-muted,#9a9aa6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.pj-recent-arrow{font-size:1.1rem;font-weight:700;color:var(--text-muted,#9a9aa6);flex-shrink:0;transition:transform .15s ease,color .15s ease}',
+    '.pj-pill-active{background:rgba(99,102,241,.22);color:#c7d2fe}',
+    '.pj-recent-empty{margin:0;padding:.35rem 0}',
     '.pj-input-prompt{border-style:dashed;background:rgba(255,255,255,.015)}',
     '.pj-input-prompt::placeholder{color:var(--text-muted,#9a9aa6);opacity:.85;font-style:italic}',
     '.pj-sec-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '@media (max-width: 960px){.pj-shell{flex-direction:column;padding:1.1rem 1rem 4rem}.pj-rail{position:static;top:auto;max-height:none;width:100%;min-width:0;overflow:visible}.pj-main{padding-bottom:3.5rem}}',
-    '@media (max-width: 640px){.pj-header h2,.pj-create h2{font-size:1.625rem}.pj-stage-banner h3{font-size:1.375rem}.pj-card h3{font-size:1.25rem}.pj-card,.pj-next,.pj-create{padding:1.05rem}.pj-tok-grid{grid-template-columns:1fr}}'
+    '@media (max-width: 640px){.pj-header h2,.pj-create h2{font-size:1.625rem}.pj-stage-banner h3{font-size:1.375rem}.pj-card h3{font-size:1.25rem}.pj-card,.pj-next,.pj-create,.pj-recent{padding:1.05rem}.pj-tok-grid{grid-template-columns:1fr}}'
   ].join('\n');
 
-  win.SiteSpecProject = { init: load, refresh: load, resetAndRefresh: resetAndRefresh, edit: edit, selectSection: selectSection, state: state };
+  win.SiteSpecProject = { init: load, refresh: load, resetAndRefresh: resetAndRefresh, openActive: openActive, showStart: showStart, setRecentProjects: setRecentProjects, edit: edit, selectSection: selectSection, state: state };
   load();
 })(window, document, fetch);

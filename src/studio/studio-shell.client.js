@@ -395,6 +395,9 @@ async function deleteCurrentProject() {
 }
 
 function renderProjectList() {
+  if (window.SiteSpecProject && typeof window.SiteSpecProject.setRecentProjects === 'function') {
+    window.SiteSpecProject.setRecentProjects(availableProjects || []);
+  }
   const container = document.getElementById('project-list');
   if (!container) return;
   if (!availableProjects || availableProjects.length === 0) {
@@ -438,6 +441,10 @@ async function switchProject(dir) {
   if (menu) menu.classList.remove('active');
 
   if (dir === currentStatus.workspaceDir) {
+    switchTab('project');
+    if (window.SiteSpecProject && typeof window.SiteSpecProject.openActive === 'function') {
+      window.SiteSpecProject.openActive();
+    }
     return;
   }
 
@@ -457,6 +464,7 @@ async function switchProject(dir) {
       renderProjectList();
       updateUI();
       reloadPreview();
+      switchTab('project');
       if (window.SiteSpecProject && window.SiteSpecProject.resetAndRefresh) {
         window.SiteSpecProject.resetAndRefresh();
       } else if (window.SiteSpecProject) {
@@ -468,6 +476,13 @@ async function switchProject(dir) {
     }
   } catch (err) {
     showStudioToast('Project switch error: ' + err.message, 'error', 'Error');
+  }
+}
+
+function goToStartScreen() {
+  switchTab('project');
+  if (window.SiteSpecProject && typeof window.SiteSpecProject.showStart === 'function') {
+    window.SiteSpecProject.showStart();
   }
 }
 

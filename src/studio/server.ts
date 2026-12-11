@@ -73,11 +73,25 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     return sessionSitesDirOverride || explicitSitesDir || configStore.getSitesDir();
   };
 
-  // Detect workspace directory: explicit option, or current working dir if sitespec.yaml exists, or fall back to cwd
+  const isSiteSpecCoreRepo = (dir: string): boolean => {
+    const pkgPath = path.join(path.resolve(dir), "package.json");
+    if (!fs.existsSync(pkgPath)) return false;
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+      return pkg?.name === "@sitespec/core";
+    } catch {
+      return false;
+    }
+  };
+
+  // Detect workspace directory:
+  // - If caller passed an explicit workspaceDir, honor it.
+  // - Otherwise, never default to the @sitespec/core tool repository itself so users cannot
+  //   accidentally create or edit a project inside the SiteSpec repo root; start from the Sites folder instead.
   let activeWorkspaceDir = options.workspaceDir
     ? path.resolve(options.workspaceDir)
-    : fs.existsSync(path.resolve(process.cwd(), "sitespec.yaml"))
-      ? process.cwd()
+    : isSiteSpecCoreRepo(process.cwd())
+      ? getActiveSitesDir()
       : process.cwd();
 
   const orchestrator = ProcessOrchestrator.getInstance(activeWorkspaceDir);
@@ -111,10 +125,25 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
 
   // Helper to discover all projects containing sitespec.yaml in the Sites Root, recent custom locations, and current workspace
   function discoverProjects(rootDir: string = process.cwd()) {
-    const projects: Array<{ dir: string; name: string; brandName?: string; archetype?: string; primaryDomain?: string; isCurrent: boolean }> = [];
+    const projects: Array<{
+      dir: string;
+      displayDir: string;
+      name: string;
+      brandName?: string;
+      archetype?: string;
+      primaryDomain?: string;
+      lifecycle?: "draft" | "approved";
+      isCurrent: boolean;
+    }> = [];
     const currentDir = orchestrator.getWorkspaceDir();
+    const recentList = configStore.getRecentProjects().map((d) => path.resolve(d));
+    const recentRank = new Map<string, number>();
+    recentList.forEach((d, idx) => recentRank.set(d, idx));
 
-    const scanSet = new Set<string>([path.resolve(rootDir), path.resolve(currentDir)]);
+    const scanSet = new Set<string>([path.resolve(currentDir), ...recentList]);
+    if (!isSiteSpecCoreRepo(rootDir)) {
+      scanSet.add(path.resolve(rootDir));
+    }
     const addSubdirs = (base: string) => {
       try {
         const entries = fs.readdirSync(base, { withFileTypes: true });
@@ -131,21 +160,25 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     // Scan LocalWP-style Sites Root and any custom-location recent projects
     const sitesRoot = getActiveSitesDir();
     addSubdirs(sitesRoot);
-    for (const recent of configStore.getRecentProjects()) {
-      scanSet.add(path.resolve(recent));
-    }
 
-    addSubdirs(rootDir);
+    if (!isSiteSpecCoreRepo(rootDir)) {
+      addSubdirs(rootDir);
+    }
     // Also scan sibling directories of the current workspace so newly created projects appear immediately
     if (fs.existsSync(path.join(currentDir, "sitespec.yaml"))) {
-      addSubdirs(path.dirname(currentDir));
-    } else {
+      const parent = path.dirname(currentDir);
+      if (!isSiteSpecCoreRepo(parent)) addSubdirs(parent);
+    } else if (!isSiteSpecCoreRepo(currentDir)) {
       addSubdirs(currentDir);
     }
 
+    const explicitResolved = options.workspaceDir ? path.resolve(options.workspaceDir) : null;
     for (const d of scanSet) {
-      const specPath = path.join(d, "sitespec.yaml");
+      const resolved = path.resolve(d);
+      if (isSiteSpecCoreRepo(resolved) && resolved !== explicitResolved) continue;
+      const specPath = path.join(resolved, "sitespec.yaml");
       if (fs.existsSync(specPath)) {
+        const displayDir = formatDisplayPath(resolved);
         try {
           const raw = fs.readFileSync(specPath, "utf8");
           const parsed = YAML.parse(raw);
@@ -154,24 +187,37 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
           const rawIndustry = typeof parsed?.business?.industry === "string" ? parsed.business.industry.trim() : "";
           const archetype = rawIndustry && !/^TODO/i.test(rawIndustry) ? rawIndustry : "";
           const primaryDomain = parsed?.site?.primaryDomain || "";
+          const lifecycle: "draft" | "approved" = parsed?.metadata?.status === "approved" ? "approved" : "draft";
 
           projects.push({
-            dir: d,
+            dir: resolved,
+            displayDir,
             name,
             brandName,
             archetype,
             primaryDomain,
-            isCurrent: path.resolve(d) === path.resolve(currentDir)
+            lifecycle,
+            isCurrent: resolved === path.resolve(currentDir)
           });
         } catch {
           projects.push({
-            dir: d,
+            dir: resolved,
+            displayDir,
             name: path.basename(d),
-            isCurrent: path.resolve(d) === path.resolve(currentDir)
+            lifecycle: "draft",
+            isCurrent: resolved === path.resolve(currentDir)
           });
         }
       }
     }
+
+    projects.sort((a, b) => {
+      if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+      const ra = recentRank.has(a.dir) ? recentRank.get(a.dir)! : Number.MAX_SAFE_INTEGER;
+      const rb = recentRank.has(b.dir) ? recentRank.get(b.dir)! : Number.MAX_SAFE_INTEGER;
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name);
+    });
 
     return projects;
   }
@@ -791,7 +837,13 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     // 7. Serve HTML UI
     if (url.pathname === "/" || url.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      const currentStatus = orchestrator.getStatus();
+      const rawStatus = orchestrator.getStatus();
+      const hasLoadedSpec = fs.existsSync(path.join(rawStatus.workspaceDir, "sitespec.yaml"));
+      const currentStatus = {
+        ...rawStatus,
+        projectName: hasLoadedSpec ? rawStatus.projectName : "No Project",
+        createInSubfolder: !hasExplicitWorkspace
+      };
       const initialProjects = discoverProjects();
       res.end(renderStudioShellHtml(currentStatus, initialProjects));
       return;

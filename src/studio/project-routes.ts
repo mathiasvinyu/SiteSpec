@@ -119,6 +119,17 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
     const specFile = path.join(workspace, "sitespec.yaml");
 
     if (url.pathname === "/api/studio/project/create" && req.method === "POST") {
+      const pkgPath = path.join(workspace, "package.json");
+      if (fs.existsSync(pkgPath)) {
+        try {
+          const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+          if (pkg?.name === "@sitespec/core") {
+            return sendJson(403, { success: false, code: "PROTECTED_WORKSPACE", error: "Projects cannot be created inside the SiteSpec core repository. Create a project in your Sites folder instead." }), true;
+          }
+        } catch {
+          // ignore unreadable package.json
+        }
+      }
       if (fs.existsSync(specFile)) {
         return sendJson(409, { success: false, code: "SPEC_EXISTS", error: "This folder already has a specification. Open it instead of creating a new one." }), true;
       }
