@@ -736,7 +736,7 @@ export function startStudioServer(options: StudioServerOptions = {}): http.Serve
     // 1. API: Orchestrator Status
     if (url.pathname === "/api/orchestrator/status" && req.method === "GET") {
       try {
-        const queryDir = url.searchParams.get("dir");
+        const queryDir = url.searchParams.get("dir") || url.searchParams.get("workspaceDir");
         if (queryDir) {
           orchestrator.setWorkspaceDir(queryDir);
         }

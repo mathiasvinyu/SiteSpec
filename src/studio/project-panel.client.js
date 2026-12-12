@@ -77,6 +77,38 @@
     review: 'Check full traceability, validation, and placeholder status below, then record named sign-off when ready.',
     publish: 'Generate the approved production site, or build a clearly labelled draft preview at any point.'
   };
+  var STEP_GUIDANCE = {
+    'audience-exists': 'Add a specific group of people who will visit the site, such as first-time buyers or returning customers.',
+    'audience-text': 'Name the people who will visit this site and write at least one concrete task or need for each group.',
+    'goal-exists': 'Choose the single most important outcome the site should help visitors complete.',
+    'goal-text': 'Describe each site goal as a clear visitor outcome, not a feature or an internal task.',
+    'business-text': 'Explain what the business does, why visitors should choose it, and the promise made by its tagline.',
+    'source-exists': 'Record at least one real source of evidence, such as an interview, workshop, analytics report, or content audit.',
+    'finding-exists': 'Write one finding that captures what the evidence revealed about visitor needs or behaviour.',
+    'research-text': 'Replace draft research text with accurate source details and findings supported by that evidence.',
+    'findings-cite-sources': 'Link each finding to the research source where its evidence appears.',
+    'pages-exist': 'Add the pages visitors need to understand the offer and complete the primary site goal.',
+    'pages-name-audience': 'For every page, select the audience it is intended to serve.',
+    'audiences-served': 'Make sure each audience has at least one page that addresses its needs.',
+    'goals-supported': 'Connect every site goal to a page that helps visitors complete it.',
+    'findings-cited': 'Reference the research finding that justifies each page in the site structure.',
+    'page-rationale': 'Describe each page’s purpose and how the research supports including it.',
+    personality: 'Describe the brand personality in a few words that can guide visual and writing choices.',
+    palette: 'Choose the brand’s primary, secondary, and supporting colours.',
+    typography: 'Choose readable typefaces for headings and body copy.',
+    'design-text': 'Replace draft design-system values with the approved brand personality, colours, and typography.',
+    'pages-have-sections': 'Add at least one suitable content section to every page.',
+    'page-content': 'Write complete, specific copy for each page title, search description, and section.',
+    'content-model': 'Replace placeholder collection names, field labels, and example records with the content the site needs.',
+    assets: 'Add the real logo, photographs, illustrations, or other media the site will use.',
+    'business-details': 'Replace remaining business details with accurate contact, service, and operating information.',
+    validates: 'Resolve every specification error shown in the Review checks before requesting sign-off.',
+    'no-warnings': 'Review and resolve each warning so the approved specification is consistent.',
+    'no-placeholders': 'Replace every remaining TODO with confirmed project content.',
+    approved: 'Enter the client approver’s name and role, then record their sign-off.',
+    hash: 'Review the latest edits and request approval again so the approval matches the current content.',
+    ready: 'Generate the approved site after sign-off and validation are complete.'
+  };
 
   var isStudioBrowserShell = Boolean(win && Array.isArray(win.__SITESPEC_INITIAL_PROJECTS__));
   var wantsProjectDirect = Boolean(win && win.location && typeof win.location.search === 'string' && /[?&]view=project(&|$)/.test(win.location.search));
@@ -107,6 +139,8 @@
     buildDiscarded: 0,
     preview: null,
     previewFrameOpen: true,
+    serverReminder: false,
+    generatedApproved: null,
     selectedSection: null,
     sectionDraft: {},
     ctaDraft: {},
@@ -165,6 +199,7 @@
       buildGuidance: ''
     }
   };
+  var nextAutoSaveTimer = null;
 
   // ---------------------------------------------------------------- helpers
 
@@ -299,9 +334,25 @@
   }
 
   function setProject(p) {
+    if (state.project && (state.project.etag !== p.etag || state.project.siteName !== p.siteName)) state.generatedApproved = null;
     state.project = p;
     state.noProject = false;
     if (!state.userPicked || !p.stages.some(function (s) { return s.id === state.selected; })) state.selected = p.current;
+  }
+
+  function remindAboutServers(action) {
+    return busy(api('GET', '/api/orchestrator/status').then(function (res) {
+      if (res.status === 200) {
+        state.serverReminder = !res.json.web || res.json.web.state !== 'running';
+      } else {
+        fail(res);
+      }
+      render();
+      return action();
+    }, function (err) {
+      state.error = { message: String((err && err.message) || err), problems: [] };
+      return action();
+    }));
   }
 
   function busy(promise) {
@@ -1061,6 +1112,11 @@
     main.appendChild(renderHeader());
     if (state.error) main.appendChild(renderError());
     if (state.notice) main.appendChild(el('div', { className: 'pj-notice', attrs: { role: 'status' }, text: state.notice }));
+    if (state.serverReminder) main.appendChild(el('div', {
+      className: 'pj-server-reminder',
+      attrs: { role: 'alert', 'data-server-reminder': 'true' },
+      text: 'Preview servers are stopped. Select “Start Preview Servers” in the Studio header before opening the site in Live Hub.'
+    }));
     var liveFrame = renderLivePreviewFrame();
     if (liveFrame) main.appendChild(liveFrame);
     var sectionEditor = renderSectionEditor();
@@ -1379,7 +1435,9 @@
       bits.push(el('a', { className: 'pj-btn', attrs: { href: preview.shellUrl, target: '_blank', rel: 'noopener', 'data-action': 'open-preview' }, text: 'Open live preview' }));
     } else {
       bits.push(el('button', { className: 'pj-btn', attrs: { 'data-action': 'start-preview' }, text: 'Start live preview', disabled: state.busy, on: { click: function () {
-        busy(api('POST', '/api/studio/project/preview', { action: 'start' }).then(function (res) { if (res.status === 200) state.preview = res.json.preview; else fail(res); }));
+        remindAboutServers(function () {
+          return api('POST', '/api/studio/project/preview', { action: 'start' }).then(function (res) { if (res.status === 200) state.preview = res.json.preview; else fail(res); });
+        });
       } } }));
     }
     return el('div', { className: 'pj-header' }, bits);
@@ -2598,8 +2656,23 @@
       return el('div', { className: 'pj-next pj-next-done', attrs: { 'data-kind': 'stage-done', 'data-next-stage': activeStage.id } }, doneKids);
     }
 
+    var checkIndex = activeStage.checks.findIndex(function (check) {
+      return check.action && check.action.message === n.message && check.action.path === n.path;
+    });
+    var activeCheck = checkIndex >= 0 ? activeStage.checks[checkIndex] : null;
+    var substep = checkIndex >= 0 ? checkIndex + 1 : 1;
+    var stageNumber = state.project.stages.indexOf(activeStage) + 1;
     var kids = [
-      el('div', { className: 'pj-next-label', text: 'Next step \u00B7 ' + activeStage.title }),
+      el('div', { className: 'pj-next-label', text: 'Next step \u00B7 Step ' + stageNumber + ' of ' + state.project.stages.length + ' \u00B7 ' + activeStage.title }),
+      el('strong', {
+        className: 'pj-next-substep',
+        attrs: { 'data-next-substep': String(substep) },
+        text: 'Sub-step ' + substep + ': ' + (activeCheck ? activeCheck.label : n.message)
+      }),
+      el('p', {
+        className: 'pj-next-guidance',
+        text: activeCheck && STEP_GUIDANCE[activeCheck.id] ? STEP_GUIDANCE[activeCheck.id] : n.message
+      }),
       el('div', { className: 'pj-next-message', text: n.message })
     ];
     if (n.path) {
@@ -2613,7 +2686,11 @@
       var key = JSON.stringify(n.editPath);
       if (state.drafts.value === null || state.drafts.valueFor !== key) { state.drafts.value = n.currentValue || ''; state.drafts.valueFor = key; }
       var nextInput;
-      var saveNextEdit = function () {
+      var saveNextEdit = function (automatic) {
+        if (nextAutoSaveTimer !== null) {
+          clearTimeout(nextAutoSaveTimer);
+          nextAutoSaveTimer = null;
+        }
         var rawVal = state.drafts.value !== null ? state.drafts.value : (nextInput ? nextInput.value : '');
         var trimmed = String(rawVal || '').trim();
         if (!trimmed) {
@@ -2628,10 +2705,19 @@
         }
         edit([{ op: 'set', path: n.editPath, value: trimmed }]).then(function (res) {
           if (res && res.status === 200) {
-            state.notice = 'Saved \u2014 moving to the next step.';
+            state.notice = automatic ? 'Saved automatically.' : 'Saved \u2014 moving to the next step.';
             render();
           }
         });
+      };
+      var scheduleNextAutoSave = function () {
+        if (nextAutoSaveTimer !== null) clearTimeout(nextAutoSaveTimer);
+        nextAutoSaveTimer = setTimeout(function () {
+          nextAutoSaveTimer = null;
+          var value = String(state.drafts.value || '').trim();
+          if (!value || isTodoText(value) || value === String(n.currentValue || '').trim()) return;
+          saveNextEdit(true);
+        }, 700);
       };
       nextInput = el('textarea', {
         className: 'pj-input',
@@ -2639,14 +2725,14 @@
         value: state.drafts.value,
         on: {
           focus: clearTodoOnFocus(function (v) { state.drafts.value = v; }),
-          input: function (e) { state.drafts.value = e.target.value; },
-          change: function (e) { state.drafts.value = e.target.value; },
+          input: function (e) { state.drafts.value = e.target.value; scheduleNextAutoSave(); },
+          change: function (e) { state.drafts.value = e.target.value; scheduleNextAutoSave(); },
           keydown: function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); saveNextEdit(); } }
         }
       });
       kids.push(nextInput);
       var editRow = [
-        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save', disabled: state.busy, on: { click: saveNextEdit } })
+        el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'save-edit' }, text: 'Save now', disabled: state.busy, on: { click: function () { saveNextEdit(false); } } })
       ];
       if (hasOtherBlocker) {
         editRow.push(el('button', {
@@ -2738,17 +2824,31 @@
   function renderPublish() {
     var approved = state.project.lifecycle === 'approved';
     var run = function (draft) {
-      busy(api('POST', '/api/studio/project/generate', { draft: draft }).then(function (res) {
-        if (res.status === 200) state.notice = (res.json.draft ? 'Draft preview built' : 'Approved site built') + ' in ' + res.json.outDir + '.';
-        else fail(res);
-      }));
+      remindAboutServers(function () {
+        return api('POST', '/api/studio/project/generate', { draft: draft }).then(function (res) {
+          if (res.status === 200) {
+            state.notice = (res.json.draft ? 'Draft preview built' : 'Approved site built') + ' in ' + res.json.outDir + '.';
+            state.generatedApproved = res.json.draft ? null : res.json.outDir;
+          } else fail(res);
+        });
+      });
     };
-    return el('div', { className: 'pj-card', attrs: { 'data-section': 'publish' } }, [
+    var kids = [
       el('h3', { text: 'Generate the site' }),
       el('p', { className: 'pj-muted', text: approved ? 'This project is approved. Generating builds the real site.' : 'The project is not approved yet. You can still build a draft to look at; it is labelled as a draft and must not be published.' }),
       el('button', { className: 'pj-btn pj-primary', attrs: { 'data-action': 'generate' }, text: 'Generate approved site', disabled: state.busy || !approved, on: { click: function () { run(false); } } }),
       el('button', { className: 'pj-btn', attrs: { 'data-action': 'generate-draft' }, text: 'Build a draft preview', disabled: state.busy, on: { click: function () { run(true); } } })
-    ]);
+    ];
+    if (state.generatedApproved) {
+      kids.push(el('div', { className: 'pj-generated', attrs: { 'data-generated-approved': 'true', role: 'status' } }, [
+        el('span', { className: 'pj-generated-check', attrs: { 'aria-hidden': 'true' }, text: '\u2713' }),
+        el('div', {}, [
+          el('strong', { text: 'Approved site generated' }),
+          el('p', { text: 'Production-ready output: ' + state.generatedApproved })
+        ])
+      ]));
+    }
+    return el('div', { className: 'pj-card', attrs: { 'data-section': 'publish' } }, kids);
   }
 
   function renderAssistantKeyControls(kids) {
@@ -3187,6 +3287,7 @@
     '.pj-subcard{border:1px solid var(--border,#27272a);border-radius:10px;background:rgba(255,255,255,.025);padding:1.05rem;display:flex;flex-direction:column;gap:.65rem}',
     '.pj-subcard>.pj-live-head strong{font-size:1.1875rem;font-weight:700;color:#fff;letter-spacing:-.01em}',
     '.pj-next{border-color:rgba(99,102,241,.65);background:rgba(99,102,241,.07)}.pj-next-done{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.07)}.pj-next-label{font-size:.8125rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--primary,#6366f1)}.pj-next-label-done{color:#4ade80}.pj-next-message{font-weight:700;font-size:1.1875rem;line-height:1.35;color:#fff}',
+    '.pj-next-substep{font-size:1.125rem;font-weight:700;color:#fff}.pj-next-guidance{margin:0;color:#d4d4d8;font-size:1rem;line-height:1.55;max-width:72ch}',
     '.pj-next-loc{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}',
     '.pj-path{font-size:.8125rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-muted,#9a9aa6);opacity:.85}.pj-muted,.pj-hint{color:var(--text-muted,#a1a1aa);font-size:.9375rem;font-weight:400;line-height:1.55}',
     '.pj-input{width:100%;padding:.56rem .75rem;border-radius:7px;border:1px solid var(--border,#22304d);background:var(--bg,#0b0f19);color:inherit;font:inherit;transition:border-color .15s ease}',
@@ -3214,6 +3315,8 @@
     '.pj-checks{list-style:none;display:flex;flex-direction:column;gap:.4rem}.pj-ok{color:var(--success,#10b981)}.pj-sub-ok{color:#94a3b8}.pj-open{color:#fca5a5}',
     '.pj-error{border:1px solid #7f1d1d;background:#2a1111;color:#fca5a5;border-radius:9px;padding:.8rem}.pj-problem{font-family:monospace;font-size:.875rem;margin-top:.25rem}',
     '.pj-notice{border:1px solid #14532d;background:#0f2a1a;color:#86efac;border-radius:9px;padding:.7rem .9rem}',
+    '.pj-server-reminder{border:1px solid #854d0e;background:#2b1d0b;color:#fde68a;border-radius:9px;padding:.8rem 1rem;font-weight:600}',
+    '.pj-generated{display:flex;align-items:flex-start;gap:.85rem;border:1px solid #15803d;background:#0b2418;color:#bbf7d0;border-radius:10px;padding:1rem 1.1rem}.pj-generated-check{display:grid;place-items:center;flex:0 0 2rem;height:2rem;border-radius:50%;background:#166534;color:#dcfce7;font-size:1.2rem;font-weight:800}.pj-generated strong{display:block;color:#dcfce7;font-size:1.05rem}.pj-generated p{margin:.25rem 0 0;color:#a7f3d0;overflow-wrap:anywhere}',
     '.pj-proposal{border:1px solid var(--border,#27272a);border-radius:10px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}',
     '.pj-proposal-statement{font-size:1.1875rem;font-weight:700;color:#fff;line-height:1.4}.pj-quote{border-left:3px solid var(--primary,#6366f1);padding-left:.8rem;color:#d4d4d8;font-size:.9375rem;font-weight:400;font-style:italic;line-height:1.55}',
     '.pj-notes-form{display:flex;flex-direction:column;gap:.6rem}.pj-empty{margin:auto;color:var(--text-muted,#9a9aa6)}',

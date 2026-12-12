@@ -127,7 +127,7 @@ async function openScreen(workspace: string): Promise<Screen> {
     return fetch(u, { ...init, body });
   };
   const script = fs.readFileSync(path.resolve("src/studio/project-panel.client.js"), "utf8");
-  vm.runInNewContext(script, { window: win, document: doc, fetch: send, Promise, JSON, Object, Array, String, Number, RegExp, Date, Math });
+  vm.runInNewContext(script, { window: win, document: doc, fetch: send, Promise, JSON, Object, Array, String, Number, RegExp, Date, Math, setTimeout, clearTimeout });
 
   const q = (pred: (e: El) => boolean): El | undefined => {
     let found: El | undefined;
@@ -231,7 +231,7 @@ describe("starting a project", () => {
 });
 
 describe("the stages and the next step", () => {
-  it("shows all seven stages, marks where you are, and offers the next placeholder to replace", async () => {
+  it("shows all seven stages, marks where you are, and names the exact sub-step with guidance", async () => {
     const s = await openScreen(fresh());
     await s.ready();
     const ids = ["brief", "research", "structure", "design", "build", "review", "publish"];
@@ -243,8 +243,26 @@ describe("the stages and the next step", () => {
     expect(s.stage("design").className).toContain("pj-todo");
     expect(s.stage("design").className).not.toContain("pj-done");
     expect(s.text()).toMatch(/Next step/);
+    expect(s.q((e) => e.attrs["data-next-substep"] !== undefined)?.textContent).toMatch(/Sub-step 2/);
+    expect(s.text()).toMatch(/Name the people who will visit this site/);
     expect(s.field("value").value).toMatch(/^TODO/);
     expect(s.q((e) => e.attrs["data-placeholders"] !== undefined)).toBeTruthy();
+  });
+
+  it("autosaves the guided step after typing without requiring a Save click", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    const first = s.win.SiteSpecProject.state.project.next.editPath;
+
+    s.type(s.field("value"), "Procurement leads at mid-size manufacturers");
+    await s.waitUntil(() => {
+      let value: any = spec();
+      for (const segment of first) value = value[segment];
+      return value === "Procurement leads at mid-size manufacturers";
+    }, "the guided edit to autosave");
+
+    await s.waitUntil(() => s.text().includes("Saved automatically"), "the autosave confirmation");
+    expect(s.text()).toMatch(/Saved automatically/);
   });
 
   it("saves what you type, moves to the following step, and keeps your wording on screen until you change field", async () => {
@@ -432,10 +450,20 @@ describe("publishing and the live preview", () => {
     const s = await openScreen(fresh());
     await s.ready();
     await s.click(s.action("start-preview"));
+    expect(s.text()).toMatch(/Start Preview Servers/);
     const link = s.action("open-preview");
     expect(link.attrs.href).toMatch(/^http:\/\/localhost:\d+$/);
     expect(link.attrs.rel).toBe("noopener");
     await fetch(`${BASE}/api/studio/project/preview?workspaceDir=${encodeURIComponent(current)}`, { method: "POST", body: JSON.stringify({ action: "stop", workspaceDir: current }) });
+  });
+
+  it("reminds the user to start preview servers before generating a draft", async () => {
+    const s = await openScreen(fresh());
+    await s.ready();
+    await s.click(s.stage("publish"));
+    await s.click(s.action("generate-draft"));
+    expect(s.text()).toMatch(/Start Preview Servers/);
+    expect(s.text()).toMatch(/Draft preview built/);
   });
 });
 
@@ -470,6 +498,7 @@ describe("a whole project, from the screen alone", () => {
     expect(s.action("generate").disabled).toBe(false);
     await s.click(s.action("generate"));
     expect(s.text()).toMatch(/Approved site built/);
+    expect(s.q((e) => e.attrs["data-generated-approved"] === "true")).toBeTruthy();
     expect(fs.existsSync(path.join(dir, "site", "src", "pages", "index.astro"))).toBe(true);
   }, 15000);
 });

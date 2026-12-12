@@ -744,7 +744,9 @@ function switchTab(name) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
   if (name === 'cms-sync') runCmsDriftCheck();
   else if (name === 'deploy') loadDeployHistory();
-  else if (name === 'project' && window.SiteSpecProject) window.SiteSpecProject.refresh();
+  else if (name === 'preview' && currentStatus.web?.state !== 'running') {
+    showStudioToast('Start Preview Servers in the header to open the live site preview.', 'warning', 'Preview server stopped');
+  } else if (name === 'project' && window.SiteSpecProject) window.SiteSpecProject.refresh();
 }
 
 // Feature 037: Deployment & Pre-Flight Logic
@@ -1270,6 +1272,7 @@ function reloadPreview(btn) {
       setTimeout(done, 1800);
       iframe.src = 'http://localhost:' + currentStatus.web.port + '/';
     } else {
+      showStudioToast('Start Preview Servers in the header before refreshing the live preview.', 'warning', 'Preview server stopped');
       resolve();
     }
   }), 550);
@@ -1298,6 +1301,10 @@ function updateUI() {
 
   pillWeb.className = 'status-pill status-' + currentStatus.web.state;
   pillCms.className = 'status-pill status-' + currentStatus.cms.state;
+  document.getElementById('web-port').textContent = ':' + currentStatus.web.port;
+  document.getElementById('cms-port').textContent = ':' + currentStatus.cms.port;
+  document.getElementById('btn-cms-admin').href = currentStatus.cms.url;
+  document.getElementById('btn-web-open').href = 'http://localhost:' + currentStatus.web.port + '/';
 
   const isAnyRunning = currentStatus.web.state === 'running' || currentStatus.cms.state === 'running';
   const isStarting = currentStatus.web.state === 'starting' || currentStatus.cms.state === 'starting';

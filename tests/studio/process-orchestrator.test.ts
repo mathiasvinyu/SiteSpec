@@ -33,6 +33,58 @@ describe("ProcessOrchestrator Lifecycle", () => {
     expect(status.web.error).toMatch(/(?:App|Web application) directory not found/);
   });
 
+  it("passes the CMS port to Next and reports its fallback port when 3000 is occupied", async () => {
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-cms-port-"));
+    const cmsDir = path.join(workspace, "apps", "cms");
+    const binDir = path.join(workspace, "node_modules", ".bin");
+    fs.mkdirSync(cmsDir, { recursive: true });
+    fs.mkdirSync(binDir, { recursive: true });
+    const pnpmPath = path.join(binDir, "pnpm");
+    fs.writeFileSync(
+      pnpmPath,
+      '#!/bin/sh\nprintf "%s\\n" "$@"\nprintf "%s\\n" "Port 3000 is in use, trying 3001 instead." >&2\nexec sleep 30\n',
+      "utf8"
+    );
+    fs.chmodSync(pnpmPath, 0o755);
+    const cmsOrchestrator = new ProcessOrchestrator(workspace);
+
+    try {
+      await cmsOrchestrator.start("cms");
+      for (let i = 0; i < 250 && !cmsOrchestrator.getStatus().cms.recentLogs.some((line) => line.includes("Port 3000 is in use")); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+
+      const cms = cmsOrchestrator.getStatus().cms;
+      expect(cms.recentLogs).toContain("--port");
+      expect(cms.recentLogs).toContain("3000");
+      expect(cms.port).toBe(3001);
+      expect(cms.url).toBe("http://localhost:3001/admin");
+    } finally {
+      cmsOrchestrator.stopAllSync();
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  }, 7000);
+
+  it("does not report a server running before it signals that it is ready", async () => {
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-server-starting-"));
+    const binDir = path.join(workspace, "node_modules", ".bin");
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.writeFileSync(path.join(workspace, "package.json"), '{"scripts":{"dev":"astro dev"}}\n', "utf8");
+    const pnpmPath = path.join(binDir, "pnpm");
+    fs.writeFileSync(pnpmPath, "#!/bin/sh\nexec sleep 30\n", "utf8");
+    fs.chmodSync(pnpmPath, 0o755);
+    const webOrchestrator = new ProcessOrchestrator(workspace);
+
+    try {
+      await webOrchestrator.start("web");
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      expect(webOrchestrator.getStatus().web.state).toBe("starting");
+    } finally {
+      webOrchestrator.stopAllSync();
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  });
+
   it("switches workspaces cleanly", () => {
     // A real project folder: it contains a sitespec.yaml, which is where the project name comes from.
     const newDir = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-workspace-"));

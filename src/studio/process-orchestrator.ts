@@ -10,6 +10,7 @@ interface ProcessSlot {
   port: number;
   url: string;
   child?: ChildProcess;
+  startupTimer?: ReturnType<typeof setTimeout>;
   state: ProcessStatus['state'];
   startedAt?: Date;
   error?: string;
@@ -200,11 +201,11 @@ export class ProcessOrchestrator {
     if (hasAppsTarget) {
       cwd = this.workspaceDir;
       spawnCmd = "pnpm";
-      spawnArgs = ["--filter", `./apps/${target}`, "dev"];
+      spawnArgs = ["--filter", `./apps/${target}`, "dev", "--", "--port", String(slot.port)];
     } else if (target === "web" && (fs.existsSync(path.join(this.workspaceDir, "astro.config.mjs")) || fs.existsSync(path.join(this.workspaceDir, "package.json")))) {
       cwd = this.workspaceDir;
       spawnCmd = "pnpm";
-      spawnArgs = ["dev"];
+      spawnArgs = ["dev", "--", "--port", String(slot.port)];
     } else {
       // If target is CMS and no apps/cms exists (e.g. standalone Astro site), mark as stopped or notice
       if (target === "cms") {
@@ -244,34 +245,40 @@ export class ProcessOrchestrator {
       slot.child = child;
       slot.startedAt = new Date();
 
-      child.stdout?.on("data", (chunk: Buffer) => {
-        const text = chunk.toString("utf8");
-        this.pushLog(slot, text);
-
+      const handleOutput = (text: string, stderr = false) => {
+        this.pushLog(slot, stderr ? `[stderr] ${text}` : text);
         // Detect dynamic port assignment if default was busy (e.g. Next.js selecting 3001)
-        const portMatch = text.match(/http:\/\/localhost:(\d+)/i) || text.match(/Port (\d+) is in use.*port (\d+)/i);
-        if (portMatch) {
-          const matchedPort = parseInt(portMatch[1] || portMatch[2], 10);
-          if (matchedPort && matchedPort !== slot.port) {
-            slot.port = matchedPort;
-            slot.url = target === "cms" ? `http://localhost:${matchedPort}/admin` : `http://localhost:${matchedPort}`;
-          }
+        const addressMatch = text.match(/http:\/\/localhost:(\d+)/i);
+        const occupiedPortMatch = text.match(/port\s+(\d+)\s+is in use[^\n]*?(?:trying|using)\s+(?:port\s+)?(\d+)/i);
+        const matchedPort = addressMatch
+          ? Number.parseInt(addressMatch[1], 10)
+          : occupiedPortMatch
+            ? Number.parseInt(occupiedPortMatch[2], 10)
+            : 0;
+        if (matchedPort && matchedPort !== slot.port) {
+          slot.port = matchedPort;
+          slot.url = target === "cms" ? `http://localhost:${matchedPort}/admin` : `http://localhost:${matchedPort}`;
         }
 
         if (slot.state === "starting") {
           // If we see localhost or ready indications, mark as running
-          if (text.includes("ready") || text.includes("Local") || text.includes("Ready in") || text.includes("Compiled")) {
+          if (addressMatch || /\b(?:ready|compiled)\b/i.test(text)) {
             slot.state = "running";
+            clearTimeout(slot.startupTimer);
+            slot.startupTimer = undefined;
           }
         }
-      });
+      };
+
+      child.stdout?.on("data", (chunk: Buffer) => handleOutput(chunk.toString("utf8")));
 
       child.stderr?.on("data", (chunk: Buffer) => {
-        const text = chunk.toString("utf8");
-        this.pushLog(slot, `[stderr] ${text}`);
+        handleOutput(chunk.toString("utf8"), true);
       });
 
       child.on("error", (err) => {
+        clearTimeout(slot.startupTimer);
+        slot.startupTimer = undefined;
         slot.state = "error";
         slot.error = err.message;
         this.pushLog(slot, `[error] Process failed: ${err.message}`);
@@ -279,19 +286,36 @@ export class ProcessOrchestrator {
 
       child.on("close", (code, signal) => {
         this.pushLog(slot, `[orchestrator] Process exited with code ${code} (signal: ${signal})`);
-        slot.state = "stopped";
+        clearTimeout(slot.startupTimer);
+        slot.startupTimer = undefined;
+        if (slot.state === "starting" || (slot.state === "running" && code !== 0)) {
+          slot.state = "error";
+          slot.error = `${target} server exited before becoming ready (code ${code ?? signal ?? "unknown"}).`;
+          this.pushLog(slot, `[error] ${slot.error}`);
+        } else if (slot.state !== "error") {
+          slot.state = "stopped";
+        }
         slot.child = undefined;
         slot.startedAt = undefined;
       });
 
-      // Give 500ms startup headstart then set to running if not errored
-      setTimeout(() => {
+      slot.startupTimer = setTimeout(() => {
         if (slot.state === "starting") {
-          slot.state = "running";
+          slot.state = "error";
+          slot.error = `${target} server did not become ready on port ${slot.port} within 15 seconds.`;
+          this.pushLog(slot, `[error] ${slot.error}`);
+          try {
+            if (child.pid) process.kill(-child.pid, "SIGTERM");
+            else child.kill("SIGTERM");
+          } catch {
+            child.kill("SIGTERM");
+          }
         }
-      }, 800);
+      }, 15_000);
 
     } catch (err: any) {
+      clearTimeout(slot.startupTimer);
+      slot.startupTimer = undefined;
       slot.state = "error";
       slot.error = err.message;
       this.pushLog(slot, `[error] Spawn failed: ${err.message}`);
@@ -301,6 +325,8 @@ export class ProcessOrchestrator {
   private async stopSlot(target: ProcessTarget): Promise<void> {
     const slot = this.slots.get(target);
     if (!slot || !slot.child || slot.state === "stopped") return;
+    clearTimeout(slot.startupTimer);
+    slot.startupTimer = undefined;
 
     slot.state = "stopping";
     this.pushLog(slot, `[orchestrator] Stopping ${target} server (PID ${slot.child.pid})...`);
@@ -338,6 +364,8 @@ export class ProcessOrchestrator {
   private stopSlotSync(target: ProcessTarget): void {
     const slot = this.slots.get(target);
     if (!slot || !slot.child || slot.state === "stopped") return;
+    clearTimeout(slot.startupTimer);
+    slot.startupTimer = undefined;
 
     const pid = slot.child.pid;
     if (pid) {
