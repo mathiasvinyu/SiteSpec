@@ -1301,23 +1301,39 @@ function updateUI() {
 
   pillWeb.className = 'status-pill status-' + currentStatus.web.state;
   pillCms.className = 'status-pill status-' + currentStatus.cms.state;
+  document.getElementById('web-state').textContent = currentStatus.web.state;
+  document.getElementById('cms-state').textContent = currentStatus.cms.state;
   document.getElementById('web-port').textContent = ':' + currentStatus.web.port;
   document.getElementById('cms-port').textContent = ':' + currentStatus.cms.port;
   document.getElementById('btn-cms-admin').href = currentStatus.cms.url;
   document.getElementById('btn-web-open').href = 'http://localhost:' + currentStatus.web.port + '/';
 
-  const isAnyRunning = currentStatus.web.state === 'running' || currentStatus.cms.state === 'running';
-  const isStarting = currentStatus.web.state === 'starting' || currentStatus.cms.state === 'starting';
+  const services = [
+    { name: 'Web', status: currentStatus.web },
+    { name: 'CMS', status: currentStatus.cms }
+  ];
+  const isBusy = services.some(({ status }) => status.state === 'starting' || status.state === 'stopping');
+  const runningServices = services.filter(({ status }) => status.state === 'running').map(({ name }) => name);
+  const servicesToStart = services.filter(({ status }) => status.state !== 'running').map(({ name }) => name);
 
-  if (isStarting) {
-    btnToggle.textContent = '⏳ Starting...';
+  if (isBusy) {
+    btnToggle.textContent = currentStatus.web.state === 'stopping' || currentStatus.cms.state === 'stopping'
+      ? '⏳ Stopping Servers...'
+      : '⏳ Starting Servers...';
     btnToggle.className = 'btn btn-secondary';
-  } else if (isAnyRunning) {
-    btnToggle.textContent = '⏹ Stop Servers';
+    btnToggle.disabled = true;
+  } else if (servicesToStart.length === 0) {
+    btnToggle.textContent = '⏹ Stop Servers · Web + CMS running';
     btnToggle.className = 'btn btn-danger';
+    btnToggle.disabled = false;
+  } else if (runningServices.length > 0) {
+    btnToggle.textContent = '▶ Start ' + servicesToStart.join(' + ') + ' · ' + runningServices.join(' + ') + ' running';
+    btnToggle.className = 'btn btn-primary';
+    btnToggle.disabled = false;
   } else {
     btnToggle.textContent = '▶ Start Servers';
     btnToggle.className = 'btn btn-primary';
+    btnToggle.disabled = false;
   }
 
   if (currentStatus.web.state === 'running') {
@@ -1339,15 +1355,31 @@ function updateUI() {
 }
 
 async function toggleServers() {
-  const isRunning = currentStatus.web.state === 'running' || currentStatus.cms.state === 'running';
+  const services = [
+    { target: 'web', status: currentStatus.web },
+    { target: 'cms', status: currentStatus.cms }
+  ];
+  if (services.some(({ status }) => status.state === 'starting' || status.state === 'stopping')) return;
+  const servicesToStart = services.filter(({ status }) => status.state !== 'running');
+  const isRunning = servicesToStart.length === 0;
+  const target = isRunning
+    ? 'all'
+    : servicesToStart.length === 1
+      ? servicesToStart[0].target
+      : 'all';
   const endpoint = isRunning ? '/api/orchestrator/stop' : '/api/orchestrator/start';
   try {
-    await fetch(endpoint, {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ target: 'all' })
+      body: JSON.stringify({ target })
     });
-    showStudioToast(isRunning ? 'Stopping development servers...' : 'Booting development servers...', 'info', 'Process Orchestrator');
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'Server operation failed.');
+    currentStatus = data.status;
+    updateUI();
+    const service = target === 'all' ? 'development servers' : target.toUpperCase() + ' server';
+    showStudioToast((isRunning ? 'Stopping ' : 'Starting ') + service + '...', 'info', 'Process Orchestrator');
     setTimeout(fetchStatus, 300);
   } catch (e) {
     showStudioToast('Server operation failed: ' + e.message, 'error', 'Error');

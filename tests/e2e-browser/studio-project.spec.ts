@@ -7,6 +7,7 @@ import YAML from 'yaml';
 import { startStudioServer } from '../../src/studio/server.js';
 import { initializeSiteSpec } from '../../src/cli/init-command.js';
 import type { LlmProvider, LlmRequest } from '../../src/ai/llm-provider.js';
+import type { OrchestratorStatusResponse } from '../../src/studio/types.js';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const DIST_CLI = path.join(REPO_ROOT, 'dist/cli/sitespec.js');
@@ -52,6 +53,63 @@ async function launchStudio(workspaceDir: string, port: number): Promise<Running
 }
 
 test.describe('SiteSpec Studio Project & Click-to-Edit Browser E2E', () => {
+  test('starts the stopped CMS when the web server is already running and displays both service states', async ({ page }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-server-status-'));
+    const studio = await launchStudio(tmpDir, 4186);
+    let status: OrchestratorStatusResponse = {
+      workspaceDir: tmpDir,
+      projectName: 'Server Status Test',
+      web: { target: 'web', state: 'stopped', port: 4321, url: 'http://localhost:4321', recentLogs: [] },
+      cms: { target: 'cms', state: 'stopped', port: 3000, url: 'http://localhost:3000/admin', recentLogs: [] }
+    };
+    const requests: Array<{ path: string; target: string }> = [];
+
+    try {
+      await page.route('**/api/orchestrator/status', (route) => route.fulfill({ json: status }));
+      await page.route(/\/api\/orchestrator\/(start|stop)$/, async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        const body = route.request().postDataJSON();
+        requests.push({ path, target: body.target });
+        if (path.endsWith('/start')) {
+          status = {
+            ...status,
+            web: { ...status.web, state: 'running' },
+            cms: { ...status.cms, state: 'running' }
+          };
+        }
+        await route.fulfill({ json: { success: true, status } });
+      });
+
+      await page.goto(studio.url);
+      await page.evaluate(() => {
+        (window as any).setStudioStartScreenMode(false);
+        return (window as any).fetchStatus();
+      });
+      const startButton = page.locator('#btn-toggle-servers');
+      await expect(startButton).toHaveText('▶ Start Servers');
+
+      status = {
+        ...status,
+        web: { ...status.web, state: 'running' }
+      };
+      await page.evaluate(() => (window as any).fetchStatus());
+      await expect(startButton).toContainText(/Web running/i);
+      await expect(startButton).toContainText(/Start CMS/i);
+
+      await startButton.click();
+      await expect.poll(() => requests.length).toBe(1);
+      expect(requests[0]).toEqual({ path: '/api/orchestrator/start', target: 'cms' });
+
+      await expect(startButton).toContainText(/Web.*CMS.*running/i);
+      await expect(page.locator('#pill-web')).toHaveClass(/status-running/);
+      await expect(page.locator('#pill-cms')).toHaveClass(/status-running/);
+      await expect(page.locator('#cms-state')).toHaveText('running');
+    } finally {
+      await studio.stop();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   test('creates a research-first project from an empty workspace and saves a Next Step edit', async ({ page }) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sitespec-pw-create-'));
     const studio = await launchStudio(tmpDir, 4181);

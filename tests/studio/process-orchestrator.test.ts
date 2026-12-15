@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { ProcessOrchestrator } from "../../src/studio/process-orchestrator.js";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { initializeSiteSpec } from "../../src/cli/init-command.js";
@@ -84,6 +85,57 @@ describe("ProcessOrchestrator Lifecycle", () => {
       fs.rmSync(workspace, { recursive: true, force: true });
     }
   });
+
+  it("recognizes the CMS as running when its port responds even without a readiness log", async ({ skip }) => {
+    const portAvailable = await new Promise<boolean>((resolve) => {
+      const probe = net.createServer()
+        .once("error", () => resolve(false))
+        .once("listening", () => probe.close(() => resolve(true)))
+        .listen(3000, "127.0.0.1");
+    });
+    if (!portAvailable) skip("Port 3000 is already in use.");
+
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sitespec-cms-ready-"));
+    const cmsDir = path.join(workspace, "apps", "cms");
+    fs.mkdirSync(cmsDir, { recursive: true });
+    fs.writeFileSync(path.join(workspace, "package.json"), '{"name":"sitespec-cms-test","private":true}\n', "utf8");
+    fs.writeFileSync(path.join(workspace, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n", "utf8");
+    fs.writeFileSync(
+      path.join(cmsDir, "package.json"),
+      '{"name":"sitespec-cms-test-app","type":"module","scripts":{"dev":"node cms.js"}}\n',
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(cmsDir, "cms.js"),
+      'import { createServer } from "node:http";\n' +
+        'const portFlag = process.argv.indexOf("--port");\n' +
+        'const port = Number(process.argv[portFlag + 1]);\n' +
+        'createServer((_request, response) => response.end("CMS ready")).listen(port, "127.0.0.1");\n',
+      "utf8"
+    );
+    const cmsOrchestrator = new ProcessOrchestrator(workspace);
+
+    try {
+      await cmsOrchestrator.start("cms");
+      let response: Response | undefined;
+      for (let i = 0; i < 250 && !response; i++) {
+        try {
+          response = await fetch("http://127.0.0.1:3000");
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      }
+
+      expect(response?.status).toBe(200);
+      for (let i = 0; i < 100 && cmsOrchestrator.getStatus().cms.state !== "running"; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(cmsOrchestrator.getStatus().cms.state).toBe("running");
+    } finally {
+      cmsOrchestrator.stopAllSync();
+      fs.rmSync(workspace, { recursive: true, force: true });
+    }
+  }, 10000);
 
   it("switches workspaces cleanly", () => {
     // A real project folder: it contains a sitespec.yaml, which is where the project name comes from.

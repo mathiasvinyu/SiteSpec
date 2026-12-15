@@ -11,6 +11,7 @@ interface ProcessSlot {
   url: string;
   child?: ChildProcess;
   startupTimer?: ReturnType<typeof setTimeout>;
+  startupProbeTimer?: ReturnType<typeof setInterval>;
   state: ProcessStatus['state'];
   startedAt?: Date;
   error?: string;
@@ -183,6 +184,26 @@ export class ProcessOrchestrator {
     });
   }
 
+  private isPortListening(port: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const socket = net.createConnection({ port, host: "127.0.0.1" });
+      const finish = (listening: boolean) => {
+        socket.destroy();
+        resolve(listening);
+      };
+      socket.once("connect", () => finish(true));
+      socket.once("error", () => finish(false));
+      socket.setTimeout(500, () => finish(false));
+    });
+  }
+
+  private clearStartupTimers(slot: ProcessSlot): void {
+    clearTimeout(slot.startupTimer);
+    clearInterval(slot.startupProbeTimer);
+    slot.startupTimer = undefined;
+    slot.startupProbeTimer = undefined;
+  }
+
   private async startSlot(target: ProcessTarget): Promise<void> {
     const slot = this.slots.get(target);
     if (!slot) return;
@@ -222,6 +243,8 @@ export class ProcessOrchestrator {
     slot.state = "starting";
     slot.error = undefined;
     this.pushLog(slot, `[orchestrator] Starting ${target} dev server in ${cwd}...`);
+    const initialPort = slot.port;
+    const initialPortAvailable = await this.isPortAvailable(initialPort);
 
     // Build augmented PATH including repo-root node_modules/.bin so standalone projects can execute astro/next
     const repoBin = path.resolve(process.cwd(), "node_modules/.bin");
@@ -259,15 +282,6 @@ export class ProcessOrchestrator {
           slot.port = matchedPort;
           slot.url = target === "cms" ? `http://localhost:${matchedPort}/admin` : `http://localhost:${matchedPort}`;
         }
-
-        if (slot.state === "starting") {
-          // If we see localhost or ready indications, mark as running
-          if (addressMatch || /\b(?:ready|compiled)\b/i.test(text)) {
-            slot.state = "running";
-            clearTimeout(slot.startupTimer);
-            slot.startupTimer = undefined;
-          }
-        }
       };
 
       child.stdout?.on("data", (chunk: Buffer) => handleOutput(chunk.toString("utf8")));
@@ -277,8 +291,7 @@ export class ProcessOrchestrator {
       });
 
       child.on("error", (err) => {
-        clearTimeout(slot.startupTimer);
-        slot.startupTimer = undefined;
+        this.clearStartupTimers(slot);
         slot.state = "error";
         slot.error = err.message;
         this.pushLog(slot, `[error] Process failed: ${err.message}`);
@@ -286,8 +299,7 @@ export class ProcessOrchestrator {
 
       child.on("close", (code, signal) => {
         this.pushLog(slot, `[orchestrator] Process exited with code ${code} (signal: ${signal})`);
-        clearTimeout(slot.startupTimer);
-        slot.startupTimer = undefined;
+        this.clearStartupTimers(slot);
         if (slot.state === "starting" || (slot.state === "running" && code !== 0)) {
           slot.state = "error";
           slot.error = `${target} server exited before becoming ready (code ${code ?? signal ?? "unknown"}).`;
@@ -301,6 +313,7 @@ export class ProcessOrchestrator {
 
       slot.startupTimer = setTimeout(() => {
         if (slot.state === "starting") {
+          this.clearStartupTimers(slot);
           slot.state = "error";
           slot.error = `${target} server did not become ready on port ${slot.port} within 15 seconds.`;
           this.pushLog(slot, `[error] ${slot.error}`);
@@ -312,10 +325,20 @@ export class ProcessOrchestrator {
           }
         }
       }, 15_000);
+      slot.startupProbeTimer = setInterval(async () => {
+        if (slot.state !== "starting") {
+          this.clearStartupTimers(slot);
+          return;
+        }
+        if (slot.port === initialPort && !initialPortAvailable) return;
+        if (await this.isPortListening(slot.port) && slot.state === "starting") {
+          slot.state = "running";
+          this.clearStartupTimers(slot);
+        }
+      }, 250);
 
     } catch (err: any) {
-      clearTimeout(slot.startupTimer);
-      slot.startupTimer = undefined;
+      this.clearStartupTimers(slot);
       slot.state = "error";
       slot.error = err.message;
       this.pushLog(slot, `[error] Spawn failed: ${err.message}`);
@@ -325,8 +348,7 @@ export class ProcessOrchestrator {
   private async stopSlot(target: ProcessTarget): Promise<void> {
     const slot = this.slots.get(target);
     if (!slot || !slot.child || slot.state === "stopped") return;
-    clearTimeout(slot.startupTimer);
-    slot.startupTimer = undefined;
+    this.clearStartupTimers(slot);
 
     slot.state = "stopping";
     this.pushLog(slot, `[orchestrator] Stopping ${target} server (PID ${slot.child.pid})...`);
@@ -364,8 +386,7 @@ export class ProcessOrchestrator {
   private stopSlotSync(target: ProcessTarget): void {
     const slot = this.slots.get(target);
     if (!slot || !slot.child || slot.state === "stopped") return;
-    clearTimeout(slot.startupTimer);
-    slot.startupTimer = undefined;
+    this.clearStartupTimers(slot);
 
     const pid = slot.child.pid;
     if (pid) {

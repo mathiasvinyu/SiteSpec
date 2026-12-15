@@ -63,11 +63,11 @@
           <div class="dev-tools-pills">
             <div id="pill-web" class="status-pill status-{{WEB_STATE}}">
               <span class="status-dot"></span>
-              <span>Web: <span id="web-port">:4321</span></span>
+              <span>Web: <span id="web-state">stopped</span> <span id="web-port">:4321</span></span>
             </div>
             <div id="pill-cms" class="status-pill status-{{CMS_STATE}}">
               <span class="status-dot"></span>
-              <span>CMS: <span id="cms-port">:3000</span></span>
+              <span>CMS: <span id="cms-state">stopped</span> <span id="cms-port">:3000</span></span>
             </div>
           </div>
           <div class="dev-tools-section-title">Advanced</div>
@@ -126,7 +126,7 @@
             <iframe id="preview-iframe" title="SiteSpec live site preview" src="about:blank"></iframe>
             <div id="preview-offline" class="offline-placeholder">
               <h3>Web server is stopped</h3>
-              <p>Click "Start Servers" above to boot Astro and Payload CMS simultaneously.</p>
+              <p>Click "Start Servers" above to launch any stopped web or CMS services. Running services will stay on.</p>
               <button class="btn btn-primary" onclick="toggleServers()">▶ Start Servers</button>
             </div>
           </div>
