@@ -28,10 +28,12 @@ export class CMSDriftDetector {
    * Introspects CMS schema definitions from the local filesystem or configured CMS apps
    */
   public introspectCMSSchema(): { connected: boolean; type: 'payload' | 'wordpress' | 'unknown'; url: string; collections: NormalizedCMSCollection[] } {
-    // Check Payload CMS in apps/cms or current dir
+    // Check Payload CMS in apps/cms, cms, or current dir
     const payloadCandidates = [
       path.join(this.workspaceDir, "apps/cms/src/collections"),
       path.join(this.workspaceDir, "apps/cms/src/blocks.ts"),
+      path.join(this.workspaceDir, "cms/src/collections"),
+      path.join(this.workspaceDir, "cms/src/blocks.ts"),
       path.join(this.workspaceDir, "src/collections")
     ];
 
@@ -39,7 +41,11 @@ export class CMSDriftDetector {
     let detectedType: 'payload' | 'wordpress' | 'unknown' = 'unknown';
 
     // 1. Check for individual Payload collection files
-    for (const cDir of [path.join(this.workspaceDir, "apps/cms/src/collections"), path.join(this.workspaceDir, "src/collections")]) {
+    for (const cDir of [
+      path.join(this.workspaceDir, "apps/cms/src/collections"),
+      path.join(this.workspaceDir, "cms/src/collections"),
+      path.join(this.workspaceDir, "src/collections")
+    ]) {
       if (fs.existsSync(cDir)) {
         detectedType = 'payload';
         try {
@@ -79,7 +85,8 @@ export class CMSDriftDetector {
 
     // 3. Fallback mock / sample collections if none on disk but Payload package exists
     const pkgPath = path.join(this.workspaceDir, "apps/cms/package.json");
-    if (collections.length === 0 && fs.existsSync(pkgPath)) {
+    const standaloneCmsPkgPath = path.join(this.workspaceDir, "cms/package.json");
+    if (collections.length === 0 && (fs.existsSync(pkgPath) || fs.existsSync(standaloneCmsPkgPath))) {
       detectedType = 'payload';
     }
 

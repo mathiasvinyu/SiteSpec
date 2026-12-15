@@ -58,12 +58,14 @@ export class StudioTokenModifier {
     unwrapEdit(new SpecEditor(specPath).apply(ops, edit));
     const doc = YAML.parse(fs.readFileSync(specPath, 'utf8')) as any;
 
-    // Re-emit tokens.css into web app if apps/web exists
+    // Re-emit tokens.css into web app if apps/web or site exists
     try {
       const tokensCss = resolveTokensToCss(doc);
-      const webTokensPath = path.join(this.projectRoot, 'apps/web/src/styles/tokens.css');
-      if (fs.existsSync(path.dirname(webTokensPath))) {
-        fs.writeFileSync(webTokensPath, tokensCss, 'utf8');
+      for (const rel of ['apps/web/src/styles/tokens.css', 'site/src/styles/tokens.css']) {
+        const webTokensPath = path.join(this.projectRoot, rel);
+        if (fs.existsSync(path.dirname(webTokensPath))) {
+          fs.writeFileSync(webTokensPath, tokensCss, 'utf8');
+        }
       }
     } catch {
       // Ignored if outside an emitted workspace

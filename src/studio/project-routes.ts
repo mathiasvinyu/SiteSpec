@@ -5,6 +5,8 @@ import YAML from "yaml";
 import { etagOf, SpecEditor, type EditOp, type PathSegment } from "../blueprint/spec-editor.js";
 import { buildStarterSiteSpecYaml, initializeSiteSpec } from "../cli/init-command.js";
 import { evaluateGenerationGate } from "../cli/generation-gate.js";
+import { PayloadCMSAdapter } from "@sitespec/payload-adapter";
+import { parseSiteSpec } from "../canonical/serializer.js";
 import { runGenerateCommand } from "../cli/generate-command.js";
 import type { PreviewManager } from "./preview-manager.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
@@ -342,7 +344,22 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
       if (!gate.ok) return sendJson(422, { success: false, code: "GATE_REFUSED", error: "The specification did not pass the generation gate.", problems: gate.blockers.map((b) => ({ message: b })) }), true;
       const outDir = path.join(workspace, "site");
       const built = await runGenerateCommand({ specFile, outDir, draft });
-      return sendJson(200, { success: built.success, draft: built.draft, outDir, notices: gate.notices }), true;
+      const cmsDir = path.join(workspace, "cms");
+      try {
+        const spec = parseSiteSpec(fs.readFileSync(specFile, "utf8")) as any;
+        await new PayloadCMSAdapter().generate(spec, { outDir: cmsDir });
+        const cmsEnvPath = path.join(cmsDir, ".env");
+        if (!fs.existsSync(cmsEnvPath)) {
+          fs.writeFileSync(
+            cmsEnvPath,
+            `DATABASE_URI=file:./payload.db\nPAYLOAD_SECRET=sitespec-dev-secret-${Date.now()}\nFRONTEND_URL=http://localhost:4321\n`,
+            "utf8"
+          );
+        }
+      } catch {
+        // Non-blocking: web generation still succeeded
+      }
+      return sendJson(200, { success: built.success, draft: built.draft, outDir, cmsDir, notices: gate.notices }), true;
     }
 
     if (url.pathname === "/api/studio/project/preview" && (req.method === "POST" || req.method === "GET")) {

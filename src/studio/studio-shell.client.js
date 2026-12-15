@@ -1308,10 +1308,12 @@ function updateUI() {
   document.getElementById('btn-cms-admin').href = currentStatus.cms.url;
   document.getElementById('btn-web-open').href = 'http://localhost:' + currentStatus.web.port + '/';
 
-  const services = [
+  const allServices = [
     { name: 'Web', status: currentStatus.web },
     { name: 'CMS', status: currentStatus.cms }
   ];
+  const availableServices = allServices.filter(({ status }) => status.available !== false);
+  const services = availableServices.length > 0 ? availableServices : allServices;
   const isBusy = services.some(({ status }) => status.state === 'starting' || status.state === 'stopping');
   const runningServices = services.filter(({ status }) => status.state === 'running').map(({ name }) => name);
   const servicesToStart = services.filter(({ status }) => status.state !== 'running').map(({ name }) => name);
@@ -1323,7 +1325,7 @@ function updateUI() {
     btnToggle.className = 'btn btn-secondary';
     btnToggle.disabled = true;
   } else if (servicesToStart.length === 0) {
-    btnToggle.textContent = '⏹ Stop Servers · Web + CMS running';
+    btnToggle.textContent = '⏹ Stop Servers · ' + runningServices.join(' + ') + ' running';
     btnToggle.className = 'btn btn-danger';
     btnToggle.disabled = false;
   } else if (runningServices.length > 0) {
@@ -1355,10 +1357,12 @@ function updateUI() {
 }
 
 async function toggleServers() {
-  const services = [
+  const allServices = [
     { target: 'web', status: currentStatus.web },
     { target: 'cms', status: currentStatus.cms }
   ];
+  const availableServices = allServices.filter(({ status }) => status.available !== false);
+  const services = availableServices.length > 0 ? availableServices : allServices;
   if (services.some(({ status }) => status.state === 'starting' || status.state === 'stopping')) return;
   const servicesToStart = services.filter(({ status }) => status.state !== 'running');
   const isRunning = servicesToStart.length === 0;

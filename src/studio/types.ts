@@ -4,6 +4,7 @@ export type ProcessState = 'stopped' | 'starting' | 'running' | 'stopping' | 'er
 export interface ProcessStatus {
   target: ProcessTarget;
   state: ProcessState;
+  available?: boolean;
   pid?: number;
   port: number;
   url: string;

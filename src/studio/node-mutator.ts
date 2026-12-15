@@ -18,6 +18,7 @@ export class NodeMutator {
   private findCmsDatabase(): string | null {
     const candidates = [
       path.join(this.workspaceDir, "apps/cms/payload.db"),
+      path.join(this.workspaceDir, "cms/payload.db"),
       path.join(this.workspaceDir, "payload.db")
     ];
     for (const c of candidates) {
