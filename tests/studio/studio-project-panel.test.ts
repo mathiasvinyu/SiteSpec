@@ -61,8 +61,30 @@ class El {
   addEventListener(t: string, f: (e: any) => void): void {
     (this.listeners[t] ??= []).push(f);
   }
+  style: Record<string, string> = {};
   fire(t: string): void {
     for (const f of this.listeners[t] ?? []) f({ target: this });
+  }
+  querySelector(sel: string): El | null {
+    const attrMatch = sel.match(/^\[([^\]=]+)(?:="([^"]*)")?\]$/);
+    const matches = (node: El): boolean => {
+      if (attrMatch) {
+        const [, k, v] = attrMatch;
+        return v === undefined ? k in node.attrs : node.attrs[k] === v;
+      }
+      if (sel.startsWith(".")) {
+        const cls = sel.slice(1);
+        return (node.className || "").split(/\s+/).includes(cls);
+      }
+      return false;
+    };
+    const stack = [...this.children];
+    while (stack.length) {
+      const n = stack.shift()!;
+      if (matches(n)) return n;
+      stack.unshift(...n.children);
+    }
+    return null;
   }
 }
 
@@ -249,20 +271,26 @@ describe("the stages and the next step", () => {
     expect(s.q((e) => e.attrs["data-placeholders"] !== undefined)).toBeTruthy();
   });
 
-  it("autosaves the guided step after typing without requiring a Save click", async () => {
+  it("does not autosave or advance the guided step while typing until Save is clicked", async () => {
     const s = await openScreen(fresh());
     await s.ready();
     const first = s.win.SiteSpecProject.state.project.next.editPath;
+    let initialValue: any = spec();
+    for (const segment of first) initialValue = initialValue[segment];
 
     s.type(s.field("value"), "Procurement leads at mid-size manufacturers");
-    await s.waitUntil(() => {
-      let value: any = spec();
-      for (const segment of first) value = value[segment];
-      return value === "Procurement leads at mid-size manufacturers";
-    }, "the guided edit to autosave");
+    await new Promise((resolve) => setTimeout(resolve, 900));
 
-    await s.waitUntil(() => s.text().includes("Saved automatically"), "the autosave confirmation");
-    expect(s.text()).toMatch(/Saved automatically/);
+    let currentValue: any = spec();
+    for (const segment of first) currentValue = currentValue[segment];
+    expect(currentValue).toBe(initialValue);
+    expect(s.win.SiteSpecProject.state.project.next.editPath).toEqual(first);
+    expect(s.field("value").value).toBe("Procurement leads at mid-size manufacturers");
+
+    await s.click(s.action("save-edit"));
+    let savedValue: any = spec();
+    for (const segment of first) savedValue = savedValue[segment];
+    expect(savedValue).toBe("Procurement leads at mid-size manufacturers");
   });
 
   it("saves what you type, moves to the following step, and keeps your wording on screen until you change field", async () => {
@@ -770,10 +798,8 @@ describe("rich Project tab authoring (array fields, section outline, design toke
     expect(servicesPage.evidenceIds).toContain(addedFinding.id);
 
     // Add a feature-grid section to Services
-    const addSelect = s.q((e) => e.attrs["data-add-section-select"] === "page-services")!;
-    addSelect.value = "feature-grid";
-    addSelect.fire("change");
-    await s.click(s.q((e) => e.attrs["data-action"] === "add-section" && e.attrs["data-page-id"] === "page-services")!);
+    await s.click(s.q((e) => e.attrs["data-action"] === "toggle-add-section-picker" && e.attrs["data-page-id"] === "page-services")!);
+    await s.click(s.q((e) => e.attrs["data-action"] === "add-section" && e.attrs["data-page-id"] === "page-services" && e.attrs["data-section-type"] === "feature-grid")!);
     const gridSection = spec().pages.find((p: any) => p.id === "page-services").sections.find((sec: any) => sec.componentType === "feature-grid");
     expect(gridSection).toBeTruthy();
 

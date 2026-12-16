@@ -1,11 +1,13 @@
 import type { SiteSpec, ResolvedRoute, ResolvedSection } from '../types.js';
-import { resolveLayoutForTemplate } from './05-resolve-layout.js';
+import { resolveLayoutForTemplate, resolveVisualArchetype, resolveDefaultSectionVariant } from './05-resolve-layout.js';
 import { lookupRegistryComponent } from '../registry/index.js';
 import { MockDataGenerator } from '@sitespec/core';
 
 export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
   const routes: ResolvedRoute[] = [];
   const siteTitle = spec.site?.name || 'SiteSpec Website';
+  const visualArchetype = resolveVisualArchetype(spec);
+  const primaryDomain = String((spec.site as any)?.primaryDomain || '').replace(/\/+$/, '');
 
   // Generate deterministic mock datasets for collections
   const hydration = MockDataGenerator.hydrate(spec as any, {
@@ -63,8 +65,18 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
     const fullTitle = (isHome || cleanTitle.toLowerCase().includes(siteTitle.toLowerCase()))
       ? cleanTitle
       : `${cleanTitle} | ${siteTitle}`;
-    const rawDesc = page.seo?.description || spec.site?.seo?.defaultDescription || '';
+    const rawDesc = page.seo?.description || (page as any).purpose || spec.site?.seo?.defaultDescription || (spec.business as any)?.summary || '';
     const description = rawDesc.replace(/\{item\.[^}]+\}/g, '');
+    const robotsObj = (page.seo as any)?.robots || (spec.site?.seo as any)?.robotsDefault || { index: true, follow: true };
+    const robots = `${robotsObj.index === false ? 'noindex' : 'index'}, ${robotsObj.follow === false ? 'nofollow' : 'follow'}`;
+    const resolvedCanonical = primaryDomain ? `${primaryDomain}${canonicalPath}` : canonicalPath;
+    const jsonLd = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': isHome ? 'WebSite' : 'WebPage',
+      name: fullTitle,
+      description,
+      url: resolvedCanonical
+    });
 
     const layoutRes = resolveLayoutForTemplate(page.templateId);
     const layoutPath = `${layoutPrefix}${layoutRes.templateFileName}`;
@@ -76,7 +88,11 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
         const secProps = { ...(sec.props || {}) };
         if (sec.variant && !secProps.variant) {
           secProps.variant = sec.variant;
+        } else if (!secProps.variant) {
+          const defaultVariant = resolveDefaultSectionVariant(visualArchetype, sec.componentType);
+          if (defaultVariant) secProps.variant = defaultVariant;
         }
+        secProps.visualArchetype = visualArchetype;
         sections.push({
           id: sec.id,
           componentType: sec.componentType,
@@ -112,7 +128,10 @@ export function resolveRoutes(spec: SiteSpec): ResolvedRoute[] {
       seo: {
         title: fullTitle,
         description,
-        canonicalUrl: canonicalPath
+        canonicalUrl: resolvedCanonical,
+        robots,
+        twitterCard: 'summary_large_image',
+        jsonLd
       },
       sections,
       collectionSlug,

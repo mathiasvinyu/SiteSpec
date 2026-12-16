@@ -7,6 +7,11 @@ import { computeContentHash } from "../canonical/hash.js";
 import { validateSiteSpec } from "../validator/index.js";
 import { getContrastRatio } from "../validator/wcag-contrast.js";
 import {
+  evaluateClientContentReadiness,
+  loadClientContent,
+  type ClientContentReadinessReport
+} from "./client-content.js";
+import {
   getAvailableSectionCatalog,
   getRepeatableListSpecs,
   resolveDefaultTargetPageId,
@@ -178,6 +183,7 @@ export interface ProjectModel {
   assetBindings: AssetBindingsView;
   sectionCatalog: Array<{ type: string; label: string; description: string }>;
   reviewSummary: ReviewSummary;
+  clientContent: ClientContentReadinessReport;
 }
 
 export interface ResearchView {
@@ -286,7 +292,7 @@ export function buildProjectModel(specFile: string): ProjectModel {
     placeholderCheck("brief", "audience-text", "Audiences", audiences, "$.site.audiences"),
     need("brief", "goal-exists", "A primary goal", goals.some((g) => g.priority === "primary"), "Add the one outcome that makes the site worth building", "$.site.goals"),
     placeholderCheck("brief", "goal-text", "Goals", goals, "$.site.goals"),
-    placeholderCheck("brief", "business-text", "Business summary", { summary: spec.business?.summary, valueProposition: spec.business?.valueProposition }, "$.business", [[site.tagline, "$.site.tagline"]])
+    placeholderCheck("brief", "business-text", "Business summary", { summary: spec.business?.summary }, "$.business", [[site.tagline, "$.site.tagline"]])
   ];
 
   // ---- 2. research
@@ -334,7 +340,7 @@ export function buildProjectModel(specFile: string): ProjectModel {
       detail: gaps.uncitedFindings.length ? `Uncited: ${gaps.uncitedFindings.join(", ")}` : undefined,
       action: gaps.uncitedFindings.length ? { stage: "structure", kind: "link", message: `Cite "${gaps.uncitedFindings[0]}" on the page it justifies`, path: "$.pages" } : undefined
     },
-    placeholderCheck("structure", "page-rationale", "Page purposes and rationales", pages.map((p) => ({ purpose: p.purpose, rationale: p.rationale })), "$.pages", [[research.iaRationale, "$.research.iaRationale"]])
+    placeholderCheck("structure", "page-rationale", "Sitemap & page purposes", research.iaRationale, "$.research.iaRationale", [[pages.map((p) => ({ purpose: p.purpose })), "$.pages"]])
   ];
 
   // ---- 4. design
@@ -662,7 +668,16 @@ export function buildProjectModel(specFile: string): ProjectModel {
         ...validation.errors.map((e) => ({ severity: "error" as const, code: e.code, path: e.path, message: e.message })),
         ...validation.warnings.map((w) => ({ severity: "warning" as const, code: w.code, path: w.path, message: w.message }))
       ]
-    }
+    },
+    clientContent: evaluateClientContentReadiness(
+      arr(spec.pages).map((p) => ({
+        id: str(p.id),
+        title: str(p.title) || str(p.id),
+        path: str(p.path),
+        slug: str(p.slug)
+      })),
+      loadClientContent(specFile)
+    )
   };
 }
 

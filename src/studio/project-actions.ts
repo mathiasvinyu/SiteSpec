@@ -356,6 +356,67 @@ export function removePage(
   };
 }
 
+export function reorderPages(
+  specPath: string,
+  input: { from: number; to: number },
+  options: { ifMatch?: string; confirmRevokeApproval?: boolean } = {}
+): { from: number; to: number; etag: string; revokedApproval: boolean; introducedWarnings: EditProblem[] } {
+  const from = Number(input.from);
+  const to = Number(input.to);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0) {
+    throw new ActionInputError("Specify valid integer from and to indices to reorder pages.");
+  }
+  const editor = new SpecEditor(specPath);
+  const result = unwrapEdit(
+    editor.mutate(
+      (doc) => {
+        const pagesSeq = doc.getIn(["pages"], true);
+        if (!isSeq(pagesSeq)) throw new ActionInputError("Specification pages list is missing.");
+        if (from >= pagesSeq.items.length || to >= pagesSeq.items.length) {
+          throw new ActionInputError("Page reorder index is out of range.");
+        }
+        const [moved] = pagesSeq.items.splice(from, 1);
+        pagesSeq.items.splice(to, 0, moved);
+
+        // Sync all navigation menus (header, footer, etc.) to match the new page order
+        const orderMap = new Map<string, number>();
+        pagesSeq.items.forEach((item, idx) => {
+          if (isMap(item)) {
+            const id = item.get("id");
+            if (typeof id === "string") orderMap.set(id, idx);
+          }
+        });
+
+        const navs = toPlainArray(doc.getIn(["navigation"], true));
+        navs.forEach((nav, nIdx) => {
+          const items: Array<Record<string, any>> = Array.isArray(nav?.items) ? nav.items : [];
+          if (items.length <= 1) return;
+          const sorted = items
+            .map((item, origIdx) => ({ item, origIdx }))
+            .sort((a, b) => {
+              const rankA = a.item?.pageId && orderMap.has(String(a.item.pageId)) ? orderMap.get(String(a.item.pageId))! : 10_000 + a.origIdx;
+              const rankB = b.item?.pageId && orderMap.has(String(b.item.pageId)) ? orderMap.get(String(b.item.pageId))! : 10_000 + b.origIdx;
+              return rankA - rankB;
+            })
+            .map((entry) => entry.item);
+          if (JSON.stringify(sorted) !== JSON.stringify(items)) {
+            doc.setIn(["navigation", nIdx, "items"], sorted);
+          }
+        });
+      },
+      { ifMatch: options.ifMatch, confirmRevokeApproval: options.confirmRevokeApproval }
+    )
+  );
+
+  return {
+    from,
+    to,
+    etag: result.etag,
+    revokedApproval: result.revokedApproval,
+    introducedWarnings: result.introducedWarnings
+  };
+}
+
 export function setPagePrimaryNav(
   specFile: string,
   options: SetPagePrimaryNavOptions

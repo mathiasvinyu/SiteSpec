@@ -225,6 +225,7 @@ The following practices are strictly prohibited across all specifications, plans
 10. **NO Artefact Source-of-Truth Inversion**: Workflows or features that treat generated repositories, live CMS databases, or deployed assets as the canonical source of truth over the Website Specification are forbidden.
 11. **NO Pre-Made Templates or Hardcoded Domain Recipes in Product Authoring**: Shipping pre-filled industry website templates, hardcoded domain copy, keyword-matched template injectors, or fixed-archetype wizards as part of the primary site-authoring flow is forbidden.
 12. **NO Unvalidated Direct Spec Writes**: Mutating an existing `sitespec.yaml` from the Studio outside `SpecEditor` (bypassing validation, hash re-stamping, ETag conflict detection, or approval-revocation confirmation) is forbidden.
+13. **NO Web–CMS Structural Drift**: Every page, navigation item, and layout section created, modified, reordered, or deleted in `sitespec.yaml` MUST stay 100% synchronized between the generated Web frontend and the generated CMS schema/blocks. Emitting or mutating web layout sections without corresponding CMS block/schema parity is forbidden.
 
 ## 12. Decision-Making Framework
 
@@ -249,6 +250,7 @@ The constitution and platform architecture succeed if and only if:
 3. **100% Deterministic Rebuild Guarantee**: Deleting all generated code, CMS schemas, and build artefacts and re-running the generator against the versioned specification reproduces a functionally and structurally equivalent production website.
 4. **AI Provider Swap in Hours, Not Months**: Switching the underlying LLM provider used for discovery, research synthesis, and specification authoring requires zero changes to the specification schema, validators, or code generators.
 5. **Five-to-Ten-Year Specification Longevity**: Specifications authored under `v1.x` remain valid, inspectable, upgradable via automated migrations, and regenerable as implementation technologies evolve over the next 5–10 years.
+6. **Content-First Minimal-Friction Authoring & 100% Web–CMS Parity**: Users take the shortest route to supply business intent and content (with SiteSpec auto-deriving default section copy such as Hero banners from the Brief, while keeping Build fields optional for fine-tuning), and every page/section create, edit, reorder, or deletion compiles in 100% sync to both Web and CMS.
 
 ## Governance
 
@@ -264,4 +266,4 @@ The constitution and platform architecture succeed if and only if:
   - `MINOR`: Addition of a new Core Principle, new governance section, or material expansion of normative rules.
   - `PATCH`: Wording clarifications, formatting improvements, or non-semantic refinements.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-28 | **Last Amended**: 2026-12-10
+**Version**: 1.2.0 | **Ratified**: 2026-10-28 | **Last Amended**: 2026-12-16

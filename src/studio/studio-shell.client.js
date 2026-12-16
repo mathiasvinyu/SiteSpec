@@ -1319,9 +1319,22 @@ function updateUI() {
   const servicesToStart = services.filter(({ status }) => status.state !== 'running').map(({ name }) => name);
 
   if (isBusy) {
-    btnToggle.textContent = currentStatus.web.state === 'stopping' || currentStatus.cms.state === 'stopping'
-      ? '⏳ Stopping Servers...'
-      : '⏳ Starting Servers...';
+    const isStopping = currentStatus.web.state === 'stopping' || currentStatus.cms.state === 'stopping';
+    if (isStopping) {
+      btnToggle.textContent = '⏳ Stopping Servers...';
+    } else {
+      const startingLogs = [
+        ...(currentStatus.web.state === 'starting' ? (currentStatus.web.recentLogs || []) : []),
+        ...(currentStatus.cms.state === 'starting' ? (currentStatus.cms.recentLogs || []) : [])
+      ].slice(-6).join('\n');
+      if (/scaffolding/i.test(startingLogs)) {
+        btnToggle.textContent = '⏳ Scaffolding CMS...';
+      } else if (/installing dependencies|downloading|progress: resolved/i.test(startingLogs)) {
+        btnToggle.textContent = '⏳ Installing packages...';
+      } else {
+        btnToggle.textContent = '⏳ Starting Servers...';
+      }
+    }
     btnToggle.className = 'btn btn-secondary';
     btnToggle.disabled = true;
   } else if (servicesToStart.length === 0) {

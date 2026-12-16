@@ -8,8 +8,14 @@ import { evaluateGenerationGate } from "../cli/generation-gate.js";
 import { PayloadCMSAdapter } from "@sitespec/payload-adapter";
 import { parseSiteSpec } from "../canonical/serializer.js";
 import { runGenerateCommand } from "../cli/generate-command.js";
+import { ProcessOrchestrator } from "./process-orchestrator.js";
 import type { PreviewManager } from "./preview-manager.js";
 import { StudioEditError, unwrapEdit } from "./edit-errors.js";
+import {
+  ClientContentRequiredError,
+  upsertClientPageContent
+} from "./client-content.js";
+import { synthesizeSiteFromClientContent } from "../ai/site-synthesizer.js";
 import {
   ActionInputError,
   addContentField,
@@ -22,6 +28,7 @@ import {
   removeContentField,
   removeContentType,
   removePage,
+  reorderPages,
   removeSeedEntry,
   setAssetBinding,
   setPagePrimaryNav,
@@ -180,6 +187,20 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
       if (fs.existsSync(notesPath)) {
         fs.rmSync(notesPath, { recursive: true, force: true });
       }
+      // Stop any running dev servers and remove generated site/ and cms/ directories for a true blank slate
+      try {
+        const orch = ProcessOrchestrator.getInstance(workspace);
+        if (orch.getWorkspaceDir() === path.resolve(workspace)) {
+          orch.stopAllSync();
+        }
+      } catch {
+        // Ignore if orchestrator not running
+      }
+      for (const genDir of [path.join(workspace, "site"), path.join(workspace, "cms")]) {
+        if (fs.existsSync(genDir)) {
+          fs.rmSync(genDir, { recursive: true, force: true });
+        }
+      }
       return sendJson(200, { success: true, reset: true, projectName, project: buildProjectModel(specFile) }), true;
     }
 
@@ -211,6 +232,15 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
         confirmRevokeApproval: body.confirmRevokeApproval === true,
         ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined
       });
+      return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/pages/reorder" && req.method === "POST") {
+      const result = reorderPages(
+        specFile,
+        { from: Number(body.from), to: Number(body.to) },
+        { ifMatch: typeof body.ifMatch === "string" ? body.ifMatch : undefined, confirmRevokeApproval: body.confirmRevokeApproval === true }
+      );
       return sendJson(200, { success: true, ...result, project: buildProjectModel(specFile) }), true;
     }
 
@@ -362,6 +392,33 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
       return sendJson(200, { success: built.success, draft: built.draft, outDir, cmsDir, notices: gate.notices }), true;
     }
 
+    if (url.pathname === "/api/studio/project/client-content" && req.method === "GET") {
+      const model = buildProjectModel(specFile);
+      return sendJson(200, { success: true, clientContent: model.clientContent }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/client-content" && req.method === "POST") {
+      const pageId = typeof body.pageId === "string" ? body.pageId.trim() : "";
+      if (!pageId) throw new BadRequest("pageId is required.");
+      const rawContent = typeof body.rawContent === "string" ? body.rawContent : "";
+      const notes = typeof body.notes === "string" ? body.notes : undefined;
+      upsertClientPageContent(specFile, pageId, rawContent, notes);
+      return sendJson(200, { success: true, project: buildProjectModel(specFile) }), true;
+    }
+
+    if (url.pathname === "/api/studio/project/synthesize-site" && req.method === "POST") {
+      const apply = body.apply !== false;
+      const alsoGenerate = body.generate === true;
+      const synthesis = await synthesizeSiteFromClientContent({ specFile, apply });
+      let generated: { success: boolean; draft: boolean; outDir: string } | undefined;
+      if (apply && alsoGenerate) {
+        const outDir = path.join(workspace, "site");
+        const built = await runGenerateCommand({ specFile, outDir, draft: true });
+        generated = { success: built.success, draft: built.draft, outDir };
+      }
+      return sendJson(200, { success: true, synthesis, project: buildProjectModel(specFile), generated }), true;
+    }
+
     if (url.pathname === "/api/studio/project/preview" && (req.method === "POST" || req.method === "GET")) {
       if (req.method === "GET") return sendJson(200, { success: true, preview: ctx.previews.status(specFile) ?? null }), true;
       if (body.action === "stop") return sendJson(200, { success: true, stopped: await ctx.previews.stop(specFile) }), true;
@@ -373,6 +430,7 @@ export async function handleProjectRoute(ctx: ProjectRouteContext): Promise<bool
   } catch (err) {
     if (err instanceof StudioEditError) return sendJson(err.status, err.toJSON()), true;
     if (err instanceof ActionInputError) return sendJson(err.status, { success: false, code: err.code, error: err.message }), true;
+    if (err instanceof ClientContentRequiredError) return sendJson(422, { success: false, code: err.code, error: err.message, report: err.report }), true;
     if (err instanceof NotReadyError) return sendJson(422, { success: false, code: "NOT_READY", error: err.message, problems: err.problems }), true;
     if (err instanceof BadRequest) return sendJson(400, { success: false, code: err.code, error: err.message }), true;
     return sendJson(500, { success: false, error: (err as Error).message }), true;

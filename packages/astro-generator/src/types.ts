@@ -54,10 +54,13 @@ export interface ResolvedPageSEO {
   description: string;
   canonicalUrl?: string;
   robots?: string;
+  twitterCard?: string;
+  jsonLd?: string;
   openGraph?: {
     title: string;
     description: string;
     type?: string;
+    image?: string;
   };
 }
 

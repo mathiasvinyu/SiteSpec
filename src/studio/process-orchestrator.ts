@@ -3,6 +3,7 @@ import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import YAML from "yaml";
+import { generateAstroSite } from "@sitespec/astro-generator";
 import { PayloadCMSAdapter } from "@sitespec/payload-adapter";
 import { parseSiteSpec } from "../canonical/serializer.js";
 import { ProcessStatus, ProcessTarget, OrchestratorStatusResponse } from "./types.js";
@@ -186,6 +187,9 @@ export class ProcessOrchestrator {
       if (fs.existsSync(path.join(this.workspaceDir, "astro.config.mjs")) || fs.existsSync(path.join(this.workspaceDir, "package.json"))) {
         return true;
       }
+      if (fs.existsSync(path.join(this.workspaceDir, "sitespec.yaml"))) {
+        return true;
+      }
     }
     if (target === "cms") {
       const cmsDir = path.join(this.workspaceDir, "cms");
@@ -197,6 +201,23 @@ export class ProcessOrchestrator {
       }
     }
     return false;
+  }
+
+  private async ensureWebScaffolded(slot: ProcessSlot, siteDir: string): Promise<boolean> {
+    const specPath = path.join(this.workspaceDir, "sitespec.yaml");
+    if (!fs.existsSync(specPath)) return false;
+    try {
+      this.pushLog(slot, `[orchestrator] Scaffolding Astro site in ${siteDir}...`);
+      const rawYaml = fs.readFileSync(specPath, "utf8");
+      const spec = parseSiteSpec(rawYaml) as any;
+      await generateAstroSite(spec, { outDir: siteDir, mode: "sync" });
+      return fs.existsSync(path.join(siteDir, "package.json")) || fs.existsSync(path.join(siteDir, "astro.config.mjs"));
+    } catch (err: any) {
+      slot.state = "error";
+      slot.error = `Failed to scaffold Web site: ${err.message}`;
+      this.pushLog(slot, `[error] ${slot.error}`);
+      return false;
+    }
   }
 
   private async ensureCmsScaffolded(slot: ProcessSlot, cmsDir: string): Promise<boolean> {
@@ -298,9 +319,14 @@ export class ProcessOrchestrator {
     const siteDir = path.join(this.workspaceDir, "site");
     const cmsDir = path.join(this.workspaceDir, "cms");
     const hasAppsTarget = fs.existsSync(appsTargetDir);
-    const hasSiteDir = target === "web" && (fs.existsSync(path.join(siteDir, "astro.config.mjs")) || fs.existsSync(path.join(siteDir, "package.json")));
+    let hasSiteDir = target === "web" && (fs.existsSync(path.join(siteDir, "astro.config.mjs")) || fs.existsSync(path.join(siteDir, "package.json")));
     const hasRootWeb = target === "web" && (fs.existsSync(path.join(this.workspaceDir, "astro.config.mjs")) || fs.existsSync(path.join(this.workspaceDir, "package.json")));
     let hasCmsDir = target === "cms" && fs.existsSync(path.join(cmsDir, "package.json"));
+
+    if (target === "web" && !hasAppsTarget && !hasSiteDir && !hasRootWeb && fs.existsSync(path.join(this.workspaceDir, "sitespec.yaml"))) {
+      hasSiteDir = await this.ensureWebScaffolded(slot, siteDir);
+      if (!hasSiteDir) return;
+    }
 
     if (target === "cms" && !hasAppsTarget && !hasCmsDir && fs.existsSync(path.join(this.workspaceDir, "sitespec.yaml")) && this.hasTargetApp("web")) {
       hasCmsDir = await this.ensureCmsScaffolded(slot, cmsDir);
